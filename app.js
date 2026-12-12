@@ -21,7 +21,9 @@ state.newLog ??= {};         // date -> nouveautés introduites
 state.newPerDay ??= 20;
 state.goal ??= 20;           // réponses par jour pour arroser la plante
 state.xp ??= 0;
-state.mode ??= "auto";       // auto | light | dark
+state.mode ??= "sun";        // sun (lever / coucher du soleil) | auto (comme l'appareil) | light | dark
+// Déc. 2026 : le soleil devient le réglage pour tout le monde, une fois (avant, la lune / le soleil en haut fixait le mode pour toujours)
+if (!state.modeSun) { state.mode = "sun"; state.modeSun = 1; }
 state.seenLessons ??= state.seen || []; delete state.seen;
 state.selected ??= [];
 state.les ??= {};            // jeudi -> présent au cours (true / false)
@@ -300,19 +302,65 @@ function confetti() {
 
 // ═════════════════════════ Jour & nuit ═════════════════════════
 const mqDark = matchMedia("(prefers-color-scheme: dark)");
-function isNight() {
+// Le soleil en Belgique (Bruxelles) : formules astronomiques classiques du lever et du coucher du soleil.
+// Pas besoin de ta position : d'un bout à l'autre du pays, l'écart est de quelques minutes.
+function sunTimes(day, lat = 50.85, lon = 4.35) {
+  const rad = Math.PI / 180, J2000 = 2451545, toJ = d => d / 864e5 + 2440587.5, fromJ = j => new Date((j - 2440587.5) * 864e5);
+  const noon = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12), lw = -lon * rad, phi = lat * rad;
+  const n = Math.round(toJ(noon) - J2000 - 0.0009 - lw / (2 * Math.PI));
+  const ds = 0.0009 + lw / (2 * Math.PI) + n;
+  const M = rad * (357.5291 + 0.98560028 * ds);
+  const L = M + rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + rad * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(rad * 23.4397) * Math.sin(L));
+  const transit = a => J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  const jNoon = transit(ds);
+  const w = Math.acos((Math.sin(-0.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+  const jSet = transit(0.0009 + (w + lw) / (2 * Math.PI) + n);
+  return { rise: fromJ(jNoon - (jSet - jNoon)), set: fromJ(jSet) };
+}
+const sunNight = (t = nu()) => { const S = sunTimes(t); return t < S.rise || t >= S.set; };
+function nextSun(t = nu()) {   // le prochain lever ou coucher du soleil
+  const S = sunTimes(t);
+  return t < S.rise ? { at: S.rise, rise: true } : t < S.set ? { at: S.set, rise: false } : { at: sunTimes(addDays(t, 1)).rise, rise: true };
+}
+// La lune / le soleil en haut de l'écran : en mode soleil ou appareil, ton choix vaut jusqu'au prochain lever ou coucher du soleil
+const modeOver = () => state.modeOver && nu() < new Date(state.modeOver.until) && (state.mode === "sun" || state.mode === "auto") ? state.modeOver : null;
+function naturalNight() {
   if (state.mode === "dark") return true;
   if (state.mode === "light") return false;
+  if (state.mode === "sun") return sunNight();
   const t = root.dataset.theme;
   if (t === "dark") return true;
   if (t === "light") return false;
   return mqDark.matches;
 }
+function isNight() { const o = modeOver(); return o ? o.night : naturalNight(); }
+function sunHm(d) { return hm([d.getHours(), d.getMinutes()], 1); }
+function modeNote() {
+  const o = modeOver(), S = sunTimes(nu());
+  if (o) return `Tu as choisi ${o.night ? "la nuit" : "le jour"} avec ${o.night ? "la lune" : "le soleil"} en haut de l'écran, jusqu'${nextSun().rise ? "au lever" : "au coucher"} du soleil (${sunHm(new Date(o.until))}).`;
+  if (state.mode === "sun") return `Aujourd'hui, le soleil se lève à ${sunHm(S.rise)} et se couche à ${sunHm(S.set)}.`;
+  if (state.mode === "auto") return "L'app suit le réglage clair ou sombre de ton téléphone.";
+  return "";
+}
+const lateNight = () => { const h = nu().getHours(); return h >= 21 || h < 5; };   // l'heure où la plante dort
 function applyMode() { root.classList.toggle("night", isNight()); }
-function modeChanged() { const was = root.classList.contains("night"); applyMode(); if (was !== root.classList.contains("night")) { renderMe(); if (!inSession) VIEWS[view](); } }
+function modeChanged() {
+  if (state.modeOver && !modeOver()) { delete state.modeOver; save(); }
+  const was = root.classList.contains("night"); applyMode();
+  if (was !== root.classList.contains("night")) { renderMe(); if (!inSession) VIEWS[view](); }
+}
+// Au lever et au coucher du soleil, l'app change d'elle-même, même ouverte
+let modeTimer = 0;
+function planMode() {
+  clearTimeout(modeTimer);
+  const ms = Math.min(Math.max(nextSun().at - nu() + 1500, 1500), 36e5);
+  modeTimer = setTimeout(() => { modeChanged(); planMode(); }, ms);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { modeChanged(); planMode(); } });
 mqDark.addEventListener?.("change", modeChanged);
 new MutationObserver(modeChanged).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-applyMode();
+// (le premier affichage jour / nuit se fait plus bas, une fois nu() et addDays() définis)
 
 // ═════════════════════════ La mascotte : ta plante à arroser ═════════════════════════
 const TULIP = "M12 3C10.4 4.6 9.6 6 9.4 7.4C8.4 6.2 7 5.4 5.5 5C5.5 9.6 7.1 13 12 13C16.9 13 18.5 9.6 18.5 5C17 5.4 15.6 6.2 14.6 7.4C14.4 6 13.6 4.6 12 3Z";
@@ -447,6 +495,7 @@ const DAGEN = ["zo", "ma", "di", "wo", "do", "vr", "za"];
 const hm = ([h, m], fr) => fr ? `${h}\u00a0h\u00a0${String(m).padStart(2, "0")}` : `${h}u${String(m).padStart(2, "0")}`;
 const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => { const x = midnight(d); x.setDate(x.getDate() + n); return x; };
+applyMode(); planMode();   // jour ou nuit dès l'ouverture
 const daysBetween = (a, b) => Math.round((midnight(b) - midnight(a)) / DAY);
 const atTime = (d, [h, m]) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
 const vakantieOf = d => { const k = dayKey(d); return VAKANTIES.find(([a, b]) => k >= a && k <= b) || null; };
@@ -815,7 +864,7 @@ function plantSays(L, I) {
   if (state.news?.date === k) return ["Joepie! Maxime heeft de app bijgewerkt. Nieuwe woordjes!", "Youpi ! Maxime a mis l'app à jour. De nouveaux mots !", "happy", "bounce"];
   if (L.wet && L.next) return [`Ik heb genoeg water. Maar ${L.next.name} heeft nog dorst!`, `J'ai assez d'eau. Mais ${L.next.name} a encore soif !`, "happy"];
   if (M.g >= BLOOM && !night && state.later[M.id] !== k) return ["Ik ben volgroeid! Zet je me in een grote pot?", "J'ai fini de grandir ! Tu me mets dans un grand pot ?", "happy"];
-  if (L.wet) return night ? [L.alive.length > 1 ? "Slaapwel! We hebben allemaal genoeg water." : "Slaapwel! Morgen geven we weer water.", L.alive.length > 1 ? "Bonne nuit ! Nous avons toutes assez d'eau." : "Bonne nuit ! Demain, on arrose à nouveau.", "sleepy"]
+  if (L.wet) return night && lateNight() ? [L.alive.length > 1 ? "Slaapwel! We hebben allemaal genoeg water." : "Slaapwel! Morgen geven we weer water.", L.alive.length > 1 ? "Bonne nuit ! Nous avons toutes assez d'eau." : "Bonne nuit ! Demain, on arrose à nouveau.", "sleepy"]
     : ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui.", "happy"];
   if (L.today === "p") return ["Merci! Nog een beetje water en ik groei.", "Merci ! Encore un peu d'eau et je grandis."];
   if (M.thirst >= 2) return ["Ik hang er maar slapjes bij… Geef je me wat water?", "Je suis toute molle… Tu me donnes un peu d'eau ?"];
@@ -992,14 +1041,14 @@ function bindEng(after) {
 // ── Les dessins : une plante du jardin, une plante en grand pot ──
 function mascotOf(p, mood, cls = "", extra = {}) {
   const P = plantNow(p ?? null), S = seasonOf(), night = isNight();
-  mood ||= P.dried ? "dried" : P.thirst ? "thirsty" : night ? "sleepy" : "awake";
+  mood ||= P.dried ? "dried" : P.thirst ? "thirsty" : night && lateNight() ? "sleepy" : "awake";
   const acc = S.name === "winter" ? "scarf" : S.name === "zomer" && !night && !["sleepy", "dried", "thirsty", "oops"].includes(mood) ? "shades" : "";
   return plantSVG({ ...P, mood, cls, acc, ...extra });
 }
 function mascot(mood, cls = "", extra = {}) { return mascotOf(mainOf(), mood, cls, extra); }
 function potSVG(pot, mood, cls = "") {
   const s = state.pots.includes(pot) ? potState(pot).size : pot.size ?? 0, S = seasonOf(), night = isNight();
-  mood ||= night ? "sleepy" : "awake";
+  mood ||= night && lateNight() ? "sleepy" : "awake";
   // À la maison, il fait bon : pas d'écharpe, mais les lunettes de soleil en été
   const acc = S.name === "zomer" && !night && !["sleepy", "thirsty", "oops"].includes(mood) ? "shades" : "";
   return plantSVG({ g: BLOOM, eng: s, color: pot.color, mood, cls, acc, pot: "big" });
@@ -1389,8 +1438,14 @@ function renderMe() {
   document.getElementById("verbs-btn").onclick = () => go("verbes");
   document.getElementById("streak-chip").onclick = () => { if (!inSession) go("kalender"); };
   document.getElementById("mode-btn").onclick = () => {
-    state.mode = isNight() ? "light" : "dark";
-    save("profil"); modeChanged();
+    const want = !isNight();
+    if (state.mode === "sun" || state.mode === "auto") {
+      // Jusqu'au prochain lever ou coucher du soleil, puis l'automatique reprend
+      if (want === naturalNight()) delete state.modeOver;
+      else state.modeOver = { night: want, until: nextSun().at.getTime() };
+      save();
+    } else { state.mode = want ? "dark" : "light"; save("profil"); }
+    modeChanged();
   };
   renderTabs();
 }
@@ -2405,9 +2460,11 @@ function thuis() {
       <p class="row"><label for="goal">Arrosage quotidien</label>
         <select id="goal">${[...new Set([10, 20, 30, 50, state.goal])].sort((x, y) => x - y).map(v => `<option value="${v}" ${v === state.goal ? "selected" : ""}>${v} réponses</option>`).join("")}</select></p>
       <p class="row"><label for="mode">Jour ou nuit</label>
-        <select id="mode"><option value="auto" ${state.mode === "auto" ? "selected" : ""}>Automatique (comme ton appareil)</option>
+        <select id="mode"><option value="sun" ${state.mode === "sun" ? "selected" : ""}>Selon le soleil</option>
+          <option value="auto" ${state.mode === "auto" ? "selected" : ""}>Comme mon téléphone</option>
           <option value="light" ${state.mode === "light" ? "selected" : ""}>Toujours le jour</option>
           <option value="dark" ${state.mode === "dark" ? "selected" : ""}>Toujours la nuit</option></select></p>
+      <p class="note mode-note" id="mode-note">${modeNote()}</p>
       <p class="row"><label for="voice">Voix</label><select id="voice"></select>
         <select id="rate" aria-label="Vitesse de la voix"><option value="1" ${(state.rate || 1) === 1 ? "selected" : ""}>Vitesse normale</option>
           <option value="0.85" ${state.rate === 0.85 ? "selected" : ""}>Un peu plus lente</option></select>
@@ -2462,7 +2519,10 @@ function thuis() {
     inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); ok(); } };
   });
   document.getElementById("share").onclick = shareGarden;
-  document.getElementById("mode").onchange = e => { state.mode = e.target.value; save("profil"); modeChanged(); };
+  document.getElementById("mode").onchange = e => {
+    state.mode = e.target.value; delete state.modeOver; save("profil"); modeChanged();
+    const n = document.getElementById("mode-note"); if (n) n.innerHTML = modeNote();
+  };
   fillVoiceSelect();
   document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("rate").onchange = e => { state.rate = +e.target.value; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
