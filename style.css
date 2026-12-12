@@ -96,7 +96,7 @@ h2.sec { font-size: 22px; margin: 0 0 4px; }
 .mascot { width: 72px; height: 72px; flex: none; }
 .bubble { background: var(--card); border-radius: 20px 20px 20px 6px; padding: 10px 16px; font-weight: 700; box-shadow: var(--shadow); margin-bottom: 22px; }
 .bubble small { display: block; font-weight: 600; font-size: 13.5px; color: var(--muted); }
-.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .quick button { background: var(--card); border: 0; border-radius: 18px; padding: 12px 14px; text-align: left; box-shadow: var(--shadow); }
 .quick .num { display: block; font-size: 24px; }
 .quick span { color: var(--muted); font-size: 13.5px; }
@@ -304,6 +304,35 @@ th { font-size: 13px; color: var(--muted); }
 .scroll { overflow-x: auto; }
 .mark-ok { color: var(--ok); font-weight: 800; }
 .mark-weak { color: var(--ko); font-weight: 800; }
+/* ── Liste des verbes irréguliers ── */
+.quick .q-verbs .num { display: flex; align-items: center; gap: 6px; }
+.verbs-link { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+.verbs-link b { display: block; font: 600 19px Fredoka, sans-serif; }
+.verbs-link span { color: var(--muted); font-size: 14.5px; }
+.verbs-link .ghost, .verbs-tools .seg button { display: inline-flex; align-items: center; gap: 8px; }
+.verbs-head { min-height: 0; }
+.place-head.verbs-head h1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: clamp(25px, 6.4vw, 38px); }
+.place-head.verbs-head .sub { max-width: none; }
+.verbs { margin-top: 16px; }
+.verbs-tools { position: sticky; top: 0; z-index: 2; background: var(--card); padding: 4px 0 10px; display: grid; gap: 10px; }
+.verbs-tools input { width: 100%; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 14px; min-height: 38px; color: var(--muted); }
+.seg button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.verbs-hint { margin: 2px 0 8px; color: var(--muted); font-size: 13.5px; }
+.vletter { margin: 16px 0 2px; font-size: 15px; color: var(--accent); border-bottom: 2px solid var(--tint); padding-bottom: 2px; }
+.vrow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.v-inf { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
+.v-inf b { font-size: 17px; }
+.v-inf .speak { width: 30px; height: 30px; }
+.v-fr { color: var(--muted); font-size: 14px; flex-basis: 100%; }
+.v-f { font-size: 15.5px; }
+.v-f small { display: inline-block; min-width: 34px; margin-right: 6px; font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .03em; }
+.verbs .row { margin-top: 16px; }
+@media (max-width: 620px) {
+  .vrow { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
 @media (max-width: 860px) {
@@ -331,4 +360,5 @@ th { font-size: 13px; color: var(--muted); }
   .scene { height: 110px; opacity: .9; }
   .place-head .sub { max-width: 58%; }
 }
+@media (max-width: 400px) { .me .chip.lvl { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .snow { display: none; } }

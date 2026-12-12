@@ -13,7 +13,7 @@ window.LESSONS.push(
       { nl: "beslissen", fr: "décider", ex: "De regering heeft beslist om de huurprijzen te bevriezen." },
       { nl: "eis", fr: "exigence, condition", article: "de", ex: "De vakbond stelt eisen." },
       { nl: "inzamelen", fr: "collecter (de l'argent, des objets)", ex: "We zamelen geld in voor het goede doel." },
-      { nl: "huizencrisis", fr: "crise du logement", article: "de" },
+      { nl: "huizencrisis", fr: "crise du logement (on dit aussi : de wooncrisis)", article: "de" },
       { nl: "huur", fr: "loyer", article: "de" },
       { nl: "huurder", fr: "locataire", article: "de" },
       { nl: "betogen", fr: "manifester", ex: "Duizenden mensen betoogden in Brussel." },
@@ -58,7 +58,7 @@ window.LESSONS.push(
       { nl: "Je hebt gelijk.", fr: "Tu as raison." },
       { nl: "In het algemeen vind ik dat een goed idee.", fr: "En général, je trouve que c'est une bonne idée." },
       { nl: "De huurprijzen zijn veel te hoog.", fr: "Les loyers sont beaucoup trop élevés." },
-      { nl: "We zien mensen aan het betogen.", fr: "On voit des gens en train de manifester." },
+      { nl: "We zien mensen betogen.", fr: "On voit des gens manifester." },
       { nl: "De mens moet de natuur beschermen.", fr: "L'homme doit protéger la nature." }
     ],
     trous: [
@@ -134,7 +134,7 @@ window.LESSONS.push(
     trous: [
       { phrase: "Een ___ van thuiswerk is dat je minder in de file staat.", reponse: "voordeel", indice: "avantage" },
       { phrase: "Vroeger ___ hij als arbeider op een werf.", reponse: "werkte", indice: "werken · OVT", explication: "werk + te : « k » est dans 't kofschip." },
-      { phrase: "Ze ___ in 2020 af.", reponse: "studeerde", indice: "afstuderen · OVT", explication: "Verbe séparable : studeerde … af." }
+      { phrase: "Ze ___ in 2020 af.", reponse: "studeerde", indice: "afstuderen · OVT (elle)", explication: "Verbe séparable : studeerde … af." }
     ],
     qcm: [
       { question: "Un élève (à l'école) :", options: ["de leerling", "de student"], reponse: "de leerling", explication: "de student = étudiant (enseignement supérieur)." },
@@ -257,7 +257,7 @@ window.LESSONS.push(
     ],
     phrases: [
       { nl: "Ik ben mijn sleutels kwijt.", fr: "J'ai perdu mes clés." },
-      { nl: "Een geluk bij een ongeluk.", fr: "Un mal pour un bien." },
+      { nl: "Een geluk bij een ongeluk.", fr: "Une chance dans le malheur." },
       { nl: "Ik verveel me nooit.", fr: "Je ne m'ennuie jamais." },
       { nl: "Wat een moeilijke ochtend!", fr: "Quelle matinée difficile !" },
       { nl: "Hij kwam stipt op tijd.", fr: "Il est arrivé pile à l'heure." },
@@ -272,8 +272,8 @@ window.LESSONS.push(
     ],
     qcm: [
       { question: "« J'ai perdu mes clés » :", options: ["Ik ben mijn sleutels kwijt.", "Mijn sleutels zijn verdwenen geweest."], reponse: "Ik ben mijn sleutels kwijt.", explication: "iets kwijt zijn = avoir perdu quelque chose (la personne est le sujet)." },
-      { question: "« Un mal pour un bien » :", options: ["Een geluk bij een ongeluk.", "Een ongeluk bij een geluk."], reponse: "Een geluk bij een ongeluk." },
-      { question: "« Elle s'est déguisée » :", options: ["Ze heeft zich verkleed.", "Ze is zich verkleed."], reponse: "Ze heeft zich verkleed.", explication: "Les verbes réfléchis prennent hebben." }
+      { question: "« Une chance dans le malheur » :", options: ["Een geluk bij een ongeluk.", "Een ongeluk bij een geluk."], reponse: "Een geluk bij een ongeluk." },
+      { question: "« Elle s'est déguisée » :", options: ["Ze heeft zich verkleed.", "Ze is zich verkleed."], reponse: "Ze heeft zich verkleed.", explication: "Les verbes réfléchis prennent (presque toujours) hebben." }
     ]
   },
 
@@ -304,7 +304,7 @@ window.LESSONS.push(
     ],
     trous: [
       { phrase: "Hij is ziek: hij ___ over.", reponse: "geeft", indice: "overgeven · présent", explication: "overgeven est séparable : hij geeft over." },
-      { phrase: "Gisteren ___ ze de hele nacht over.", reponse: "gaf", indice: "overgeven · OVT", explication: "geven → gaf / gaven." }
+      { phrase: "Gisteren ___ ze de hele nacht over.", reponse: "gaf", indice: "overgeven · OVT (elle)", explication: "geven → gaf / gaven." }
     ],
     qcm: [
       { question: "« J'ai mal à la gorge » :", options: ["Ik heb keelpijn.", "Ik heb kijlpijn.", "Ik heb keel pijn."], reponse: "Ik heb keelpijn.", explication: "de keel (la gorge) + de pijn → keelpijn, en un mot." }
@@ -337,7 +337,7 @@ window.LESSONS.push(
       { question: "Morgen ___ naar Gent.", options: ["ga ik", "ik ga"], reponse: "ga ik", explication: "Inversion après un complément de temps en tête." },
       { question: "Als het mooi weer is, …", options: ["gaan we naar zee.", "we gaan naar zee."], reponse: "gaan we naar zee.", explication: "La subordonnée compte comme 1re position → inversion." },
       { question: "Hij zegt dat hij morgen …", options: ["terugkomt.", "komt terug."], reponse: "terugkomt.", explication: "Dans la subordonnée, le verbe séparable se recolle à la fin." },
-      { question: "Ze is ___ naar zee vertrokken.", options: ["om 9 uur met Jos", "met Jos om 9 uur"], reponse: "om 9 uur met Jos", explication: "Ordre des compléments : Temps – Manière – Lieu." }
+      { question: "Ze is ___ naar zee vertrokken.", options: ["om 9 uur met Jos", "met Jos om 9 uur"], reponse: "om 9 uur met Jos", explication: "Ordre habituel des compléments : Temps – Manière – Lieu." }
     ],
     grammaire: [
       {
@@ -351,13 +351,13 @@ window.LESSONS.push(
       },
       {
         titre: "en, maar, want, of : pas d'inversion",
-        texte: `Ces quatre mots relient deux phrases sans changer l'ordre des mots.<br>
+        texte: `Ces quatre mots relient deux phrases sans changer l'ordre des mots. Ici, <b>of</b> = « ou » (quand <b>of</b> veut dire « si », le verbe va à la fin : <i>Ik weet niet of hij komt.</i>)<br>
         <i>Ik wil naar Amerika, <b>maar ik ben</b> bang voor het vliegtuig.</i><br>
         <i>Ik blijf thuis, <b>want ik ben</b> ziek.</i>`
       },
       {
         titre: "La subordonnée : le verbe à la fin",
-        texte: `Après <b>dat, omdat, als, toen, of, die…</b> : conjonction – sujet – compléments – <b>verbe(s) à la fin</b>.<br>
+        texte: `Après <b>dat, omdat, als, toen, of (= si), die…</b> : conjonction – sujet – compléments – <b>verbe(s) à la fin</b>.<br>
         <i>…dat ze vandaag naar zee <b>moet gaan</b>.</i> (modal en premier)<br>
         <i>…omdat hij de hele dag <b>gestudeerd heeft</b> / <b>heeft gestudeerd</b>.</i> (les deux sont possibles)<br>
         <i>…als ik 's avonds laat <b>terugkom</b>.</i> (le verbe séparable se recolle)`
@@ -436,12 +436,14 @@ window.LESSONS.push(
         texte: `aantrekken, opstaan, voorbereiden, deelnemen, overgeven, oversteken, afhangen…<br>
         • Infinitif en un mot, accent sur la particule (<b>o</b>vergeven).<br>
         • Présent / OVT : la particule va à la fin : <i>Hij geeft over. Ik bereid de les voor.</i><br>
-        • Participe : <b>ge</b> au milieu : overgegeven, deelgenomen, opgestaan.`
+        • Participe : <b>ge</b> au milieu : overgegeven, deelgenomen, opgestaan.<br>
+        ⚠️ Pas de <b>ge</b> si le verbe de base a déjà un préfixe (be-, ver-, ont-…) : voorbereiden → voorbereid.`
       },
       {
         titre: "wanneer, toen, als",
         texte: `<b>Wanneer…?</b> = quand ? (question)<br>
-        <b>toen</b> = quand, lorsque : un moment <b>unique</b> dans le passé → <i>Toen ik trouwde, was ik zenuwachtig.</i><br>
+        <b>toen</b> = quand, lorsque : un moment ou une période <b>unique</b> dans le passé → <i>Toen ik trouwde, was ik zenuwachtig.</i> · <i>Toen ik klein was…</i><br>
+        Pour une <b>habitude</b> dans le passé → <b>als</b> / <b>wanneer</b> : <i>Als het regende, bleven we thuis.</i><br>
         <b>als</b> = quand (présent, futur, habitude) ou si → <i>Als het regent, blijf ik thuis.</i>`
       },
       {

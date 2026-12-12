@@ -193,7 +193,12 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[.,!?;:¿¡"'’«»()]/g, "").replace(/\s+/g, " ").trim();
 const withArt = v => v.article ? `${v.article} ${v.nl}` : v.nl;
 const auxWord = a => a === "z" ? "is" : a === "hz" ? "heeft / is" : "heeft";
-const verbLine = v => `${v.inf} – ${v.sg.join("/")} – ${v.pl.join("/")} – ${auxWord(v.aux)} ${v.pp}`;
+// Participe : « — » quand le verbe n'en a pas (zullen)
+const noPP = v => v.pp === "—";
+const ppLine = v => noPP(v) ? "(pas de participe)" : `${auxWord(v.aux)} ${v.pp}`;
+const bare = v => v.inf.replace(/\s*\(.*?\)/g, "");
+const verbSpeech = v => `${bare(v)}, ${v.sg[0]}${noPP(v) ? "" : ", " + v.pp}`;
+const verbLine = v => `${v.inf} – ${v.sg.join("/")} – ${v.pl.join("/")} – ${ppLine(v)}`;
 function lev(a, b) {
   const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
   for (let j = 1; j <= n; j++) d[0][j] = j;
@@ -211,7 +216,8 @@ const ICON = {
   close: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
   back: `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   sun: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="#f6c453"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="#f6c453" stroke-width="2" stroke-linecap="round"/></svg>`,
-  moon: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.5A7 7 0 0 1 15.5 3.5z" fill="#7d8fb3"/></svg>`
+  moon: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.5A7 7 0 0 1 15.5 3.5z" fill="#7d8fb3"/></svg>`,
+  book: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11c.6 0 1 .4 1 1v15c-.4-.7-1.1-1-2-1H5.5c-.8 0-1.5-.7-1.5-1.5z" fill="#9ad3a6"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13c-.6 0-1 .4-1 1v15c.4-.7 1.1-1 2-1h4.5c.8 0 1.5-.7 1.5-1.5z" fill="#7fbf8f"/><path d="M6.5 8h3M6.5 11h3M14.5 8h3M14.5 11h3" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>`
 };
 
 // Voix : celles de l'appareil. Toujours une voix belge (nl-BE) si l'appareil en a une ;
@@ -395,10 +401,10 @@ function lesInfo() {
 }
 function lesTexts(I) {
   const { L, dd, t } = I, v = I.vakNow;
-  if (I.during) return ["Les bezig", `tot ${hm(LES.end)}`, `Cours en ce moment, jusqu'à ${hm(LES.end, 1)}`];
+  if (I.during) return ["De les is bezig", `tot ${hm(LES.end)}`, `Cours en ce moment, jusqu'à ${hm(LES.end, 1)}`];
   if (dd === 0) {
     const min = Math.ceil((L.start - t) / 60000);
-    return min <= 90 ? ["Vandaag les", `over ${min} minuten`, `Cours dans ${min} minutes`] : ["Vandaag les", `vandaag om ${hm(LES.start)}`, `Aujourd'hui à ${hm(LES.start, 1)}`];
+    return min <= 90 ? ["Vandaag les", min === 1 ? "over 1 minuut" : `over ${min} minuten`, min === 1 ? "Cours dans 1 minute" : `Cours dans ${min} minutes`] : ["Vandaag les", `om ${hm(LES.start)}`, `Aujourd'hui à ${hm(LES.start, 1)}`];
   }
   if (dd === 1) return ["Volgende les", `morgen om ${hm(LES.start)}`, `Demain à ${hm(LES.start, 1)}`];
   if (v) return [v[2], `les op ${dateNl(L.day)}`, `${cap(v[3])} : prochain cours le jeudi ${dateFr(L.day)}`];
@@ -702,19 +708,22 @@ function renderMe() {
   const st = streak(), lv = levelOf(state.xp), doneToday = todayH().total > 0, night = isNight();
   const me = document.getElementById("me");
   me.innerHTML = `<span class="chip ${doneToday ? "" : "cold"}" title="Jours d'affilée">${ICON.flame}${st}</span>
-     <span class="chip" title="${state.xp} XP">${ICON.leaf}Niv. ${lv.lvl}</span>
+     <span class="chip lvl" title="${state.xp} XP">${ICON.leaf}Niv. ${lv.lvl}</span>
+     <button class="mode-btn" id="verbs-btn" title="Verbes irréguliers" aria-label="Liste des verbes irréguliers">${ICON.book}</button>
      <button class="mode-btn" id="mode-btn" title="${night ? "Passer en mode jour" : "Passer en mode nuit"}" aria-label="${night ? "Passer en mode jour" : "Passer en mode nuit"}">${night ? ICON.sun : ICON.moon}</button>`;
+  document.getElementById("verbs-btn").onclick = () => go("verbes");
   document.getElementById("mode-btn").onclick = () => {
     state.mode = isNight() ? "light" : "dark";
     save("profil"); modeChanged();
   };
 }
-const VIEWS = { kaart: home, thuis, markt, cafe, bib, station, park, sporthal };
-const ALIAS = { accueil: "kaart", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt" };
+const VIEWS = { kaart: home, thuis, markt, cafe, bib, station, park, sporthal, verbes };
+const ALIAS = { accueil: "kaart", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", werkwoorden: "verbes", lijst: "verbes" };
 let view = "kaart";
 function go(v, push = true) {
   v = ALIAS[v] || v;
   if (!VIEWS[v]) v = "kaart";
+  if (v === "verbes" && view !== "verbes") verbsFrom = view;
   view = v; inSession = false; keyHandler = null;
   if (push && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
   render();
@@ -789,24 +798,24 @@ function makeQuestion(it, pool) {
     return { type: "choice", it, label: "Comment dit-on…", prompt: esc(it.fr), options: opts, answer: withArt(it), show: withArt(it), say: it.nl };
   }
   if (it.kind === "phrase") {
-    if (box >= 2) return { type: "write", it, label: "Traduis en néerlandais", prompt: esc(it.fr), answers: [it.nl], show: it.nl, say: it.nl };
+    if (box >= 2) return { type: "write", it, label: "Traduis en néerlandais", prompt: esc(it.fr), answers: [it.nl, ...(it.alt || [])], show: it.nl, say: it.nl };
     return { type: "order", it, label: "Remets la phrase dans l'ordre", prompt: esc(it.fr), answer: it.nl, show: it.nl, say: it.nl };
   }
   if (it.kind === "trou") {
     const full = it.phrase.replace("___", it.reponse);
     return { type: "write", it, label: "Complète la phrase", prompt: esc(it.phrase).replace("___", "<u>&emsp;&emsp;</u>") + (it.indice ? `<span class="hint">${esc(it.indice)}</span>` : ""),
-      answers: [it.reponse], show: full, say: full, explication: it.explication };
+      answers: [it.reponse, ...(it.alt || [])], show: full, say: full, explication: it.explication };
   }
   if (it.kind === "verbe") {
     const asks = [
       { label: "Imparfait (OVT) singulier", q: `ik / hij … ?`, answers: it.sg },
-      { label: "Participe passé", q: `${auxWord(it.aux).split(" / ")[0]} … ?`, answers: [it.pp] }
+      ...(noPP(it) ? [] : [{ label: "Participe passé", q: `${auxWord(it.aux).split(" / ")[0]} … ?`, answers: [it.pp] }])
     ];
     if (box >= 2) asks.push({ label: "Imparfait (OVT) pluriel", q: `wij / zij … ?`, answers: it.pl });
-    if (box >= 3) asks.push({ label: "Traduis en néerlandais (infinitif)", q: null, answers: [it.inf] });
+    if (box >= 3) asks.push({ label: "Traduis en néerlandais (infinitif)", q: null, answers: [it.inf, it.inf.replace(/\s*\(.*?\)/g, "")] });
     const a = asks[Math.floor(Math.random() * asks.length)];
     const prompt = a.q ? `${esc(it.inf)}<span class="hint">${esc(it.fr)} · ${esc(a.q)}</span>` : esc(it.fr);
-    return { type: "write", it, label: a.label, prompt, answers: a.answers, show: verbLine(it), say: `${it.inf}, ${it.sg[0]}, ${it.pp}` };
+    return { type: "write", it, label: a.label, prompt, answers: a.answers, show: verbLine(it), say: verbSpeech(it) };
   }
   const fill = it.question.includes("___") ? it.question.replace("___", it.reponse) : it.reponse;
   return { type: "choice", it, label: "Choisis la bonne réponse", prompt: esc(it.question).replace("___", "<u>&emsp;&emsp;</u>"), options: shuffle(it.options), answer: it.reponse, show: fill, say: fill, explication: it.explication };
@@ -852,7 +861,7 @@ const SAY = {
   start: ["Allee, daar gaan we!", "Allez, c'est parti !"],
   think: [["Hmm… jij kan dat!", "Tu peux le faire !"], ["Neem je tijd.", "Prends ton temps."], ["Even nadenken…", "On réfléchit un instant…"], ["Komaan, probeer maar!", "Allez, essaie !"]],
   nieuw: { vocab: ["Een nieuw woordje!", "Un nouveau mot !"], phrase: ["Een nieuwe uitdrukking!", "Une nouvelle expression !"], verbe: ["Een nieuw werkwoord!", "Un nouveau verbe !"] },
-  cheer: [["Amai, goed zo!", "Waouh, bien joué !"], ["Straf!", "Impressionnant !"], ["Allee, zo gaat dat!", "Allez, c'est comme ça !"], ["Super, dat zit erin!", "Super, c'est acquis !"], ["Chapeau!", "Chapeau !"]],
+  cheer: [["Amai, goed zo!", "Waouh, bien joué !"], ["Straf!", "Impressionnant !"], ["Allee, zo gaat dat!", "Allez, c'est comme ça qu'on fait !"], ["Super, dat zit erin!", "Super, c'est acquis !"], ["Chapeau!", "Chapeau !"]],
   almost: ["Bijna! Nog een klein detail.", "Presque ! Il manque un petit détail."],
   again: ["Geen erg, we zien dat straks nog eens.", "Pas grave, on le revoit tout à l'heure."],
   oops: [["Oei! Volgende keer beter.", "Oups ! Ce sera pour la prochaine fois."], ["Niet erg, zo leer je het!", "Pas grave, c'est comme ça qu'on apprend !"]]
@@ -923,7 +932,7 @@ function showIntro(it, top, onNext) {
   if (it.kind === "verbe") {
     body = `<div class="prompt">${esc(it.inf)} ${speakBtn(it.inf)}</div><p class="sub-prompt">${esc(it.fr)}</p>
       <div class="verb-row"><span><small>OVT sing.</small>${esc(it.sg.join(" / "))}</span><span><small>OVT plur.</small>${esc(it.pl.join(" / "))}</span>
-      <span><small>Participe</small>${esc(auxWord(it.aux))} ${esc(it.pp)}</span></div>`;
+      <span><small>Participe</small>${esc(ppLine(it))}</span></div>`;
   } else {
     const nl = it.kind === "vocab" ? withArt(it) : it.nl;
     body = `<div class="prompt">${esc(nl)} ${speakBtn(nl)}</div><p class="sub-prompt">${esc(it.fr)}</p>
@@ -932,7 +941,7 @@ function showIntro(it, top, onNext) {
   $app.innerHTML = `${top}<div class="qcard"><div class="kind new">Nieuw · ${esc(it.lesson.titre)}</div>${body}
     <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="cta" id="next">C'est noté</button></div></div>
     <div class="sess-buddy" id="sb" aria-hidden="true"></div>`;
-  speak(it.kind === "verbe" ? `${it.inf}, ${it.sg[0]}, ${it.pp}` : it.nl);
+  speak(it.kind === "verbe" ? verbSpeech(it) : it.nl);
   document.getElementById("next").onclick = onNext;
   document.getElementById("next").focus();
   keyHandler = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNext(); } else if (e.key === "Escape") document.getElementById("quit")?.click(); };
@@ -1065,8 +1074,8 @@ function home() {
   let [say, sayFr] = goalDone ? ["Amai, je doel voor vandaag is gehaald! Proficiat!", "Waouh, objectif du jour atteint ! Bravo !"]
     : !n && !th.total ? ["Vandaag niets te herhalen. Kies een plek op de kaart!", "Rien à revoir aujourd'hui. Choisis un lieu sur la carte !"]
     : !th.total ? (night ? ["Rustig aan… we beginnen met een paar vraagjes.", "Tout doux… on commence par quelques questions."] : ["Allee, we beginnen eraan!", "Allez, on s'y met !"])
-    : night ? [`Rustig aan… nog ${left} vraagjes.`, `Tout doux… encore ${left} questions.`]
-    : [`Goed bezig! Nog ${left} vraagjes voor je doel van vandaag.`, `Bien joué ! Encore ${left} questions pour ton objectif du jour.`];
+    : night ? [`Rustig aan… nog ${left} ${left > 1 ? "vraagjes" : "vraagje"}.`, `Tout doux… encore ${left} question${left > 1 ? "s" : ""}.`]
+    : [`Goed bezig! Nog ${left} ${left > 1 ? "vraagjes" : "vraagje"} voor je doel van vandaag.`, `Bien joué ! Encore ${left} question${left > 1 ? "s" : ""} pour ton objectif du jour.`];
   const where = night && (hour >= 21 || hour < 5) ? ["Nog even oefenen voor het slapengaan?", "Un dernier petit entraînement avant de dormir ?"] : ["Waar gaan we vandaag naartoe?", "Où va-t-on aujourd'hui ?"];
   const lv = levelOf(state.xp), I = lesInfo(), lb = lesBuddy(I, goalDone);
   let mood = goalDone ? "happy" : undefined;
@@ -1094,6 +1103,7 @@ function home() {
         <button data-go="thuis"><span class="num">${streak()}</span><span>jour(s) d'affilée</span></button>
         <button data-go="thuis"><span class="num">${items(LESSONS.map(l => l.id)).filter(isMastered).length}</span><span>mots et règles maîtrisés</span></button>
         <button data-go="thuis"><span class="num">Niv. ${lv.lvl}</span><span>${STAGE_NAMES[stageOf(lv.lvl)]}</span></button>
+        <button data-go="verbes" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
     </div>
     <section class="map-card">
       <p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>
@@ -1138,7 +1148,7 @@ function lexicon(el, kinds, query) {
       (!nf || norm(it.kind === "verbe" ? verbLine(it) + " " + it.fr : it.nl + " " + it.fr).includes(nf)));
     if (!its.length) return "";
     const rows = its.map(v => v.kind === "verbe"
-      ? `<tr><td><b>${esc(v.inf)}</b> ${speakBtn(v.inf)}</td><td>${esc(v.sg.join("/"))} – ${esc(v.pl.join("/"))}</td><td>${esc(auxWord(v.aux))} ${esc(v.pp)}</td><td>${esc(v.fr)}</td><td>${mark(v)}</td></tr>`
+      ? `<tr><td><b>${esc(v.inf)}</b> ${speakBtn(v.inf)}</td><td>${esc(v.sg.join("/"))} – ${esc(v.pl.join("/"))}</td><td>${esc(ppLine(v))}</td><td>${esc(v.fr)}</td><td>${mark(v)}</td></tr>`
       : `<tr><td>${v.article ? `<span class="art-${v.article}">${v.article}</span> ` : ""}${esc(v.nl)} ${speakBtn(v.nl)}</td><td>${esc(v.fr)}</td><td>${mark(v)}</td></tr>`).join("");
     return `<h3>${esc(l.titre)}</h3><div class="scroll"><table>${rows}</table></div>`;
   }).join("") || `<p class="muted">Aucun résultat.</p>`;
@@ -1185,9 +1195,63 @@ function station() {
   const pool = poolFor.station();
   const vl = LESSONS.filter(l => l.id === VERBES);
   placeView("station", practicePanel("station", pool, "S'entraîner · 15 verbes")
-    + `<section>${fiches(vl)}</section>` + lexPanel("Les verbes irréguliers", ["verbe"]));
+    + `<section class="panel verbs-link"><div><b>La liste complète</b><span>Les ${allVerbs().length} verbes irréguliers, avec recherche et prononciation.</span></div>
+       <button class="ghost" data-go="verbes">${ICON.book}Ouvrir la liste</button></section>`
+    + `<section>${fiches(vl)}</section>`);
   document.getElementById("practice").onclick = () => practice("station");
-  bindLex(["verbe"]);
+  $app.querySelector("[data-go=verbes]").onclick = () => go("verbes");
+}
+
+// ═════════════════════════ La liste des verbes irréguliers ═════════════════════════
+// Toujours complète (même si la leçon n'est pas cochée), triée, avec recherche et filtres
+function allVerbs() {
+  const seen = new Set();
+  return items(LESSONS.map(l => l.id)).filter(it => it.kind === "verbe" && !seen.has(it.inf) && seen.add(it.inf))
+    .sort((a, b) => a.inf.localeCompare(b.inf, "nl"));
+}
+const verbSay = v => `${bare(v)}, ${v.sg[0]}, ${v.pl[0]}${noPP(v) ? "" : `, ${v.aux === "z" ? "is" : "heeft"} ${v.pp}`}`;
+let verbsFrom = "kaart", verbFilter = "";
+function verbes() {
+  const all = allVerbs(), fromStation = verbsFrom === "station";
+  $app.innerHTML = `<section class="place-head verbs-head" style="--place:${PLACES.station.bg[isNight() ? 1 : 0]}">
+      <button class="back" id="back">${ICON.back}${fromStation ? "Het station" : "Kaart"}</button>
+      <h1><span>Onregelmatige werkwoorden</span>${speakBtn("onregelmatige werkwoorden")}</h1>
+      <p class="sub">Les ${all.length} verbes irréguliers</p>
+    </section>
+    <section class="panel verbs">
+      <div class="verbs-tools">
+        <input type="search" id="vq" placeholder="Chercher : gaan, partir, ging…" aria-label="Chercher un verbe en néerlandais ou en français">
+        <div class="seg" role="group" aria-label="Filtrer la liste">
+          <button data-f="">Tous</button><button data-f="z">Avec « is »</button><button data-f="todo">À apprendre</button>
+        </div>
+      </div>
+      <p class="verbs-hint"><b>OVT</b> = imparfait (<i>ging – gingen</i>) · <b>VTT</b> = passé composé (<i>is gegaan</i>) · <span class="art-de">is</span> = avec <i>zijn</i></p>
+      <div id="vlist" class="vlist"></div>
+      <div class="row"><button class="cta" id="vpractice">S'entraîner sur les verbes</button></div>
+    </section>`;
+  const list = document.getElementById("vlist"), q = document.getElementById("vq");
+  const draw = () => {
+    const nf = norm(q.value);
+    const vs = all.filter(v => (!verbFilter || (verbFilter === "z" ? v.aux !== "h" : !isMastered(v)))
+      && (!nf || norm([v.inf, ...v.sg, ...v.pl, v.pp, v.fr].join(" ")).includes(nf)));
+    let letter = "";
+    list.innerHTML = vs.map(v => {
+      const l = v.inf[0].toUpperCase(), head = !nf && l !== letter ? `<h3 class="vletter">${(letter = l)}</h3>` : "";
+      const aux = noPP(v) ? "" : auxWord(v.aux).replace(/\bis\b/, `<span class="art-de">is</span>`);
+      return `${head}<div class="vrow">
+        <div class="v-inf"><b>${esc(v.inf)}</b>${speakBtn(verbSay(v))}<span class="v-fr">${esc(v.fr)}</span>${mark(v)}</div>
+        <div class="v-f"><small>OVT</small>${esc(v.sg.join(" / "))} – ${esc(v.pl.join(" / "))}</div>
+        <div class="v-f"><small>VTT</small>${noPP(v) ? `<span class="muted">pas de participe</span>` : `${aux} ${esc(v.pp)}`}</div>
+      </div>`;
+    }).join("") || `<p class="muted">Aucun verbe trouvé.</p>`;
+    $app.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.f === verbFilter));
+  };
+  q.oninput = draw;
+  $app.querySelectorAll(".seg button").forEach(b => b.onclick = () => { verbFilter = b.dataset.f; draw(); });
+  draw();
+  document.getElementById("back").onclick = () => go(fromStation ? "station" : "kaart");
+  document.getElementById("vpractice").onclick = () => practice("station");
+  keyHandler = e => { if (e.key === "Escape") go(fromStation ? "station" : "kaart"); };
 }
 function park() {
   const pool = poolFor.park();

@@ -22,7 +22,7 @@ window.LESSONS = [
       { nl: "moment", fr: "moment", article: "het" },
       { nl: "rijbewijs", fr: "permis de conduire", article: "het", ex: "Hij heeft zijn rijbewijs nog niet." },
       { nl: "schooldag", fr: "jour d'école", article: "de" },
-      { nl: "trouwdag", fr: "jour du mariage", article: "de" },
+      { nl: "trouwdag", fr: "jour du mariage, anniversaire de mariage", article: "de" },
       { nl: "huwelijk", fr: "mariage (union)", article: "het" },
       { nl: "verhuis", fr: "déménagement", article: "de", ex: "De verhuis naar Gent was veel werk." },
       { nl: "gebeurtenis", fr: "événement", article: "de" },
@@ -37,7 +37,7 @@ window.LESSONS = [
       { nl: "trouwen", fr: "se marier", ex: "Wij zijn in 2020 getrouwd." },
       { nl: "scheiden", fr: "divorcer, se séparer" },
       { nl: "verhuizen", fr: "déménager", ex: "Ze zijn naar Leuven verhuisd." },
-      { nl: "verjaren", fr: "fêter son anniversaire", ex: "Mijn zus verjaart volgende week." },
+      { nl: "verjaren", fr: "avoir son anniversaire", ex: "Mijn zus verjaart volgende week." },
       { nl: "geboren worden", fr: "naître", ex: "Ik ben in Lyon geboren." },
       { nl: "vertrekken", fr: "partir" },
       { nl: "aankomen", fr: "arriver" },
@@ -63,12 +63,12 @@ window.LESSONS = [
       { nl: "Wat vind jij daarvan?", fr: "Qu'est-ce que tu en penses ?" },
       { nl: "Kunt u dat herhalen, alstublieft?", fr: "Pouvez-vous répéter, s'il vous plaît ?" },
       { nl: "Wanneer heb je je rijbewijs behaald?", fr: "Quand as-tu obtenu ton permis ?" },
-      { nl: "In 2021 ben ik alleen gaan wonen.", fr: "En 2021, je suis allé vivre seul." },
+      { nl: "In 2021 ben ik alleen gaan wonen.", fr: "En 2021, je suis allé vivre seul.", alt: ["Ik ben in 2021 alleen gaan wonen."] },
       { nl: "Ik woon graag in België, omdat ik hier veel vrienden heb.", fr: "J'aime vivre en Belgique parce que j'ai beaucoup d'amis ici." },
       { nl: "Ik zou graag in een andere stad willen wonen.", fr: "J'aimerais bien habiter dans une autre ville." },
       { nl: "Toen ik naar België kwam, sprak ik geen Nederlands.", fr: "Quand je suis arrivé en Belgique, je ne parlais pas néerlandais." },
-      { nl: "Ik ben met de trein naar Antwerpen gereden.", fr: "Je suis allé à Anvers en train." },
-      { nl: "We hebben de hele namiddag in het park gewandeld.", fr: "Nous nous sommes promenés tout l'après-midi dans le parc." }
+      { nl: "Ik ben met de trein naar Antwerpen gegaan.", fr: "Je suis allé à Anvers en train.", alt: ["Ik ben naar Antwerpen gegaan met de trein."] },
+      { nl: "We hebben de hele namiddag in het park gewandeld.", fr: "Nous nous sommes promenés tout l'après-midi dans le parc.", alt: ["We hebben in het park de hele namiddag gewandeld."] }
     ],
     trous: [
       { phrase: "Vroeger ___ ik in Namen.", reponse: "woonde", indice: "wonen · imperfectum", explication: "woon + de : le « n » n'est pas dans 't kofschip → -de." },
@@ -90,11 +90,11 @@ window.LESSONS = [
       { question: "Ik ___ twee uur in het bos gefietst.", options: ["heb", "ben"], reponse: "heb", explication: "Verbe de mouvement sans direction → hebben." },
       { question: "Ik ___ van mijn werk naar huis gefietst.", options: ["heb", "ben"], reponse: "ben", explication: "Direction (de A vers B) → zijn." },
       { question: "Ze ___ met het vliegtuig naar Marokko gevlogen.", options: ["heeft", "is"], reponse: "is", explication: "Direction (naar Marokko) → zijn." },
-      { question: "Hij ___ vorige zondag 1000 meter gezwommen.", options: ["heeft", "is"], reponse: "heeft", explication: "Pas de direction → hebben." },
+      { question: "Hij ___ vorige zondag een uur gezwommen.", options: ["heeft", "is"], reponse: "heeft", explication: "Pas de direction (une durée) → hebben." },
       { question: "Imperfectum de « werken » (ik) ?", options: ["werkte", "werkde"], reponse: "werkte", explication: "« k » est dans 't kofschip → -te." },
       { question: "Imperfectum de « wandelen » (ik) ?", options: ["wandelte", "wandelde"], reponse: "wandelde", explication: "« l » n'est pas dans 't kofschip → -de." },
       { question: "Imperfectum de « spreken » (wij) ?", options: ["spraken", "spreekten", "spraakten"], reponse: "spraken", explication: "Irrégulier : spreken → sprak / spraken." },
-      { question: "Ik woon graag hier, omdat …", options: ["het hier rustig is", "het is hier rustig"], reponse: "het hier rustig is", explication: "omdat → verbe à la fin." },
+      { question: "Ik woon hier graag, omdat …", options: ["het hier rustig is", "het is hier rustig"], reponse: "het hier rustig is", explication: "omdat → verbe à la fin." },
       { question: "Tu n'as pas de préférence. Tu dis :", options: ["Het is me gelijk.", "Dat klopt.", "Daar ben ik het mee eens."], reponse: "Het is me gelijk." },
       { question: "Tu n'es pas d'accord. Tu dis :", options: ["Daar ga ik niet mee akkoord.", "Dat vind ik ook!", "Akkoord!"], reponse: "Daar ga ik niet mee akkoord." },
       { question: "Quelle phrase exprime un souhait ?", options: ["Ik zou graag in Italië willen wonen.", "Ik woonde in Italië.", "Ik ben in Italië gaan wonen."], reponse: "Ik zou graag in Italië willen wonen." }
@@ -105,6 +105,7 @@ window.LESSONS = [
         texte: `<b>Quand ?</b> Pour raconter le passé, décrire comment c'était avant. Presque toujours après <i>vroeger</i>, <i>toen</i>, <i>terwijl</i>.<br><br>
         <b>Verbes réguliers</b> : radical (= forme <i>ik</i> du présent) + <b>-te(n)</b> ou <b>-de(n)</b>.<br>
         Si la dernière lettre du radical est dans <b>'t kofschip</b> (t, k, f, s, ch, p) → <b>-te</b>, sinon → <b>-de</b>.<br>
+        ⚠️ Si l'infinitif a un <b>v</b> ou un <b>z</b>, c'est <b>-de</b> : leven → leef<b>de</b>, verhuizen → verhuis<b>de</b>, reizen → reis<b>de</b>.<br>
         werken → ik werk<b>te</b>, wij werk<b>ten</b> · dansen → dans<b>te</b> · wonen → woon<b>de</b> · wandelen → wandel<b>de</b><br><br>
         <b>Irréguliers à connaître</b> : gaan → ging/gingen · hebben → had/hadden · zijn → was/waren · spreken → sprak/spraken · komen → kwam/kwamen · moeten → moest/moesten.<br>
         <span class="muted">Liste complète dans le livre, p. 205-208.</span>`
@@ -112,7 +113,7 @@ window.LESSONS = [
       {
         titre: "Le perfectum : hebben ou zijn ?",
         texte: `1. La plupart des verbes → <b>hebben</b> : <i>Ik heb mijn diploma behaald.</i><br>
-        2. Certains verbes → toujours <b>zijn</b> : zijn, worden, blijven, gaan, komen, geboren worden, trouwen, scheiden, verhuizen, vertrekken, aankomen, sterven…<br>
+        2. Certains verbes → toujours <b>zijn</b> : zijn, worden, blijven, gaan, komen, geboren worden, trouwen, scheiden, verhuizen (sans complément d'objet), vertrekken, aankomen, sterven…<br>
         3. Verbes de mouvement (fietsen, lopen, rijden, varen, vliegen, wandelen, zwemmen) :<br>
         &nbsp;&nbsp;• sans direction → <b>hebben</b> : <i>Ik heb een uur gewandeld.</i><br>
         &nbsp;&nbsp;• avec une direction (naar…, van A naar B) → <b>zijn</b> : <i>Ik ben naar huis gewandeld.</i>`
@@ -120,8 +121,8 @@ window.LESSONS = [
       {
         titre: "omdat : le verbe à la fin",
         texte: `Après <b>omdat</b> (parce que), le verbe conjugué part <b>à la fin</b> de la phrase.<br>
-        <i>Ik woon graag hier. Ik heb hier veel vrienden.</i> → <i>Ik woon graag hier, omdat ik hier veel vrienden <b>heb</b>.</i><br><br>
-        Avec un participe : le verbe conjugué en dernier → <i>…, omdat ze hier verliefd geworden <b>is</b>.</i><br>
+        <i>Ik woon hier graag. Ik heb hier veel vrienden.</i> → <i>Ik woon hier graag, omdat ik hier veel vrienden <b>heb</b>.</i><br><br>
+        Avec un participe : le verbe conjugué en dernier → <i>…, omdat ze hier verliefd geworden <b>is</b>.</i> (On entend aussi <i>verliefd <b>is</b> geworden</i> : les deux sont corrects.)<br>
         Avec un infinitif : verbe conjugué + infinitif à la fin → <i>…, omdat hij Spaans <b>wil leren</b>.</i>`
       },
       {
@@ -309,24 +310,24 @@ window.LESSONS = [
     ],
     trous: [
       { phrase: "Ik heb ___ van een allergie.", reponse: "last", indice: "last hebben van", explication: "last hebben van = souffrir de, être gêné par." },
-      { phrase: "Ik heb pijn ___ mijn rug.", reponse: "aan", indice: "préposition", explication: "pijn hebben aan + partie du corps." },
+      { phrase: "Ik heb pijn ___ mijn rug.", reponse: "aan", alt: ["in"], indice: "préposition", explication: "pijn hebben aan (ou in) + partie du corps." },
       { phrase: "Ik heb een verkoudheid. Ik ben ___.", reponse: "verkouden", indice: "adjectif" },
       { phrase: "Ik heb last van misselijkheid. Ik ben ___.", reponse: "misselijk", indice: "adjectif" }
     ],
     qcm: [
       { question: "« Ik heb last van duizeligheid » =", options: ["Ik ben duizelig.", "Ik ben misselijk.", "Ik ben moe."], reponse: "Ik ben duizelig." },
       { question: "Tu n'arrives pas à dormir. Tu as …", options: ["slapeloosheid", "vermoeidheid", "verstopping"], reponse: "slapeloosheid" },
-      { question: "Ik moet ___ : je dois vomir.", options: ["overgeven", "hoesten", "niezen"], reponse: "overgeven" }
+      { question: "Ik moet ___ : j'ai envie de vomir.", options: ["overgeven", "hoesten", "niezen"], reponse: "overgeven" }
     ],
     grammaire: [
       {
         titre: "Dire ce qui ne va pas",
         texte: `<b>Demander</b> : Wat scheelt er? — <b>Répondre</b> : Ik voel me niet goed.<br>
-        • <b>Ik moet</b> + infinitif : Ik moet hoesten / niezen / overgeven.<br>
+        • <b>Ik moet</b> + infinitif (besoin physique, « j'ai envie de ») : Ik moet hoesten / niezen / overgeven.<br>
         • <b>Ik heb</b> + nom : Ik heb hoofdpijn / jeuk / een verstopte neus.<br>
         • <b>Ik heb pijn aan</b> + partie du corps : Ik heb pijn aan mijn rug.<br>
         • <b>Ik heb last van</b> + nom : Ik heb last van mijn maag / van een allergie.<br>
-        • Nom → adjectif : duizeligheid → <b>Ik ben duizelig</b> · misselijkheid → misselijk · verkoudheid → verkouden · vermoeidheid → moe.`
+        • Nom → adjectif : duizeligheid → <b>Ik ben duizelig</b> · misselijkheid → misselijk · verkoudheid → verkouden · vermoeidheid → vermoeid (= moe).`
       }
     ]
   }
