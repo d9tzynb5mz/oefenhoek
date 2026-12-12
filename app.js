@@ -501,6 +501,8 @@ function moekeSVG(mood = "talk", o = {}) {
     <path d="M96 191q4-3 8 0M76 190l-7-3M124 190l7-3" fill="none" stroke="#a0764e" stroke-width="2" stroke-linecap="round"/>
     ${mouths[m]}</svg>`;
 }
+// « Verder » avec sa traduction, pour que chacun sache où toucher
+const ST_NEXT = `Verder <span class="st-fr">(suivant)</span>`;
 const ST_ICON = {
   share: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
@@ -592,7 +594,7 @@ function openStory() {
   el.className = "story"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "L'histoire de Moeke Tulp");
   el.innerHTML = `<div class="st-top"><div class="st-dots" aria-hidden="true"></div><button class="st-skip">Passer</button></div>
     <div class="st-body"></div>
-    <div class="st-foot"><button class="st-back" aria-label="Écran précédent">${ICON.back}</button><button class="cta st-next">Verder</button></div>`;
+    <div class="st-foot"><button class="st-back" aria-label="Écran précédent">${ICON.back}</button><button class="cta st-next">${ST_NEXT}</button></div>`;
   document.body.append(el);
   for (const n of document.body.children) if (n !== el && n.tagName !== "SCRIPT") n.inert = true;
   document.documentElement.classList.add("story-open");
@@ -620,7 +622,7 @@ function renderStory(anim = true) {
   body.classList.remove("in");
   if (anim) { void body.offsetWidth; body.classList.add("in"); body.scrollTop = 0; }
   el.querySelector(".st-back").hidden = storyAt === 0;
-  el.querySelector(".st-next").textContent = last ? S.last : "Verder";
+  el.querySelector(".st-next").innerHTML = last ? esc(S.last) : ST_NEXT;
 }
 function closeStory(finished = false) {
   const el = document.querySelector(".story");

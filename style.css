@@ -742,3 +742,4 @@ html.story-open, html.story-open body { overflow: hidden; }
 .oral-grade[hidden] { display: none; }
 .no-talk { text-align: center; margin: 14px 0 0; }
 .linklike { background: none; border: 0; padding: 8px 4px; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.st-next .st-fr { font-weight: 600; opacity: .8; }
