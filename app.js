@@ -19,11 +19,14 @@ state.srs ??= {};            // clé d'élément -> { box, due, lapses, last }
 state.history ??= [];        // { date, ok, total }
 state.newLog ??= {};         // date -> nouveautés introduites
 state.newPerDay ??= 20;
-state.goal ??= 30;           // réponses par jour
+state.goal ??= 20;           // réponses par jour pour arroser la plante
 state.xp ??= 0;
 state.mode ??= "auto";       // auto | light | dark
 state.seenLessons ??= state.seen || []; delete state.seen;
 state.selected ??= [];
+state.les ??= {};            // jeudi -> présent au cours (true / false)
+state.exams ??= {};          // date -> score à l'examen du watertoren
+state.gifts ??= [];          // dates où un engrais a été donné
 state.updated ??= 0;
 delete state.quizFilter;
 function addNewLessons() {
@@ -35,7 +38,7 @@ addNewLessons();
 // Synchronisation avec le compte Claude (une copie par personne), sinon ce navigateur uniquement
 let cloud = null, syncState = "local", flushing = false, flushTimer = 0;
 const dirty = new Set();
-const PROFILE = ["selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated"];
+const PROFILE = ["selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plant", "since", "les", "exams", "gifts", "engSeen", "itemCount", "news"];
 const lessonOfKey = k => k.split(":")[1];
 function docData(name) {
   if (name === "profil") {
@@ -77,13 +80,16 @@ function mergeDoc(d, localUpdated) {
     state.xp = Math.max(state.xp, d.xp || 0);
     for (const h of d.history || []) {
       const m = state.history.find(x => x.date === h.date);
-      if (!m) state.history.push({ date: h.date, ok: h.ok, total: h.total });
-      else if (h.total > m.total) { m.ok = h.ok; m.total = h.total; }
+      if (!m) state.history.push({ date: h.date, ok: h.ok, total: h.total, goal: h.goal });
+      else if (h.total > m.total) { m.ok = h.ok; m.total = h.total; m.goal ??= h.goal; }
     }
     state.history.sort((a, b) => a.date < b.date ? -1 : 1);
     for (const [k, v] of Object.entries(d.newLog || {})) state.newLog[k] = Math.max(state.newLog[k] || 0, v);
+    for (const [k, v] of Object.entries(d.les || {})) state.les[k] ??= v;
+    for (const [k, v] of Object.entries(d.exams || {})) state.exams[k] = Math.max(state.exams[k] ?? 0, v);
+    if ((d.gifts || []).length > state.gifts.length) state.gifts = d.gifts;
     if ((d.updated || 0) > localUpdated)
-      for (const f of ["selected", "seenLessons", "newPerDay", "goal", "mode"]) if (d[f] !== undefined) state[f] = d[f];
+      for (const f of ["selected", "seenLessons", "newPerDay", "goal", "mode", "plant", "since", "engSeen", "itemCount", "news"]) if (d[f] !== undefined) state[f] = d[f];
   } else if (d._id.startsWith("srs-")) {
     for (const [k, box, due, lapses, last] of d.items || []) {
       const s = state.srs[k];
@@ -112,7 +118,7 @@ async function connect() {
     for (const ds of snap.docs) { const d = ds.data(); const id = d?._id || ds.id; if (id) remote[id] = d; }
     const localUpdated = state.updated;
     Object.values(remote).forEach(d => mergeDoc(d, localUpdated));
-    addNewLessons();
+    addNewLessons(); lifeMemo = null; initPlant();
     cloud = { db, base };
     const names = new Set(["profil", ...Object.keys(remote), ...new Set(Object.keys(state.srs).map(k => "srs-" + lessonOfKey(k)))]);
     for (const n of names) if (JSON.stringify(docData(n)) !== JSON.stringify(remote[n] ?? null)) dirty.add(n);
@@ -138,7 +144,7 @@ const syncHTML = () => ({
 const DAY = 86400000;
 const INTERVALS = [0, 1, 3, 7, 14, 30, 60];
 const MASTERED = 4;
-const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dayKey = (t = nu()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const startOfToday = () => new Date(new Date().toDateString()).getTime();
 
 function items(lessonIds = state.selected) {
@@ -166,9 +172,6 @@ function levelOf(xp) {
   while (xp >= floor + need) { floor += need; lvl++; need += 50; }
   return { lvl, into: xp - floor, need };
 }
-// La plante grandit avec le niveau : pousse, feuilles, bouton, tulipe
-const stageOf = lvl => lvl < 3 ? 0 : lvl < 6 ? 1 : lvl < 10 ? 2 : 3;
-const STAGE_NAMES = ["une petite pousse", "une jeune plante", "un bouton de fleur", "une tulipe en fleur"];
 
 function grade(it, result) {
   const first = !state.srs[it.key];
@@ -180,7 +183,7 @@ function grade(it, result) {
   state.srs[it.key] = s;
   if (first) state.newLog[dayKey()] = newToday() + 1;
   let h = state.history.find(h => h.date === dayKey());
-  if (!h) state.history.push(h = { date: dayKey(), ok: 0, total: 0 });
+  if (!h) state.history.push(h = { date: dayKey(), ok: 0, total: 0, goal: state.goal });
   h.total++; if (result === true) h.ok++;
   save("profil", "srs-" + it.lesson.id);
 }
@@ -301,38 +304,99 @@ mqDark.addEventListener?.("change", modeChanged);
 new MutationObserver(modeChanged).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 applyMode();
 
-// ═════════════════════════ La mascotte : une petite plante ═════════════════════════
+// ═════════════════════════ La mascotte : ta plante à arroser ═════════════════════════
 const TULIP = "M12 3C10.4 4.6 9.6 6 9.4 7.4C8.4 6.2 7 5.4 5.5 5C5.5 9.6 7.1 13 12 13C16.9 13 18.5 9.6 18.5 5C17 5.4 15.6 6.2 14.6 7.4C14.4 6 13.6 4.6 12 3Z";
-function mascot(mood, cls = "") {
-  const st = stageOf(levelOf(state.xp).lvl);
-  mood ||= isNight() ? "sleepy" : "awake";
-  const ink = "#3a3a3a";
-  let plant;
-  if (st === 0) plant = `<path d="M32 30V16" stroke="#4f8a62" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M32 22C25 22 21 17 21 11C28 11 32 15.5 32 22Z" fill="#7fbf8f"/><path d="M32 19C32 12.5 36.5 8 43.5 8C43.5 14.5 38.7 19 32 19Z" fill="#9ad3a6"/>`;
-  else {
-    const top = st === 1 ? 10 : 9;
-    plant = `<path d="M32 30V${top}" stroke="#4f8a62" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M32 25C25 25 20.5 20 20.5 14C27.5 14 32 18.5 32 25Z" fill="#7fbf8f"/><path d="M32 22C32 15.5 36.5 11 43.5 11C43.5 17.5 38.7 22 32 22Z" fill="#9ad3a6"/>`;
-    if (st === 1) plant += `<path d="M32 15C28 15 25 12 25 8C29 8 32 10.5 32 15Z" fill="#9ad3a6"/>`;
-    if (st === 2) plant += `<ellipse cx="32" cy="6.5" rx="4.2" ry="5.5" fill="#f2a3b3"/><path d="M28.5 9.5q3.5 3 7 0" fill="#7fbf8f"/>`;
-    if (st === 3) plant += `<path transform="translate(32 1) scale(.78) translate(-12 -3)" d="${TULIP}" fill="#f28b9b"/>`;
+const LEAF = "M0 0C3-6 8.5-9.5 14-9.5C13.5-3.5 8 1 0 0Z", VEIN = "M1.5-.8Q7.5-4.5 12-8";
+const FLOWER_SIZE = [1.9, 2.4, 3], SIZE_NL = ["klein", "mooi", "prachtig"], SIZE_FR = ["petite", "belle", "magnifique"];
+const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+const f2 = n => Math.round(n * 100) / 100;
+let uid = 0;
+// g : jours de pousse (0 graine → 14 fleur) · eng : engrais reçus (taille de la fleur) · thirst : jours sans eau
+function plantSVG(o = {}) {
+  const g = Math.max(0, Math.min(14, o.g ?? 2)), eng = Math.min(2, o.eng || 0), dried = !!o.dried;
+  const thirst = dried ? 3 : Math.min(3, o.thirst || 0), d = dried ? 1 : thirst * .28, tt = thirst / 3;
+  const mood = o.mood || "awake", ink = "#3a3a3a", LS = 1.45;
+  const H = g === 0 ? 0 : 7 + (g - 1) * 4.3, H2 = H * (1 - d * .12);
+  const bx = 32, by = 29, tip = [bx + d * H * .24, by - H2], c = [bx - d * 2, by - H2 * .55];
+  const at = t => [(1 - t) ** 2 * bx + 2 * (1 - t) * t * c[0] + t * t * tip[0], (1 - t) ** 2 * by + 2 * (1 - t) * t * c[1] + t * t * tip[1]];
+  const stem = dried ? "#a7804f" : mixHex("#4f8a62", "#8f9a5a", tt);
+  const la = dried ? "#c9a46a" : mixHex("#7fbf8f", "#c6c98d", tt), lb = dried ? "#b8905f" : mixHex("#9ad3a6", "#d3d49c", tt);
+  const vein = dried ? "#9a7446" : mixHex("#5f9e6e", "#9aa064", tt);
+  const leaf = (p, side, size, col, rot = 0, cls = "") =>
+    `<g transform="translate(${f2(p[0])} ${f2(p[1])}) scale(${side} 1) rotate(${f2(-8 + d * 48 + rot)})"><g class="${cls}"><g transform="scale(${f2(size * LS)})"><path d="${LEAF}" fill="${col}"/><path d="${VEIN}" stroke="${vein}" stroke-width=".8" fill="none" stroke-linecap="round"/></g></g></g>`;
+  let s = "";
+  if (g === 0) {
+    s += `<path d="M22.5 29.6Q32 23.4 41.5 29.6Z" fill="#9a7352"/><ellipse cx="32" cy="26.4" rx="3.4" ry="2.4" fill="${dried ? "#a98a68" : "#c79a66"}"/><path d="M30.5 26q1.5-1 3 0" stroke="#9a7352" stroke-width=".8" fill="none" stroke-linecap="round"/>`;
+    if (!dried) s += `<path d="M32.6 24.4q.3-2.2 2-3" stroke="#7fbf8f" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  } else {
+    s += `<path d="M${bx} ${by}Q${f2(c[0])} ${f2(c[1])} ${f2(tip[0])} ${f2(tip[1])}" stroke="${stem}" stroke-width="${f2(2.4 + g * .09)}" fill="none" stroke-linecap="round"/>`;
+    if (g === 1) s += leaf(tip, -1, .62, la, -18, o.newLeaf ? "leaf-pop" : "") + leaf(tip, 1, .62, lb, -18, o.newLeaf ? "leaf-pop" : "");
+    else {
+      const base = at(Math.min(.9, 4 / H));
+      s += leaf(base, -1, .6, la, 8) + leaf(base, 1, .6, lb, 8);
+      const n = Math.min(6, Math.floor(g / 2));
+      for (let i = 0; i < n; i++) {
+        const t = Math.min(.96, (9 + 8.6 * i) / H), age = g - (2 * i + 2);
+        const size = Math.min(1, .5 + .17 * age) * (1 - i * .03);
+        s += leaf(at(t), i % 2 ? 1 : -1, size, i % 2 ? lb : la, 0, o.newLeaf && i === n - 1 ? "leaf-pop" : "");
+      }
+    }
+    const headRot = dried ? 115 : d * 38;
+    if (g >= 11 && g < 14) {
+      const k = g - 11, rx = [3.4, 4.3, 5.2][k], ry = [4.8, 6, 7.2][k], col = dried ? "#b8905f" : ["#f6d3d8", "#f3c1c9", "#f2a3b3"][k];
+      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1])}) rotate(${f2(headRot)})"><ellipse cx="0" cy="${f2(-ry + .8)}" rx="${rx}" ry="${ry}" fill="${col}"/><path d="M${-rx - .4} -.6q${rx + .4} 2.8 ${2 * rx + .8} 0" fill="${la}"/></g>`;
+    }
+    if (g >= 14) {
+      const col = dried ? "#b98b5e" : mixHex(o.color || "#f28b9b", "#d9b7a0", tt * .6);
+      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1] + 1)}) rotate(${f2(headRot)}) scale(${FLOWER_SIZE[eng]})"><g class="${o.bloom ? "fl-bloom" : ""}"><path d="${TULIP}" transform="translate(-12 -13)" fill="${col}"/><path d="M12 5.2C11 7 10.6 9 10.8 12.4c.4.3.8.4 1.2.4s.8-.1 1.2-.4c.2-3.4-.2-5.4-1.2-7.2z" transform="translate(-12 -13)" fill="#fff" opacity=".3"/></g></g>`;
+      if (eng >= 2 && !dried && !thirst) {
+        const y = tip[1] - 16;
+        s += `<g fill="#f6d36b"><path class="spark" d="M${f2(tip[0] - 22)} ${f2(y)}l1.3 2.8 2.8 1.3-2.8 1.3-1.3 2.8-1.3-2.8-2.8-1.3 2.8-1.3z"/><path class="spark" d="M${f2(tip[0] + 20)} ${f2(y - 6)}l1 2.1 2.1 1-2.1 1-1 2.1-1-2.1-2.1-1 2.1-1z"/><path class="spark" d="M${f2(tip[0] + 18)} ${f2(y + 16)}l.9 1.8 1.8.9-1.8.9-.9 1.8-.9-1.8-1.8-.9 1.8-.9z"/></g>`;
+      }
+    }
   }
-  const eyes = mood === "sleepy"
-    ? `<path d="M23.5 44q2.5 2.2 5 0M35.5 44q2.5 2.2 5 0" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`
-    : mood === "happy"
-      ? `<path d="M23.5 45q2.5-3.2 5 0M35.5 45q2.5-3.2 5 0" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>`
-      : mood === "oops"
-        ? `<circle cx="26" cy="44.5" r="2.1" fill="${ink}"/><circle cx="38" cy="44.5" r="2.1" fill="${ink}"/><path d="M22.8 40.6l5.4-1.8M41.2 40.6l-5.4-1.8" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`
-        : `<circle cx="26" cy="44" r="2.3" fill="${ink}"/><circle cx="38" cy="44" r="2.3" fill="${ink}"/>`;
-  const mouth = mood === "happy" ? `<path d="M28.5 48.5q3.5 4.5 7 0z" fill="${ink}"/>`
-    : mood === "oops" ? `<path d="M28 50.5q1-1.6 2 0t2 0t2 0t2 0" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>` : `<path d="M29 49q3 3 6 0" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`;
-  const extra = mood === "oops" ? `<path d="M49 30c1.8 2.6 2.6 4.2 2.6 5.3a2.6 2.6 0 0 1-5.2 0c0-1.1.8-2.7 2.6-5.3z" fill="#9cc3f0"/>`
-    : mood === "happy" ? `<path d="M8 16l1.2 2.6 2.6 1.2-2.6 1.2L8 23.6 6.8 21l-2.6-1.2 2.6-1.2zM55 8l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#f6d36b"/>` : "";
-  const zz = mood === "sleepy" ? `<text x="49" y="18" font-size="10" font-weight="800" fill="#9ad3a6" font-family="Nunito">z</text><text x="55" y="11" font-size="7.5" font-weight="800" fill="#9ad3a6" font-family="Nunito">z</text>` : "";
-  return `<svg class="mascot ${cls}" viewBox="0 0 64 64" aria-hidden="true">${plant}
-    <rect x="13" y="28" width="38" height="8" rx="4" fill="#e7b9a0"/><path d="M16 35h32l-4 23H20z" fill="#f2cdb6"/>${eyes}
-    <ellipse cx="21.5" cy="49" rx="3" ry="1.9" fill="#f2939b" opacity=".75"/><ellipse cx="42.5" cy="49" rx="3" ry="1.9" fill="#f2939b" opacity=".75"/>${mouth}${zz}${extra}</svg>`;
+  const pot = `<rect x="13" y="28" width="38" height="8" rx="4" fill="#e7b9a0"/><path d="M16 35h32l-4 23H20z" fill="#f2cdb6"/>`;
+  const eyes = {
+    sleepy: `<path d="M23.5 44q2.5 2.2 5 0M35.5 44q2.5 2.2 5 0" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`,
+    happy: `<path d="M23.5 45q2.5-3.2 5 0M35.5 45q2.5-3.2 5 0" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>`,
+    oops: `<circle cx="26" cy="44.5" r="2.1" fill="${ink}"/><circle cx="38" cy="44.5" r="2.1" fill="${ink}"/><path d="M22.8 40.6l5.4-1.8M41.2 40.6l-5.4-1.8" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`,
+    thirsty: `<circle cx="26" cy="45.2" r="2" fill="${ink}"/><circle cx="38" cy="45.2" r="2" fill="${ink}"/><path d="M23.4 43.3h5.2M35.4 43.3h5.2" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/><path d="M23 40.2l5-1.6M41 40.2l-5-1.6" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`,
+    dried: `<path d="M23.5 44.6h5M35.5 44.6h5" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`,
+    awake: `<circle cx="26" cy="44" r="2.3" fill="${ink}"/><circle cx="38" cy="44" r="2.3" fill="${ink}"/>`
+  };
+  const mouths = {
+    happy: `<path d="M28.5 48.5q3.5 4.5 7 0z" fill="${ink}"/>`,
+    oops: `<path d="M28 50.5q1-1.6 2 0t2 0t2 0t2 0" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`,
+    thirsty: `<ellipse cx="32" cy="50.2" rx="2" ry="1.7" fill="${ink}"/>`,
+    dried: `<path d="M29.4 51q2.6-1.6 5.2 0" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`,
+    sleepy: `<path d="M29.5 49q2.5 2.4 5 0" fill="none" stroke="${ink}" stroke-width="1.7" stroke-linecap="round"/>`,
+    awake: `<path d="M29 49q3 3 6 0" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`
+  };
+  const cheekOp = mood === "dried" ? .35 : .75;
+  const cheeks = `<ellipse cx="21.5" cy="49" rx="3" ry="1.9" fill="#f2939b" opacity="${cheekOp}"/><ellipse cx="42.5" cy="49" rx="3" ry="1.9" fill="#f2939b" opacity="${cheekOp}"/>`;
+  let acc = "";
+  if (o.acc === "scarf") acc = `<path d="M13.6 32.4h36.8v4.8H13.6z" fill="#e0645c"/><path d="M18.5 32.4v4.8M24.5 32.4v4.8M30.5 32.4v4.8M36.5 32.4v4.8M42.5 32.4v4.8" stroke="#fff" stroke-width="1.6" opacity=".7"/><path d="M42.4 36.6l3.2 11.8 4.6-1.3-2.8-10.5z" fill="#e0645c"/><path d="M45.6 48.4l.7 2.3M47.8 47.8l.7 2.3M50 47.2l.7 2.3" stroke="#e0645c" stroke-width="1.1" stroke-linecap="round"/>`;
+  if (o.acc === "shades") acc = `<rect x="21.4" y="41.2" width="9.4" height="5.8" rx="2.7" fill="#2d2d2d"/><rect x="33.2" y="41.2" width="9.4" height="5.8" rx="2.7" fill="#2d2d2d"/><path d="M30.8 43.2h2.4M21.4 42.6l-3-1.2M42.6 42.6l3-1.2" stroke="#2d2d2d" stroke-width="1.4" stroke-linecap="round"/><path d="M23 42.8h2.6M34.8 42.8h2.6" stroke="#fff" stroke-width="1" opacity=".55" stroke-linecap="round"/>`;
+  let extra = "";
+  if (mood === "happy") extra = `<path d="M6 18l1.2 2.6 2.6 1.2-2.6 1.2L6 25.6 4.8 23l-2.6-1.2 2.6-1.2zM58 12l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#f6d36b"/>`;
+  if (mood === "oops") extra = `<path d="M50 28c1.8 2.6 2.6 4.2 2.6 5.3a2.6 2.6 0 0 1-5.2 0c0-1.1.8-2.7 2.6-5.3z" fill="#9cc3f0"/>`;
+  if (mood === "thirsty") extra = `<path d="M52 27c1.9 2.7 2.8 4.4 2.8 5.6a2.8 2.8 0 0 1-5.6 0c0-1.2.9-2.9 2.8-5.6z" fill="none" stroke="#7cb6e6" stroke-width="1.3" stroke-dasharray="2 1.6"/>`;
+  if (mood === "sleepy") extra = `<g class="zz"><text x="50" y="22" font-size="10" font-weight="800" fill="#9ad3a6" font-family="Nunito">z</text><text x="56" y="14" font-size="7.5" font-weight="800" fill="#9ad3a6" font-family="Nunito">z</text></g>`;
+  const face = (o.acc === "shades" ? "" : eyes[mood] || eyes.awake) + cheeks + (mouths[mood] || mouths.awake);
+  // Cadre ajusté à la hauteur de la plante : le pot garde la même taille à l'écran, quel que soit le stade
+  let top = Math.min(6, g ? tip[1] - 20 : 6);
+  if (g >= 11 && g < 14) top = Math.min(top, tip[1] - 2 * [4.8, 6, 7.2][g - 11] - 4);
+  if (g >= 14) top = Math.min(top, tip[1] - 13 * FLOWER_SIZE[eng] - 6, eng >= 2 ? tip[1] - 26 : 0);
+  top = Math.floor(Math.max(-78, top));
+  return `<svg class="mascot ${o.cls || ""}" viewBox="-12 ${top} 88 ${60 - top}" style="--vr:${f2((60 - top) / 134)}" aria-hidden="true">${s}${pot}${face}${acc}${extra}</svg>`;
+}
+// Ta plante telle qu'elle est maintenant, avec l'humeur du moment et l'accessoire de saison
+function mascot(mood, cls = "", extra = {}) {
+  const P = state.plant ? plantNow() : { g: 2, eng: 0, thirst: 0, dried: false };
+  const S = seasonOf(), night = isNight();
+  mood ||= P.dried ? "dried" : P.thirst ? "thirsty" : night ? "sleepy" : "awake";
+  const acc = S.name === "winter" ? "scarf" : S.name === "zomer" && !night && !["sleepy", "dried", "thirsty", "oops"].includes(mood) ? "shades" : "";
+  return plantSVG({ ...P, mood, cls, acc, ...extra });
 }
 const frNb = s => esc(s).replace(/ ([!?:;»])/g, "&nbsp;$1").replace(/« /g, "«&nbsp;");
 const buddy = (nl, fr, mood) => `<div class="buddy">${mascot(mood)}<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>`;
@@ -420,37 +484,262 @@ function skipTexts(s) {
 }
 function lesCard(I) {
   if (!I) return "";
-  const d = I.L.day, [kicker, big, fr] = lesTexts(I);
-  let body;
+  const d = I.L.day, [kicker, big, fr] = lesTexts(I), L = life();
+  let note = "", days = I.days;
   if (I.skipped.length) {
     const [nl, f] = skipTexts(I.skipped);
-    body = `<div class="les-note"><b>${esc(nl)}</b><span>${frNb(f)}</span>${I.vakNow ? `<span>${frNb("Ta série de jours est en pause : elle ne se casse pas pendant les vacances.")}</span>` : ""}</div>`;
-  } else {
-    const row = I.days.map(x => {
-      const rel = daysBetween(I.t, x), les = daysBetween(x, d) === 0, did = I.hist.has(dayKey(x));
-      const cls = les ? "les" : did ? "done" : rel < 0 ? "past" : "";
-      return `<div class="day ${cls}${rel === 0 ? " today" : ""}"><i>${les ? "les" : did ? "✓" : ""}</i>${DAGEN[x.getDay()]}</div>`;
-    }).join("");
-    const n = Math.min(I.practised, I.target);
-    body = `<div class="les-days" aria-hidden="true">${row}</div>
-      <div class="les-ready"><span>Klaar voor de les<small>jours de révision cette semaine</small></span><b>${n}/${I.target}</b></div>
-      <div class="les-bar" role="img" aria-label="${n} jours de révision sur ${I.target} cette semaine"><i style="width:${n / I.target * 100}%"></i></div>`;
+    note = `<div class="les-note"><b>${esc(nl)}</b><span>${frNb(f)}</span></div>`;
+    days = Array.from({ length: 7 }, (_, k) => addDays(I.t, k - 6));
   }
-  return `<section class="les-card" aria-label="Prochain cours">
+  return `<section class="les-card" aria-label="Prochain cours et jours arrosés">
     <div class="les-top"><div class="tear ${I.vakNow ? "off" : ""}" aria-hidden="true"><span class="m">${MAAND_KORT[d.getMonth()]}</span><b>${d.getDate()}</b><span class="d">${I.during ? "nu bezig" : `do · ${hm(LES.start)}`}</span></div>
       <div><p class="les-kicker">${esc(kicker)}</p><p class="les-big">${esc(big)}</p><p class="les-fr">${frNb(fr)}</p></div></div>
-    ${body}</section>`;
+    ${note}${dropsRow(days)}${streakLine(L)}</section>`;
 }
-// Ce que dit la plante à l'accueil autour du cours (sinon : null)
-function lesBuddy(I, goalDone) {
-  if (!I) return null;
-  if (I.during) return ["Veel plezier in de les!", "Bon cours !", "happy"];
-  if (I.dd === 1 && goalDone) return ["Amai, klaar voor morgen!", "Waouh, tout est prêt pour demain !", "happy"];
-  if (goalDone) return null;
-  if (I.afterLes) return ["Hoe was de les? Herhaal nog even wat je vandaag geleerd hebt.", "Comment s'est passé le cours ? Revois un peu ce que tu as appris aujourd'hui."];
-  if (I.dd === 0) return ["Vandaag les! Nog even opwarmen?", "Cours aujourd'hui ! On s'échauffe un peu ?"];
-  if (I.dd === 1) return ["Morgen les! Nog een laatste herhaling?", "Cours demain ! Une dernière révision ?"];
-  return null;
+// ═════════════════════════ Le jeu de la plante : arroser, grandir, se protéger ═════════════════════════
+// Chaque réponse est une goutte d'eau. 20 réponses (réglable) = plante arrosée : elle pousse d'un jour.
+// 5 à 19 réponses = un peu d'eau : rien ne bouge. Moins de 5 = jour raté : elle perd 2 jours de pousse et a soif,
+// sauf si le watertoren a de la réserve. Séchée après 3 semaines sans rien.
+const BLOOM = 14, PARTIAL = 5, DRY_DAYS = 21, RESERVE_MAX = 3, EXAM_N = 20, EXAM_PASS = 16;
+const todayKey = () => dayKey(nu());
+const fromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const hash01 = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+const pName = () => state.plant?.name || "ta plante";
+const PLANT_NAMES = {
+  "Plantjes": ["Spruitje", "Bloemeke", "Knopke", "Pitteke", "Stekske", "Kiemke", "Zonneke", "Sterreke", "Pluimke", "Blaadje", "Tulpje", "Groentje"],
+  "Vlaamse namen": ["Fientje", "Jefke", "Tuurke", "Lowieke", "Mieke", "Wannes", "Stafke", "Rikske", "Fonske", "Polleke", "Lieske", "Nelleke", "Pierke", "Warreke", "Trientje", "Gusteke", "Lotteke"],
+  "Belgische lekkernijen": ["Kriekske", "Smoutebolleke", "Babbelutje", "Neuzeke", "Speculoosje", "Pralineke", "Wafeltje", "Frietje", "Spekske", "Pistoleeke", "Mattentaartje", "Bolleke"],
+  "Lieve woordjes": ["Schatteke", "Muizeke", "Kapoentje", "Manneke", "Snoezeke", "Zoeteke", "Lieverdje"]
+};
+const suggestNames = () => shuffle(Object.keys(PLANT_NAMES)).slice(0, 3).map(c => PLANT_NAMES[c][Math.floor(Math.random() * PLANT_NAMES[c].length)]);
+const allCount = () => items(LESSONS.map(l => l.id)).length;
+
+// Au premier lancement, la plante démarre au stade qui correspond au niveau déjà atteint
+function initPlant() {
+  const t = todayKey();
+  if (!state.plant) {
+    const lvl = levelOf(state.xp).lvl;
+    state.plant = { name: "", born: t, g0: !state.xp ? 0 : lvl >= 10 ? 12 : lvl >= 6 ? 9 : lvl >= 3 ? 5 : 2, eng0: 0, color: "#f28b9b" };
+    state.since ??= t;
+    if (state.goal === 30) state.goal = 20;
+  }
+  state.since ??= t;
+  // Nouveaux exercices depuis la dernière visite : Maxime a mis l'app à jour
+  const n = allCount();
+  if (state.itemCount && n > state.itemCount) state.news = { date: t, n: n - state.itemCount + (state.news?.date === t ? state.news.n : 0) };
+  if (state.itemCount !== n) { state.itemCount = n; save("profil"); }
+}
+
+// Toute l'histoire de la plante, recalculée jour après jour depuis l'historique (rien ne peut se désynchroniser)
+// Codes du jour : w arrosée · c cours du jeudi · p un peu d'eau · t protégée par la réserve · m ratée · ? cours sans réponse · "" aujourd'hui, pas encore
+let lifeMemo = null;
+function life() {
+  const now = nu(), tk = dayKey(now), key = `${state.updated}|${tk}|${state.goal}`;
+  if (lifeMemo && lifeMemo.key === key) return lifeMemo.v;
+  const P = state.plant, H = {}, gifts = {}, codes = {}, found = [];
+  for (const h of state.history) H[h.date] = h;
+  for (const k of state.gifts) gifts[k] = (gifts[k] || 0) + 1;
+  const since = state.since || tk;
+  const pending = k => state.les[k] === undefined && k >= since && isLesDay(fromKey(k)) && daysBetween(fromKey(k), now) <= 3;
+  const firstH = state.history.reduce((m, h) => h.total > 0 && (!m || h.date < m) ? h.date : m, null);
+  const first = [firstH, since, P?.born].filter(Boolean).sort()[0] || tk;
+  let reserve = 0, run = 0, best = 0, sinceEng = 0, dry = 0, thirst = 0, dried = false;
+  let g = P ? P.g0 : 0, eng = P ? P.eng0 || 0 : 0;
+  for (let d = fromKey(first), guard = 0; guard < 4000; d = addDays(d, 1), guard++) {
+    const k = dayKey(d), isToday = k === tk, h = H[k], t = h ? h.total : 0, goal = h?.goal || state.goal;
+    let c;
+    if (state.les[k] === true) c = "c";
+    else if (t >= goal) c = "w";
+    else if (isToday) c = t >= PARTIAL ? "p" : "";
+    else if (t >= PARTIAL) c = "p";
+    else if (pending(k)) c = "?";
+    else if (reserve > 0) { reserve--; c = "t"; }
+    else c = "m";
+    codes[k] = c;
+    const wet = c === "w" || c === "c";
+    if (wet) best = Math.max(best, ++run); else if (c === "m") run = 0;
+    // L'engrais : au hasard (mais toujours le même pour un jour donné), environ une fois par semaine
+    if (wet && k >= since && (++sinceEng >= 8 || (run >= 3 && hash01(k + since) < .08))) { found.push(k); sinceEng = 0; }
+    if (P && k >= P.born && !dried) {
+      if (wet) { g = Math.min(BLOOM, g + 1); thirst = 0; dry = 0; }
+      else if (c === "p") { thirst = isToday ? Math.max(0, thirst - 1) : 0; dry = 0; }
+      else if (c === "m") { g = Math.max(Math.min(g, 1), g - 2); thirst = Math.min(3, thirst + 1); if (++dry >= DRY_DAYS) dried = true; }
+      for (let n = gifts[k] || 0; n > 0; n--) { eng = Math.min(2, eng + 1); g = Math.min(BLOOM, g + 1); }
+    }
+    // L'examen du watertoren, passé après l'arrosage du jour
+    if (k >= since && (state.exams[k] || 0) >= EXAM_PASS) reserve = Math.min(RESERVE_MAX, reserve + 1);
+    if (k >= tk) break;
+  }
+  const today = codes[tk] || "";
+  const v = { g, eng, thirst, dried, reserve, codes, streak: run, best, found, today, wet: today === "w" || today === "c",
+    stock: Math.max(0, found.length - state.gifts.length), foundToday: found.includes(tk),
+    pendingLes: Object.keys(codes).filter(k => codes[k] === "?").pop() || null };
+  lifeMemo = { key, v };
+  return v;
+}
+const plantNow = () => { const L = life(); return { g: L.g, eng: L.eng, thirst: L.thirst, dried: L.dried, color: state.plant?.color }; };
+const streak = () => life().streak;
+// Jeudi, à partir de 17u45 : « Was je in de les vandaag? »
+const askLesToday = () => { const t = nu(), k = dayKey(t); return isLesDay(t) && t >= atTime(t, LES.start) && state.les[k] === undefined && k >= (state.since || k); };
+function examState(L = life()) {
+  if (state.exams[todayKey()] !== undefined) return "done";
+  if (!L.wet) return "locked";
+  if (items().filter(it => !isNew(it)).length < EXAM_N) return "few";
+  return L.reserve >= RESERVE_MAX ? "full" : "ready";
+}
+function plantStage(L = life()) {
+  if (L.dried) return ["verdroogd", "toute sèche"];
+  if (L.g === 0) return ["een zaadje", "une graine"];
+  if (L.g === 1) return ["een kiemplantje", "une petite pousse"];
+  if (L.g < 11) { const n = 2 + Math.min(6, Math.floor(L.g / 2)); return [`een jong plantje met ${n} blaadjes`, `une jeune plante, ${n} feuilles`]; }
+  if (L.g < BLOOM) return ["een knopje", "un bouton de fleur"];
+  return [`een ${SIZE_NL[L.eng]}e tulp`, `une ${SIZE_FR[L.eng]} tulipe`];
+}
+
+// Gouttes, château d'eau, étoile, sac d'engrais
+const DROP = "M7 1.2C5 4.4 2.2 7.2 2.2 10.4a4.8 4.8 0 0 0 9.6 0C11.8 7.2 9 4.4 7 1.2z";
+function drop(kind) {
+  if (kind === "full") return `<svg class="drop" viewBox="0 0 14 16" aria-hidden="true"><path d="${DROP}" fill="#5aa7e0"/><path d="M4.8 10.6q0-1.9 1.5-3.4" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".75"/></svg>`;
+  if (kind === "half") { const id = "dh" + (++uid); return `<svg class="drop" viewBox="0 0 14 16" aria-hidden="true"><defs><clipPath id="${id}"><rect x="0" y="9.4" width="14" height="8"/></clipPath></defs><path d="${DROP}" fill="none" stroke="#5aa7e0" stroke-width="1.3"/><path d="${DROP}" fill="#5aa7e0" clip-path="url(#${id})"/></svg>`; }
+  return `<svg class="drop" viewBox="0 0 14 16" aria-hidden="true"><path d="${DROP}" fill="none" stroke="var(--empty)" stroke-width="1.3" stroke-dasharray="${kind === "miss" ? "2 1.7" : "none"}"/></svg>`;
+}
+const TOWER_I = `<svg class="drop" viewBox="0 0 14 16" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="6.4" rx="2.6" fill="#5aa7e0"/><path d="M5.2 7.9h3.6l1.2 7H4z" fill="#a9cbe6"/></svg>`;
+const STAR = `<svg class="drop" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l2 4.2 4.5.6-3.3 3.1.8 4.5L8 11.4l-4 2.2.8-4.5L1.5 6l4.5-.6z" fill="#f2c14e"/></svg>`;
+const BAG = `<svg class="bag" viewBox="0 0 60 70" aria-hidden="true"><path d="M10 16h40l4 50H6z" fill="#d9b580"/><path d="M10 16l4-7 4 7 4-7 4 7 4-7 4 7 4-7 4 7 4-7 4 7z" fill="#c99d63"/><circle cx="30" cy="41" r="12.5" fill="#fbf6ec"/><path d="M30 50c-5 0-7-3.4-7-7.2 4.2 0 7 2.4 7 7.2zm0 0c0-5.4 2.8-8.4 7.2-8.4 0 4.2-2.4 8.4-7.2 8.4z" fill="#5f9e6e"/></svg>`;
+const dayIcon = c => c === "c" ? STAR : c === "t" ? TOWER_I : drop(c === "w" ? "full" : c === "p" ? "half" : c === "m" ? "miss" : "empty");
+const DAY_FR = { w: "arrosée", c: "jour de cours", p: "un peu d'eau", t: "protégée par la réserve", m: "sans eau", "?": "cours : réponse attendue", "": "pas encore arrosée" };
+function gauge(n, goal = state.goal) {
+  let s = "";
+  for (let k = 0; k < 10; k++) { const v = n / (goal / 10) - k; s += drop(v >= 1 ? "full" : v >= .5 ? "half" : "empty"); }
+  return `<div class="gauge" role="img" aria-label="${Math.min(n, goal)} réponses sur ${goal}">${s}</div>`;
+}
+function towerSVG(level, cls = "") {
+  const id = "tw" + (++uid), hf = 26 * level / 3;
+  return `<svg class="tower ${cls}" viewBox="0 0 90 130" aria-hidden="true"><ellipse cx="45" cy="125" rx="26" ry="3.5" fill="#000" opacity=".07"/>
+    <path d="M36 58h18l7 66H29z" fill="#eadfcd"/><rect x="40.5" y="108" width="9" height="16" rx="4.5" fill="#b9a587"/><rect x="41.5" y="77" width="7" height="9" rx="3.5" fill="#cbb99c"/>
+    <path d="M18 24Q45 3 72 24z" fill="#c7ad8a"/><circle cx="45" cy="8.5" r="2.4" fill="#c7ad8a"/><rect x="12" y="22" width="66" height="40" rx="14" fill="#ddcbb0"/>
+    <defs><clipPath id="${id}"><rect x="21" y="29" width="48" height="26" rx="9"/></clipPath></defs><rect x="21" y="29" width="48" height="26" rx="9" fill="#f4f8fb"/>
+    <g clip-path="url(#${id})"><rect x="21" y="${f2(55 - hf)}" width="48" height="${f2(hf + 1)}" fill="#5aa7e0"/>${level ? `<path class="wave" d="M13 ${f2(55 - hf)}q4-2.4 8 0t8 0 8 0 8 0 8 0 8 0 8 0 8 0v4H13z" fill="#86c2ec"/>` : ""}</g>
+    <path d="M63 37.7h3M63 46.3h3" stroke="#b8c7d3" stroke-width="1.4" stroke-linecap="round"/><rect x="21" y="29" width="48" height="26" rx="9" fill="none" stroke="#c9b597" stroke-width="2"/></svg>`;
+}
+// Une ligne de 7 jours en gouttes
+function dropsRow(days, now = nu()) {
+  const L = life();
+  return `<div class="drops-row">${days.map(x => {
+    const k = dayKey(x), rel = daysBetween(now, x), c = rel > 0 ? null : L.codes[k];
+    const les = isLesDay(x) && (rel > 0 || (rel === 0 && c !== "w" && c !== "c"));
+    return `<div class="dd${rel === 0 ? " today" : ""}${rel > 0 ? " future" : ""}" title="${dateFr(x)} : ${les ? "cours" : rel > 0 ? "à venir" : DAY_FR[c] ?? "—"}">${les ? `<i class="les-dot">les</i>` : rel > 0 || c === undefined ? drop("empty") : dayIcon(c)}<span>${DAGEN[x.getDay()]}</span></div>`;
+  }).join("")}</div>`;
+}
+const streakLine = L => `<p class="streak"><span><b>${L.streak} jour${L.streak > 1 ? "s" : ""} d'affilée</b></span><span>record : ${Math.max(L.best, L.streak)}</span></p>`;
+
+// Ce que dit la plante à l'accueil : [nl, fr, humeur, animation]
+let plantFlash = null;
+function plantSays(L, I) {
+  if (plantFlash) { const f = plantFlash; plantFlash = null; return f; }
+  const t = nu(), h = t.getHours(), night = isNight(), k = dayKey(t), S = seasonOf(t), yest = L.codes[dayKey(addDays(t, -1))];
+  if (L.dried) return ["Oei… ik ben helemaal verdroogd. Zullen we opnieuw beginnen?", "Oh non… je suis toute sèche. On recommence ?"];
+  if (!state.plant.name) return ["Hallo! Hoe heet ik?", "Coucou ! Comment je m'appelle ?", "happy"];
+  if (I?.during) return ["Veel plezier in de les!", "Bon cours !", "happy", "bounce"];
+  if (askLesToday()) return ["Dag! Was je in de les vandaag?", "Coucou ! Tu étais au cours aujourd'hui ?"];
+  if (L.pendingLes) return ["Was je donderdag in de les?", "Tu étais au cours jeudi ?"];
+  if (state.les[k] === true) return ["Amai, wat een dag! Ik kijk er al naar uit om samen te herhalen wat je vandaag geleerd hebt. Allee Maxime, rap die update!",
+    "Waouh, quelle journée ! J'ai hâte de réviser avec toi ce que tu as appris aujourd'hui. Allez Maxime, vite la mise à jour !", "happy", "bounce"];
+  if (state.news?.date === k) return ["Joepie! Maxime heeft de app bijgewerkt. Nieuwe woordjes!", "Youpi ! Maxime a mis l'app à jour. De nouveaux mots !", "happy", "bounce"];
+  if (L.wet) return night ? ["Slaapwel! Morgen geven we weer water.", "Bonne nuit ! Demain, on arrose à nouveau.", "sleepy"]
+    : ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui.", "happy"];
+  if (L.today === "p") return ["Merci! Nog een beetje water en ik groei.", "Merci ! Encore un peu d'eau et je grandis."];
+  if (L.thirst >= 2) return ["Ik hang er maar slapjes bij… Geef je me wat water?", "Je suis toute molle… Tu me donnes un peu d'eau ?"];
+  if (L.thirst === 1) return L.g >= 2 ? ["Oei, gisteren kreeg ik geen water… Ik ben een blaadje kwijt.", "Aïe, hier je n'ai pas eu d'eau… J'ai perdu une feuille."]
+    : ["Oei, gisteren kreeg ik geen water… Geef je me wat?", "Aïe, hier je n'ai pas eu d'eau… Tu m'en donnes un peu ?"];
+  if (yest === "t") return ["Je was er gisteren niet, maar ik heb uit de watertoren gedronken. Slim, hè!", "Tu n'étais pas là hier, mais j'ai bu dans le château d'eau. Malin, hein !", "happy"];
+  if (I && I.dd === 0) return ["Vandaag les! Doe de groetjes aan de klas!", "Cours aujourd'hui ! Passe le bonjour à la classe !", "happy", "bounce"];
+  if (I && I.dd === 1) return ["Morgen les! Nog een laatste herhaling?", "Cours demain ! Une dernière révision ?"];
+  if (I?.vakNow && t.getDate() % 3 === 0) return ["Ik mis de klas een beetje… Gelukkig ben jij er om voor mij te zorgen.", "La classe me manque un peu… Heureusement que tu es là pour t'occuper de moi."];
+  if (S.name === "winter" && t.getDate() % 4 === 1) return ["Brrr! Gelukkig heb ik mijn sjaal.", "Brrr ! Heureusement, j'ai mon écharpe."];
+  if (S.name === "zomer" && !night && t.getDate() % 4 === 1) return ["Zalig, die zon!", "Le soleil, quel bonheur !", "happy"];
+  if (night) return h >= 21 || h < 5 ? ["Nog wat water voor het slapengaan?", "Un peu d'eau avant d'aller dormir ?", "sleepy"]
+    : ["Rustig aan… een paar vraagjes en ik heb water.", "Tout doux… quelques questions et j'ai de l'eau."];
+  const greet = h < 5 ? ["Nog wakker?", "Encore debout ?"] : h < 12 ? ["Goeiemorgen!", "Bonjour !"] : h < 14 ? ["Goeiemiddag!", "Bonjour !"] : h < 18 ? ["Goeienamiddag!", "Bon après-midi !"] : ["Goeienavond!", "Bonsoir !"];
+  return [`${greet[0]} Geef je me wat water?`, `${greet[1]} Tu me donnes un peu d'eau ?`];
+}
+const TICKLE = [["Hihi, dat kietelt!", "Hihi, ça chatouille !"], ["Allee, niet kietelen!", "Allez, ne me chatouille pas !"], ["Hé! Ik was aan het groeien!", "Hé ! J'étais en train de pousser !"],
+  ["Nog eens? Hihi!", "Encore ? Hihi !"], ["Amai, wat ben jij grappig!", "Waouh, tu es drôle !"]];
+let tickleN = 0;
+function bindTickle(scope = $app) {
+  scope.querySelectorAll("[data-tap]").forEach(el => el.onclick = () => {
+    const svg = el.querySelector(".mascot");
+    if (svg) { svg.classList.remove("wiggle", "bounce"); void svg.getBoundingClientRect(); svg.classList.add("wiggle"); }
+    const b = el.closest("[data-plant]")?.querySelector(".bubble");
+    if (b) { const [nl, fr] = TICKLE[tickleN++ % TICKLE.length]; b.innerHTML = `${esc(nl)}<small>${frNb(fr)}</small>`; }
+  });
+}
+
+// Les cartes qui demandent quelque chose : nom, cours du jeudi, nouvelle graine, engrais
+function askCard(L) {
+  const k = todayKey();
+  if (L.dried) return `<section class="card ask"><p class="big">Een nieuw zaadje?</p><p class="fr">${frNb(`${pName()} a séché après trois semaines sans eau. Une nouvelle graine t'attend, gratuite.`)}</p>
+    <div class="row"><button class="cta" id="replant">Planter une graine</button></div></section>`;
+  if (!state.plant.name) return `<section class="card ask" id="name-card"><p class="big">Hoe heet je plantje?</p><p class="fr">Comment s'appelle ta plante ?</p>
+    <div class="names" id="names"></div><button class="reshuffle" id="shuffle">↻ Andere voorstellen</button>
+    <div class="own" id="own"><input id="own-name" maxlength="16" autocomplete="off" placeholder="Typ een naam…" aria-label="Nom de la plante"><button class="cta" id="own-ok">Oké</button></div></section>`;
+  const lesQ = askLesToday() ? [k, "Was je in de les vandaag?", "Tu étais au cours aujourd'hui ? (sur l'honneur)"]
+    : L.pendingLes ? [L.pendingLes, "Was je donderdag in de les?", `Tu étais au cours le jeudi ${dateFr(fromKey(L.pendingLes))} ? (sur l'honneur)`] : null;
+  if (lesQ) return `<section class="card ask"><p class="big">${esc(lesQ[1])}</p><p class="fr">${frNb(lesQ[2])}</p>
+    <div class="row"><button class="cta" data-les="${lesQ[0]}" data-yes="1">Ja!</button><button class="ghost" data-les="${lesQ[0]}" data-yes="">Nee</button></div></section>`;
+  if (L.foundToday && L.stock > 0 && state.engSeen !== k) return engCard(L);
+  return "";
+}
+const engCard = L => `<section class="card ask eng-card" id="eng-card">${BAG}<p class="big">Een zakje plantenvoeding!</p>
+  <p class="fr">${frNb(`Un sachet d'engrais : un jour de pousse en plus, et une fleur plus grosse.${L.stock > 1 ? ` Tu en as ${L.stock}.` : ""}`)}</p>
+  <div class="row"><button class="cta" id="eng-give">Donner à ${esc(pName())}</button><button class="ghost" id="eng-keep">Garder</button></div></section>`;
+function bindAsk(after) {
+  const k = todayKey();
+  document.getElementById("replant")?.addEventListener("click", () => {
+    state.plant = { name: "", born: k, g0: 0, eng0: 0, color: state.plant.color || "#f28b9b" };
+    save("profil"); plantFlash = ["Hallo! Ik ben een nieuw zaadje. Hoe heet ik?", "Coucou ! Je suis une nouvelle graine. Comment je m'appelle ?", "happy", "bounce"]; after();
+  });
+  const names = document.getElementById("names");
+  if (names) {
+    const setName = n => {
+      n = n.replace(/[<>&"]/g, "").trim().slice(0, 16); if (!n) return;
+      state.plant.name = n; save("profil");
+      plantFlash = [`Hallo! Ik ben ${n}. Zorg je goed voor mij?`, `Coucou ! Je suis ${n}. Tu prendras bien soin de moi ?`, "happy", "bounce"]; after();
+    };
+    const draw = () => {
+      names.innerHTML = suggestNames().map(n => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("") + `<button class="other" id="other">Andere naam…</button>`;
+      names.querySelectorAll("[data-n]").forEach(b => b.onclick = () => setName(b.dataset.n));
+      document.getElementById("other").onclick = () => { document.getElementById("own").classList.add("show"); document.getElementById("own-name").focus(); };
+    };
+    draw();
+    document.getElementById("shuffle").onclick = draw;
+    document.getElementById("own-ok").onclick = () => setName(document.getElementById("own-name").value);
+    document.getElementById("own-name").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); setName(e.target.value); } };
+  }
+  $app.querySelectorAll("[data-les]").forEach(b => b.onclick = () => {
+    const day = b.dataset.les, yes = !!b.dataset.yes;
+    state.les[day] = yes; save("profil");
+    if (yes) { if (day !== k) plantFlash = ["Fijn! Dan telt de les als water.", "Super ! Alors le cours compte comme arrosage.", "happy", "bounce"]; confetti(); }
+    else plantFlash = ["Geen erg! Dan geven we gewoon water met een paar oefeningen.", "Pas grave ! Alors on arrose avec quelques exercices."];
+    after();
+  });
+  bindEng(after);
+}
+function giveEngrais() {
+  const L = life();
+  if (L.stock < 1 || L.dried) return false;
+  state.gifts.push(todayKey()); state.engSeen = todayKey(); save("profil");
+  const N = life();
+  plantFlash = N.g >= BLOOM ? [`Mmm, plantenvoeding! Mijn bloem is nu ${SIZE_NL[N.eng]}.`, `Miam, de l'engrais ! Ma fleur est maintenant ${N.eng >= 2 ? "magnifique" : "plus belle"}.`, "happy", "bounce"]
+    : ["Mmm, plantenvoeding! Ik groei een beetje sneller.", "Miam, de l'engrais ! Je grandis un peu plus vite.", "happy", "bounce"];
+  return true;
+}
+function bindEng(after) {
+  document.getElementById("eng-give")?.addEventListener("click", () => { if (giveEngrais()) after(); });
+  document.getElementById("eng-keep")?.addEventListener("click", () => {
+    state.engSeen = todayKey(); save("profil");
+    plantFlash = ["Goed, ik bewaar het voor later.", "D'accord, je le garde pour plus tard. Tu le retrouves à Thuis."]; after();
+  });
 }
 
 // ═════════════════════════ Le village ═════════════════════════
@@ -467,6 +756,8 @@ const PLACES = {
               say: ["Opgepast, de trein vertrekt! Klaar voor je werkwoorden?", "Attention, le train part ! C'est parti pour tes verbes ?"] },
   park:     { nl: "Het park", tag: "cartes", fr: "Cartes, en mode tranquille", bg: ["#dcefe2", "#1c3328"],
               say: ["Even wandelen en rustig je kaartjes omdraaien.", "Une petite balade en retournant tranquillement tes cartes."] },
+  watertoren: { nl: "De watertoren", tag: "examen", fr: "L'examen du jour et ta réserve d'eau", bg: ["#e2edf5", "#1f2d38"],
+              say: ["Hier bewaren we water voor later. Slim, hè!", "Ici, on garde de l'eau pour plus tard. Malin, hein !"] },
   sporthal: { nl: "De sporthal", tag: "points faibles", fr: "Points faibles et pièges", bg: ["#d8eee7", "#1b3430"],
               say: ["Hop, we trainen je zwakke punten!", "Allez hop, on entraîne tes points faibles !"] }
 };
@@ -477,17 +768,18 @@ const poolFor = {
   station: () => items().filter(it => it.kind === "verbe"),
   park: () => items().filter(it => it.kind === "vocab" || it.kind === "phrase" || it.kind === "verbe"),
   weak: () => items().filter(isWeak),
+  all: () => items(),
   pieges: () => items().filter(it => it.lesson.id === PIEGES)
 };
 const PAL = {
   day: { grass: "#e6efdf", canal: "#cfe3f2", canalLine: "#e2eef8", road: "#f5eedf", bridge: "#d8c3a5", tree: "#a9d1a5", trunk: "#a08367",
     lbl: "#ffffff", lblInk: "#2b3330", lblMuted: "#5d7064", badge: "#467d57", badgeInk: "#fff", win: "#ffffff", winOp: .85,
     lib: ["#ddd3f6", "#b8a7e8", "#ffffff"], sta: ["#d4e1f5", "#94a9cf", "#ffffff"], mkt: ["#9ccaa5", "#e9d6b8"], cafe: ["#f8dcc8", "#e9b79c", "#f2b8a0"],
-    home: ["#fbe8c8", "#e3b989"], sport: ["#cfe7dc", "#9fcbb8"], heart: "#467d57", night: false },
+    home: ["#fbe8c8", "#e3b989"], sport: ["#cfe7dc", "#9fcbb8"], tw: ["#ddcbb0", "#eadfcd", "#c7ad8a", "#f4f8fb"], heart: "#467d57", night: false },
   night: { grass: "#1f2c27", canal: "#22364a", canalLine: "#2d4660", road: "#2b3933", bridge: "#4a4236", tree: "#2f4a3c", trunk: "#4a3c30",
     lbl: "#26332e", lblInk: "#e3eee6", lblMuted: "#9bb0a3", badge: "#8fd1a3", badgeInk: "#13221a", win: "#ffe3a1", winOp: .9,
     lib: ["#3a3656", "#4c4573", "#4c4573"], sta: ["#2f3d52", "#43567a", "#ffe3a1"], mkt: ["#365a43", "#4a4236"], cafe: ["#4a3a33", "#5b463c", "#6a5045"],
-    home: ["#4d4434", "#5e523b"], sport: ["#2c4238", "#3b5a4c"], heart: "#8fd1a3", night: true }
+    home: ["#4d4434", "#5e523b"], sport: ["#2c4238", "#3b5a4c"], tw: ["#5b5040", "#4a4236", "#6e5f49", "#2a3a46"], heart: "#8fd1a3", night: true }
 };
 const pal = () => isNight() ? PAL.night : PAL.day;
 
@@ -544,6 +836,11 @@ const DRAW = {
   thuis: (p, S) => house(p, p.home[0], p.home[1]) + `<path transform="translate(0 -72)" d="M0 0c-8-10-20-4-14 6 4 6 14 12 14 12s10-6 14-12c6-10-6-16-14-6z" fill="${p.heart}"/>`
     + (S.kerst ? `<circle cx="0" cy="-11" r="4.2" fill="none" stroke="#3f7d57" stroke-width="2.4"/><circle cx="0" cy="-6.8" r="1.5" fill="#c8554f"/>` : ""),
   park: (p, S) => seasonTree(p, S, -10, -30, 11, 0) + seasonTree(p, S, 13, -14, 9, 1) + `<rect x="-18" y="-5" width="34" height="5" rx="2" fill="${p.trunk}"/>`,
+  watertoren: p => { const lv = life().reserve, hf = 17 * lv / RESERVE_MAX;
+    return `<path d="M-8 -42h16l6 42h-28z" fill="${p.tw[1]}"/><rect x="-3.5" y="-12" width="7" height="12" rx="3.5" fill="${p.tw[2]}"/>
+    <path d="M-20 -66Q0 -84 20 -66z" fill="${p.tw[2]}"/><circle cx="0" cy="-77" r="2" fill="${p.tw[2]}"/><rect x="-25" y="-68" width="50" height="30" rx="11" fill="${p.tw[0]}"/>
+    <clipPath id="tw-map"><rect x="-18" y="-62" width="36" height="18" rx="6"/></clipPath><rect x="-18" y="-62" width="36" height="18" rx="6" fill="${p.tw[3]}"/>
+    <g clip-path="url(#tw-map)"><rect x="-18" y="${f2(-44 - hf)}" width="36" height="${f2(hf + 1)}" fill="#5aa7e0"/></g>${p.night && lv ? glow(0, -53, 2.5) : ""}`; },
   sporthal: p => `<rect x="-28" y="-34" width="56" height="34" rx="3" fill="${p.sport[0]}"/><rect x="-31" y="-41" width="62" height="9" rx="3" fill="${p.sport[1]}"/>
     ${win(p, -8, -18, 16, 18, 4)}<path d="M-17 -26h34M-13 -30v8M13 -30v8" stroke="${p.night ? "#8fd1a3" : "#467d57"}" stroke-width="3" stroke-linecap="round"/>`
 };
@@ -554,7 +851,8 @@ const SNOW = {
   markt: `<rect x="-39" y="-37" width="78" height="5" rx="2.5" fill="#fff"/>`,
   cafe: `<path d="M-28 -33.5L0 -56L28 -33.5" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   thuis: `<path d="M-28 -33.5L0 -56L28 -33.5" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
-  sporthal: `<rect x="-32" y="-44" width="64" height="5.5" rx="2.75" fill="#fff"/>`
+  sporthal: `<rect x="-32" y="-44" width="64" height="5.5" rx="2.75" fill="#fff"/>`,
+  watertoren: `<path d="M-18 -67Q0 -82 18 -67" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`
 };
 // Le train de la gare
 const loco = (p, x) => `<g transform="translate(${x} -9)"><rect x="0" y="-8" width="30" height="16" rx="4" fill="#4f8a62"/><rect x="18" y="-16" width="12" height="10" rx="2" fill="#4f8a62"/>
@@ -622,7 +920,7 @@ function drawPlace(id, p, S, st = 0) {
 
 // Position sur la carte : [x, y, décalage du badge]
 const SPOTS = { bib: [84, 114, [36, -56]], station: [246, 114, [42, -56]], markt: [84, 330, [38, -40]], cafe: [246, 330, [36, -62]],
-  thuis: [164, 462, null], park: [62, 462, null], sporthal: [268, 462, [32, -46]] };
+  thuis: [164, 462, null], park: [62, 462, null], sporthal: [268, 462, [32, -46]], watertoren: [164, -8, [28, -66]] };
 // Le canal (courbe de Bézier), échantillonné pour poser fleurs, canards et bateau sur l'eau
 const CANAL = "M-10 250 C60 222 120 270 190 246 S300 230 340 252";
 const canalPts = [[[-10, 250], [60, 222], [120, 270], [190, 246]], [[190, 246], [260, 222], [300, 230], [340, 252]]]
@@ -631,14 +929,15 @@ const canalPts = [[[-10, 250], [60, 222], [120, 270], [190, 246]], [[190, 246], 
 const canalY = x => canalPts.reduce((best, pt) => Math.abs(pt[0] - x) < Math.abs(best[0] - x) ? pt : best)[1];
 
 function badgeFor(id) {
+  if (id === "watertoren") return examState() === "ready" ? "!" : 0;
   if (id === "sporthal") return poolFor.weak().length;
   if (id === "thuis" || id === "park") return 0;
   return poolFor[id]().filter(isDue).length;
 }
 function mapSVG() {
   const p = pal(), S = seasonOf(), W = S.name === "winter";
-  let m = `<rect width="328" height="520" fill="${W ? (p.night ? "#22302b" : "#eef3ef") : p.grass}"/>`;
-  if (p.night) m += [[30, 40], [120, 18], [210, 60], [300, 30], [70, 190], [280, 200], [160, 290], [20, 400]]
+  let m = `<rect y="-98" width="328" height="618" fill="${W ? (p.night ? "#22302b" : "#eef3ef") : p.grass}"/>`;
+  if (p.night) m += [[30, 40], [120, 18], [210, 60], [300, 30], [70, 190], [280, 200], [160, 290], [20, 400], [40, -62], [282, -50], [250, -76]]
     .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1.2 : 1.6}" fill="#c4e8cd" opacity=".55"/>`).join("");
   // Le sol selon la saison
   if (W) m += [[40, 160], [250, 180], [120, 420], [300, 300], [30, 300]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="22" ry="7" fill="#fff" opacity="${p.night ? .12 : .7}"/>`).join("");
@@ -654,7 +953,7 @@ function mapSVG() {
   if (S.name === "lente") for (const x of [86, 236]) m += `<g transform="translate(${x} ${canalY(x) + 2})" opacity="${p.night ? .7 : 1}"><ellipse cx="0" cy="0" rx="7" ry="4" fill="#fff"/><circle cx="5" cy="-4" r="3" fill="#fff"/><path d="M7.5 -4l3 1-3 1z" fill="#f4b183"/><circle cx="5.8" cy="-4.6" r=".7" fill="#3a3a3a"/></g>`;
   if (S.name === "zomer") m += `<g transform="translate(236 ${canalY(236) + 3})"><path d="M-9 -1h18l-4 5h-10z" fill="#c4a173"/><path d="M0 -1V-15" stroke="#8a7a66" stroke-width="1.2"/><path d="M1 -14l8 12h-8z" fill="${p.night ? "#cfd8d3" : "#fff"}"/></g>`;
   // Les routes et le pont
-  m += `<path d="M164 10 C150 90 184 160 160 250 S150 420 164 520" stroke="${p.road}" stroke-width="16" fill="none" stroke-linecap="round"/>
+  m += `<path d="M164 -8 L164 10 C150 90 184 160 160 250 S150 420 164 520" stroke="${p.road}" stroke-width="16" fill="none" stroke-linecap="round"/>
     <path d="M84 120H160M246 120H168M84 336H158M246 336H160M70 466H150M260 466H176" stroke="${p.road}" stroke-width="10" stroke-linecap="round"/>
     <rect x="144" y="236" width="34" height="18" rx="4" fill="${p.bridge}"/>${W ? `<rect x="144" y="234" width="34" height="4" rx="2" fill="#fff"/>` : ""}`;
   // Les tulipes le long du canal au printemps
@@ -664,7 +963,7 @@ function mapSVG() {
     m += `<g opacity="${p.night ? .8 : 1}">${[16, 58, 104, 214, 262, 306].map((x, k) => clump(x, Math.round(canalY(x) - 17), k)).join("")}
       ${[16, 196, 306].map((x, k) => clump(x, Math.round(canalY(x) + 30), k + 1)).join("")}</g>`;
   }
-  m += [[22, 70, 9], [136, 30, 8], [306, 180, 10], [24, 190, 8], [134, 380, 8], [200, 190, 7], [306, 392, 9]].map(([x, y, r], k) => seasonTree(p, S, x, y, r, k)).join("");
+  m += [[22, 70, 9], [100, 8, 8], [306, 180, 10], [250, -4, 8], [40, -20, 9], [300, -40, 7], [24, 190, 8], [134, 380, 8], [200, 190, 7], [306, 392, 9]].map(([x, y, r], k) => seasonTree(p, S, x, y, r, k)).join("");
   // Le grand sapin du kerstmarkt
   if (S.kerst) m += `<g transform="translate(198 306)"><rect x="-2" y="-3" width="4" height="7" fill="${p.trunk}"/><path d="M0 -40L-11 -24H-6L-14 -10H-8L-17 2H17L8 -10H14L6 -24H11Z" fill="${p.night ? "#2f6b4a" : "#3f7d57"}"/>
     <path d="M0 -47l2 4.2 4.6.6-3.3 3.2.8 4.6L0 -36.6l-4.1 2 .8-4.6-3.3-3.2 4.6-.6z" fill="#f6d36b" class="${p.night ? "twinkle" : ""}"/>
@@ -674,16 +973,16 @@ function mapSVG() {
   for (const [id, [x, y, bo]] of Object.entries(SPOTS)) {
     const P = PLACES[id], n = badgeFor(id), gr = growth(id);
     const badge = bo && n ? `<circle cx="${bo[0]}" cy="${bo[1]}" r="10.5" fill="${p.badge}"/><text x="${bo[0]}" y="${bo[1] + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${p.badgeInk}">${n > 99 ? "99+" : n}</text>` : "";
-    const label = id === "sporthal" ? "à travailler" : "à revoir";
-    m += `<g class="place" data-go="${id}" tabindex="0" role="link" aria-label="${esc(P.nl)} : ${esc(P.fr)}${n && bo ? `, ${n} ${label}` : ""}" transform="translate(${x} ${y})">
+    const label = id === "sporthal" ? "à travailler" : id === "watertoren" ? "examen disponible" : "à revoir";
+    m += `<g class="place" data-go="${id}" tabindex="0" role="link" aria-label="${esc(P.nl)} : ${esc(P.fr)}${n && bo ? `, ${n === "!" ? "" : n + " "}${label}` : ""}" transform="translate(${x} ${y})">
       <g>${drawPlace(id, p, S, gr ? gr.st : 0)}${badge}</g>
       <rect class="pill" x="-48" y="8" width="96" height="34" rx="12" fill="${p.lbl}"/>
       <text x="0" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="${p.lblInk}">${esc(P.nl)}</text>
       <text x="0" y="35" text-anchor="middle" font-size="10.5" font-weight="600" fill="${p.lblMuted}">${esc(P.tag)}</text></g>`;
   }
   // La neige qui tombe
-  if (W) m += `<g class="snow" aria-hidden="true">${Array.from({ length: 46 }, (_, i) => `<circle class="flake" cx="${(i * 71) % 328}" cy="${(i * 37) % 60 - 30}" r="${1 + (i % 3) * .6}" fill="#fff" opacity="${p.night ? .7 : .95}" style="animation-duration:${7 + (i % 5) * 1.6}s;animation-delay:-${(i * 1.3) % 11}s"/>`).join("")}</g>`;
-  return `<svg class="map" viewBox="0 0 328 520" role="group" aria-label="Le village">${m}</svg>`;
+  if (W) m += `<g class="snow" aria-hidden="true">${Array.from({ length: 46 }, (_, i) => `<circle class="flake" cx="${(i * 71) % 328}" cy="${(i * 37) % 60 - 116}" r="${1 + (i % 3) * .6}" fill="#fff" opacity="${p.night ? .7 : .95}" style="animation-duration:${7 + (i % 5) * 1.6}s;animation-delay:-${(i * 1.3) % 11}s"/>`).join("")}</g>`;
+  return `<svg class="map" viewBox="0 -98 328 618" role="group" aria-label="Le village">${m}</svg>`;
 }
 function bindMap() {
   $app.querySelectorAll("[data-go]").forEach(g => {
@@ -693,32 +992,21 @@ function bindMap() {
 }
 
 // ═════════════════════════ En-tête & navigation ═════════════════════════
-function streak() {
-  const days = new Set(state.history.filter(h => h.total > 0).map(h => h.date));
-  let n = 0, d = midnight(new Date());
-  if (!days.has(dayKey(d))) d = addDays(d, -1);
-  // Pendant les congés scolaires, un jour sans révision ne casse pas la série
-  for (let k = 0; k < 3650; k++, d = addDays(d, -1)) {
-    if (days.has(dayKey(d))) n++;
-    else if (!vakantieOf(d)) break;
-  }
-  return n;
-}
 function renderMe() {
-  const st = streak(), lv = levelOf(state.xp), doneToday = todayH().total > 0, night = isNight();
+  const L = life(), night = isNight();
   const me = document.getElementById("me");
-  me.innerHTML = `<span class="chip ${doneToday ? "" : "cold"}" title="Jours d'affilée">${ICON.flame}${st}</span>
-     <span class="chip lvl" title="${state.xp} XP">${ICON.leaf}Niv. ${lv.lvl}</span>
+  me.innerHTML = `<button class="chip drop-chip ${L.wet ? "" : "cold"}" id="streak-chip" title="Jours arrosés d'affilée (record : ${Math.max(L.best, L.streak)})" aria-label="${L.streak} jours arrosés d'affilée">${drop("full")}${L.streak}</button>
      <button class="mode-btn" id="verbs-btn" title="Verbes irréguliers" aria-label="Liste des verbes irréguliers">${ICON.book}</button>
      <button class="mode-btn" id="mode-btn" title="${night ? "Passer en mode jour" : "Passer en mode nuit"}" aria-label="${night ? "Passer en mode jour" : "Passer en mode nuit"}">${night ? ICON.sun : ICON.moon}</button>`;
   document.getElementById("verbs-btn").onclick = () => go("verbes");
+  document.getElementById("streak-chip").onclick = () => { if (!inSession) go("thuis"); };
   document.getElementById("mode-btn").onclick = () => {
     state.mode = isNight() ? "light" : "dark";
     save("profil"); modeChanged();
   };
 }
-const VIEWS = { kaart: home, thuis, markt, cafe, bib, station, park, sporthal, verbes };
-const ALIAS = { accueil: "kaart", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", werkwoorden: "verbes", lijst: "verbes" };
+const VIEWS = { kaart: home, thuis, markt, cafe, bib, station, park, sporthal, verbes, watertoren };
+const ALIAS = { accueil: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", werkwoorden: "verbes", lijst: "verbes" };
 let view = "kaart";
 function go(v, push = true) {
   v = ALIAS[v] || v;
@@ -769,6 +1057,15 @@ function startDaily() {
   const { pool, due, fresh } = dailyPlan();
   const queue = buildQueue(fresh, shuffle(due));
   if (queue.length) runSession(queue, pool, startDaily, "kaart");
+  else practice("kaart", "all");
+}
+// L'examen du watertoren : 20 questions sur ce que tu as déjà vu, pas de deuxième chance, une tentative par jour
+function startExam() {
+  const st = examState();
+  if (st !== "ready" && st !== "full") return;
+  const picked = shuffle(items().filter(it => !isNew(it))).slice(0, EXAM_N);
+  state.exams[todayKey()] = 0; save("profil");
+  runSession(picked.map(it => ({ it })), items(), null, "watertoren", { exam: true });
 }
 // Série de 15 questions dans un lieu, en priorité sur ce que tu connais le moins
 function practice(placeId, source = placeId) {
@@ -872,10 +1169,10 @@ function setBuddy(mood, cls, [nl, fr]) {
 }
 
 // ═════════════════════════ Déroulement d'une séance ═════════════════════════
-function runSession(queue, pool, again, back) {
+function runSession(queue, pool, again, back, opts = {}) {
   inSession = true;
   let i = 0, ok = 0, asked = 0, combo = 0, best = 0, xpGained = 0;
-  const startTotal = todayH().total, startLvl = levelOf(state.xp).lvl;
+  const before = life();
   const retried = new Set(), mistakes = [], leaves = [];
   const top = () => `<div class="sess-top">
       <button class="x" id="quit" aria-label="Quitter la séance">${ICON.close}</button>
@@ -885,7 +1182,7 @@ function runSession(queue, pool, again, back) {
   const bindQuit = () => document.getElementById("quit").onclick = () => finish();
   const next = () => { i++; step(); };
   const addXp = n => { xpGained += n; state.xp += n; };
-  const finish = () => done({ ok, asked, best, xpGained, mistakes, again, back, startTotal, startLvl,
+  const finish = () => done({ ok, asked, best, mistakes, again, back, before, exam: opts.exam,
     vine: { leaves, total: queue.length, done: i, completed: i >= queue.length } });
 
   function step() {
@@ -912,17 +1209,19 @@ function runSession(queue, pool, again, back) {
         combo = 0; addXp(result === "almost" ? 5 : 2);
         const c = document.getElementById("combo"); if (c) c.textContent = "";
         if (!mistakes.includes(it)) mistakes.push(it);
-        const requeued = !retried.has(it.key);
+        const requeued = !opts.exam && !retried.has(it.key);
         if (requeued) { retried.add(it.key); queue.push({ it }); }
         say = result === "almost" ? ["awake", "", SAY.almost] : ["oops", "wobble", requeued ? SAY.again : SAY.oops[asked % SAY.oops.length]];
       }
+      if (opts.exam) state.exams[todayKey()] = ok;
       grade(it, result);
       renderMe();
       vineNow(1, result === true ? i : -1);
       setBuddy(...say);
     }, next);
     bindQuit(); vineNow();
-    setBuddy("awake", "", asked === 0 ? SAY.start : SAY.think[i % SAY.think.length]);
+    setBuddy("awake", "", opts.exam ? (asked === 0 ? ["Het examen begint. Veel succes!", "L'examen commence. Bonne chance !"] : [`${ok} op ${asked} tot nu toe.`, `${ok} sur ${asked} jusqu'ici.`])
+      : asked === 0 ? SAY.start : SAY.think[i % SAY.think.length]);
   }
   step();
 }
@@ -1027,82 +1326,101 @@ function describe(it) {
   return `${esc(it.question)} → <b>${esc(it.reponse)}</b>${it.explication ? ` <span class="muted">· ${esc(it.explication)}</span>` : ""}`;
 }
 
-function done({ ok, asked, best, xpGained, mistakes, again, back, startTotal, startLvl, vine }) {
+function done({ ok, asked, best, mistakes, again, back, before, vine, exam }) {
   inSession = false; keyHandler = null;
+  const k = todayKey();
+  if (exam && !asked) delete state.exams[k];   // quitté avant la première question : la tentative ne compte pas
   save("profil");
-  const pct = asked ? Math.round(ok / asked * 100) : 0;
-  const goalHit = startTotal < state.goal && todayH().total >= state.goal;
-  const lvl = levelOf(state.xp).lvl, grew = stageOf(lvl) > stageOf(startLvl);
-  const [title, sub] = !asked ? ["Tot straks!", "Séance interrompue avant la première question."]
-    : pct >= 85 ? ["Proficiat!", `${ok} bonne(s) réponse(s) sur ${asked}. Bravo !`]
-    : pct >= 60 ? ["Goed bezig!", `${ok} bonne(s) réponse(s) sur ${asked}. Bien joué !`]
-    : ["Niet opgeven!", `${ok} bonne(s) réponse(s) sur ${asked}. On ne lâche rien !`];
+  const L = life(), name = esc(pName()), pct = asked ? Math.round(ok / asked * 100) : 0;
+  const watered = !before.wet && L.wet, passed = exam && ok >= EXAM_PASS;
+  const leaf = L.g > before.g && L.g < 11 && Math.floor(L.g / 2) > Math.floor(before.g / 2);
+  const bud = before.g < 11 && L.g >= 11 && L.g < BLOOM, bloomed = before.g < BLOOM && L.g >= BLOOM;
+  const left = Math.max(0, state.goal - todayH().total), nog = `${left} réponse${left > 1 ? "s" : ""}`;
+  const [nl, fr, mood] = !asked ? ["Tot straks!", "À tout à l'heure !"]
+    : exam ? (passed ? ["Geslaagd! Er zit extra water in de watertoren.", `Réussi ! Un jour de réserve en plus : ${L.reserve}/${RESERVE_MAX}.`, "happy"]
+      : ["Net niet… Morgen mag je opnieuw!", `Il fallait ${EXAM_PASS} bonnes réponses. Demain, nouvelle tentative !`, "oops"])
+    : bloomed ? ["Kijk, ik bloei!", "Regarde, je fleuris !", "happy"]
+    : bud ? ["Kijk, een knopje!", "Regarde, un bouton de fleur !", "happy"]
+    : watered && leaf ? ["Amai, ik heb genoeg water! Kijk, een nieuw blaadje!", "Waouh, j'ai assez d'eau ! Regarde, une nouvelle feuille !", "happy"]
+    : watered ? ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui, je grandis.", "happy"]
+    : !L.wet && !L.dried ? ["Merci! Nog een beetje water en ik groei.", `Merci ! Encore ${nog} et je grandis.`]
+    : pct >= 85 ? ["Proficiat! Dat was straf.", "Bravo ! C'était impressionnant.", "happy"]
+    : pct >= 60 ? ["Goed bezig!", "Bien joué !", "happy"] : ["Niet opgeven! Zo leer je het.", "On ne lâche rien ! C'est comme ça qu'on apprend."];
+  const title = exam ? `${ok}/${EXAM_N}` : !asked ? "Tot straks!" : pct >= 85 ? "Proficiat!" : pct >= 60 ? "Goed bezig!" : "Niet opgeven!";
+  const sub = exam ? (passed ? "Examen réussi : +1 jour de réserve." : `Examen : ${EXAM_PASS} bonnes réponses pour réussir.`)
+    : !asked ? "Séance interrompue avant la première question." : `${ok} bonne(s) réponse(s) sur ${asked}.`;
   const backLabel = back === "kaart" ? "Retour à la carte" : `Retour : ${PLACES[back].nl}`;
-  const bloom = !!(vine && vine.completed && asked);
+  const bloom = !!(vine && vine.completed && asked) && !exam;
+  const eng = asked && L.foundToday && L.stock > 0 && state.engSeen !== k && !L.dried;
+  const toTower = !exam && L.wet && examState(L) === "ready";
   $app.innerHTML = `${vine ? `<div class="sess-top done-top">${vineBox(vine.done, vine.total)}</div>` : ""}<div class="qcard done">
-    ${mascot(asked ? "happy" : undefined)}
-    ${goalHit ? `<span class="badge-goal">Objectif du jour atteint</span>` : ""}${lvl > startLvl ? `<span class="badge-goal">Niveau ${lvl} !</span>` : ""}
+    <div class="done-plant" data-plant><button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascot(mood, watered || bloomed || passed ? "bounce" : "", { newLeaf: leaf, bloom: bloomed })}${state.plant.name ? `<span class="pname">${name}</span>` : ""}</button>
+      <div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>
+    ${watered ? `<span class="badge-goal">${drop("full")} ${name} est arrosée !</span>` : ""}${exam ? `<div class="done-tower">${towerSVG(L.reserve)}<small>${L.reserve}/${RESERVE_MAX} jour${L.reserve > 1 ? "s" : ""} de réserve</small></div>` : ""}
     <div class="big">${esc(title)}</div>
-    <p class="muted">${esc(sub)}${bloom ? ` <b>Kijk, een bloem!</b> Ta tige a fleuri.` : ""}${grew ? ` <b>Je plantje is gegroeid!</b> Ta plante est devenue ${STAGE_NAMES[stageOf(lvl)]}.` : ""}</p>
+    <p class="muted">${esc(sub)}</p>
     <div class="done-stats">
-      <div><span class="num">+${xpGained}</span><span>XP gagnés</span></div>
+      <div><span class="num">${asked}</span><span>goutte${asked > 1 ? "s" : ""} d'eau</span></div>
       <div><span class="num">${pct}%</span><span>de réussite</span></div>
       <div><span class="num">×${best}</span><span>meilleure série</span></div>
     </div>
+    ${eng ? engCard(L) : ""}
     ${mistakes.length ? `<h3>À retenir</h3><ul class="mistakes">${mistakes.slice(0, 8).map(m => `<li>${describe(m)}</li>`).join("")}</ul>
       ${mistakes.length > 8 ? `<details class="more"><summary>Voir les ${mistakes.length - 8} autres</summary><ul class="mistakes">${mistakes.slice(8).map(m => `<li>${describe(m)}</li>`).join("")}</ul></details>` : ""}` : ""}
-    <div class="row" style="justify-content:center"><button class="cta" id="home">${esc(backLabel)}</button><button class="ghost" id="again">Encore une série</button></div></div>`;
+    <div class="row" style="justify-content:center"><button class="cta" id="home">${esc(backLabel)}</button>${toTower ? `<button class="ghost" id="to-tower">De watertoren</button>` : ""}${again ? `<button class="ghost" id="again">Encore une série</button>` : ""}</div></div>`;
   renderMe();
   if (vine) paintVine(document.getElementById("vine"), bloom ? vine.total : vine.done, vine.total, vine.leaves, { bloom });
   window.scrollTo(0, 0);
-  if (asked && (pct >= 60 || goalHit || grew)) confetti();
+  if (asked && (pct >= 60 || watered || passed || bloomed)) confetti();
+  bindTickle();
+  bindEng(() => {
+    const f = plantFlash || ["", ""]; plantFlash = null;
+    const box = $app.querySelector(".done-plant");
+    box.querySelector(".mascot").outerHTML = mascot("happy", "bounce", { bloom: life().g >= BLOOM });
+    box.querySelector(".bubble").innerHTML = `${esc(f[0])}<small>${frNb(f[1])}</small>`;
+    document.getElementById("eng-card")?.remove();
+    renderMe();
+  });
   document.getElementById("home").onclick = () => go(back);
-  document.getElementById("again").onclick = again;
+  document.getElementById("to-tower")?.addEventListener("click", () => go("watertoren"));
+  document.getElementById("again")?.addEventListener("click", again);
   document.getElementById("home").focus();
-  keyHandler = e => { if (e.key === "Enter") { e.preventDefault(); go(back); } };
+  keyHandler = e => { if (e.key === "Enter" && e.target.tagName !== "BUTTON") { e.preventDefault(); go(back); } };
 }
 
 // ═════════════════════════ La carte (accueil) ═════════════════════════
 function home() {
   const { due, fresh } = dailyPlan();
-  const th = todayH(), n = due.length + fresh.length, night = isNight();
-  const hour = nu().getHours();
-  const greet = hour < 5 ? "Nog wakker?" : hour < 12 ? "Goeiemorgen!" : hour < 14 ? "Goeiemiddag!" : hour < 18 ? "Goeienamiddag!" : "Goeienavond!";
-  const left = Math.max(0, state.goal - th.total), goalDone = th.total >= state.goal;
-  const R = 62, C = 2 * Math.PI * R, frac = Math.min(1, th.total / state.goal);
-  const minutes = Math.max(2, Math.round((due.length + fresh.length * 2) * 0.25));
-  let [say, sayFr] = goalDone ? ["Amai, je doel voor vandaag is gehaald! Proficiat!", "Waouh, objectif du jour atteint ! Bravo !"]
-    : !n && !th.total ? ["Vandaag niets te herhalen. Kies een plek op de kaart!", "Rien à revoir aujourd'hui. Choisis un lieu sur la carte !"]
-    : !th.total ? (night ? ["Rustig aan… we beginnen met een paar vraagjes.", "Tout doux… on commence par quelques questions."] : ["Allee, we beginnen eraan!", "Allez, on s'y met !"])
-    : night ? [`Rustig aan… nog ${left} ${left > 1 ? "vraagjes" : "vraagje"}.`, `Tout doux… encore ${left} question${left > 1 ? "s" : ""}.`]
-    : [`Goed bezig! Nog ${left} ${left > 1 ? "vraagjes" : "vraagje"} voor je doel van vandaag.`, `Bien joué ! Encore ${left} question${left > 1 ? "s" : ""} pour ton objectif du jour.`];
+  const L = life(), I = lesInfo(), th = todayH(), n = due.length + fresh.length, night = isNight(), hour = nu().getHours();
+  const name = esc(pName()), left = Math.max(0, state.goal - th.total), minutes = Math.max(1, Math.round(left * .25));
+  const [say, sayFr, mood, cls] = plantSays(L, I);
+  const ex = examState(L);
+  const sub = L.today === "c" ? `Le cours compte comme arrosage : <b>${name}</b> est arrosée`
+    : L.wet ? `<b>${th.total}/${state.goal}</b> · ${name} est arrosée pour aujourd'hui`
+    : `<b>${th.total}/${state.goal}</b> réponses · encore ${left} pour arroser ${name}`;
+  const more = n ? "Continuer la séance" : "Encore une série";
+  const cta = L.dried ? "" : !L.wet ? `<button class="cta" id="go-water">Arroser ${name} · ${minutes} min</button>`
+    : ex === "ready" ? `<button class="cta" data-go="watertoren">Passer à De watertoren</button><button class="ghost" id="go-water">${more}</button>`
+    : `<button class="ghost" id="go-water">${more}</button>`;
+  const lead = n ? `<b>${due.length}</b> à revoir · <b>${fresh.length}</b> nouveauté${fresh.length > 1 ? "s" : ""}` : "Rien de prévu aujourd'hui : une série dans tout ce que tu as vu.";
   const where = night && (hour >= 21 || hour < 5) ? ["Nog even oefenen voor het slapengaan?", "Un dernier petit entraînement avant de dormir ?"] : ["Waar gaan we vandaag naartoe?", "Où va-t-on aujourd'hui ?"];
-  const lv = levelOf(state.xp), I = lesInfo(), lb = lesBuddy(I, goalDone);
-  let mood = goalDone ? "happy" : undefined;
-  if (lb) { [say, sayFr] = lb; if (lb[2]) mood = lb[2]; }
-
   $app.innerHTML = `<div class="home">
-    <section class="hero">
-        <div class="ring" role="img" aria-label="${th.total} réponses sur ${state.goal} aujourd'hui">
-          <svg viewBox="0 0 160 160"><defs><linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${night ? "#8fd1a3" : "#467d57"}"/><stop offset="1" stop-color="${night ? "#c4e8cd" : "#9ad3a6"}"/></linearGradient></defs>
-          <circle class="track" cx="80" cy="80" r="${R}" fill="none" stroke-width="16"/>
-          <circle class="val" cx="80" cy="80" r="${R}" fill="none" stroke="url(#ringgrad)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg>
-          <div class="ring-c"><span class="num">${th.total}<small style="font-size:16px">/${state.goal}</small></span><small>aujourd'hui</small></div>
-        </div>
-        <div>
-          ${n ? `<h1>${greet}</h1>
-            <p class="lead"><b>${due.length}</b> à revoir · <b>${fresh.length}</b> nouveauté${fresh.length > 1 ? "s" : ""} · environ ${minutes} min</p>
-            <div class="row"><button class="cta" id="go-daily">Commencer la séance</button></div>`
-          : `<h1>Alles gedaan!</h1>
-            <p class="lead">La séance du jour est finie. Continue à ton rythme dans le village.</p>`}
-        </div>
+    <section class="hero plant-hero" data-plant>
+      <h1 class="sr-only">Oefenhoek</h1>
+      <div class="ph-row">
+        <button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascot(mood, cls || "")}${state.plant.name ? `<span class="pname">${name}</span>` : ""}</button>
+        <div class="bubble" aria-live="polite">${esc(say)}<small>${frNb(sayFr)}</small></div>
+      </div>
+      ${L.dried ? "" : `<div class="water">${gauge(L.wet ? state.goal : th.total)}<p>${sub}</p></div>`}
+      ${cta ? `<div class="row cta-row">${cta}</div>` : ""}
+      ${!L.wet && !L.dried ? `<p class="lead">${lead}</p>` : ""}
     </section>
-    ${buddy(say, sayFr, mood)}
+    ${askCard(L)}
     ${lesCard(I)}
     <div class="quick">
-        <button data-go="thuis"><span class="num">${streak()}</span><span>jour(s) d'affilée</span></button>
+        <button data-go="watertoren" class="q-icon"><span class="num">${TOWER_I}${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve</span></button>
+        <button data-go="thuis" class="q-icon"><span class="num">${BAG}${L.stock}</span><span>engrais</span></button>
         <button data-go="thuis"><span class="num">${items(LESSONS.map(l => l.id)).filter(isMastered).length}</span><span>mots et règles maîtrisés</span></button>
-        <button data-go="thuis"><span class="num">Niv. ${lv.lvl}</span><span>${STAGE_NAMES[stageOf(lv.lvl)]}</span></button>
         <button data-go="verbes" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
     </div>
     <section class="map-card">
@@ -1110,10 +1428,30 @@ function home() {
       ${mapSVG()}
     </section>
   </div>`;
-  document.getElementById("go-daily")?.addEventListener("click", startDaily);
-  $app.querySelectorAll(".quick [data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
-  bindMap();
-  keyHandler = e => { if (e.key === "Enter" && n && e.target === document.body) { e.preventDefault(); startDaily(); } };
+  document.getElementById("go-water")?.addEventListener("click", startDaily);
+  bindMap(); bindTickle(); bindAsk(render);
+  keyHandler = e => { if (e.key === "Enter" && !L.wet && !L.dried && e.target === document.body) { e.preventDefault(); startDaily(); } };
+}
+
+// ═════════════════════════ De watertoren : l'examen du jour et la réserve ═════════════════════════
+function watertoren() {
+  const L = life(), st = examState(L), sc = state.exams[todayKey()], th = todayH(), name = esc(pName());
+  const res = `${L.reserve}/${RESERVE_MAX} jour${L.reserve > 1 ? "s" : ""} de réserve`;
+  const T = {
+    locked: ["Geef eerst je plantje water.", `Le château d'eau ouvre quand ${pName()} est arrosée pour aujourd'hui (${Math.min(th.total, state.goal)}/${state.goal}).`, `<button class="cta" id="tw-water">Arroser ${name}</button>`],
+    few: ["Nog niet genoeg woordjes gezien", `L'examen pioche dans ce que tu as déjà vu : il faut au moins ${EXAM_N} éléments. Ça vient vite !`, ""],
+    ready: ["Het examen van de dag", `${EXAM_N} questions sur ce que tu as déjà vu, sans deuxième chance. ${EXAM_PASS} bonnes réponses = +1 jour de réserve. Une seule tentative par jour.`, `<button class="cta" id="tw-start">Commencer l'examen</button>`],
+    full: ["De watertoren zit vol!", `${RESERVE_MAX}/${RESERVE_MAX} : réserve pleine. L'examen reste possible pour le plaisir, sans réserve en plus.`, `<button class="ghost" id="tw-start">Faire l'examen quand même</button>`],
+    done: sc >= EXAM_PASS ? [`Geslaagd! ${sc}/${EXAM_N}`, "Bravo ! Reviens demain pour un nouvel examen.", ""]
+      : [`Net niet… ${sc}/${EXAM_N}`, `Il fallait ${EXAM_PASS} bonnes réponses. Morgen mag je opnieuw ! (demain, nouvelle tentative)`, ""]
+  }[st];
+  placeView("watertoren", `
+    <section class="panel tw-card">${towerSVG(L.reserve)}<div><p class="tw-res">${res}</p><h2 class="sec">${esc(T[0])}</h2><p class="sec-sub">${frNb(T[1])}</p>${T[2] ? `<div class="row">${T[2]}</div>` : ""}</div></section>
+    <section class="panel"><h2 class="sec">À quoi sert la réserve ?</h2>
+      <p class="sec-sub">Un jour sans exercices, ${name} boit dans le château d'eau au lieu d'avoir soif : pas de feuille perdue, et ta série est en pause au lieu de repartir à zéro. ${RESERVE_MAX} jours de réserve au maximum.</p>
+      ${dropsRow(Array.from({ length: 7 }, (_, j) => addDays(nu(), j - 6)))}</section>`);
+  document.getElementById("tw-start")?.addEventListener("click", startExam);
+  document.getElementById("tw-water")?.addEventListener("click", startDaily);
 }
 
 // ═════════════════════════ Les lieux ═════════════════════════
@@ -1278,9 +1616,9 @@ function cards() {
   const deck = shuffle(pool).sort((a, b) => (srsOf(a)?.box ?? -1) - (srsOf(b)?.box ?? -1)).slice(0, 20);
   if (!deck.length) { inSession = false; return; }
   let i = 0, ok = 0, combo = 0, best = 0, xpGained = 0;
-  const mistakes = [], leaves = [], startTotal = todayH().total, startLvl = levelOf(state.xp).lvl;
+  const mistakes = [], leaves = [], before = life();
   let popAt = -1;
-  const finish = () => done({ ok, asked: i, best, xpGained, mistakes, again: cards, back: "park", startTotal, startLvl,
+  const finish = () => done({ ok, asked: i, best, mistakes, again: cards, back: "park", before,
     vine: { leaves, total: deck.length, done: i, completed: i >= deck.length } });
   function show() {
     if (i >= deck.length) return finish();
@@ -1328,31 +1666,55 @@ function cards() {
 }
 
 // ═════════════════════════ Thuis : progression & réglages ═════════════════════════
+const RULES = [
+  ["Arroser", "Chaque réponse est une goutte d'eau, juste ou fausse. Avec l'objectif du jour (20 réponses, réglable plus bas), ta plante est arrosée."],
+  ["Grandir", "Chaque jour arrosé, elle grandit un peu : une feuille tous les 2 jours, un bouton au 11e jour, la fleur au 14e."],
+  ["Un peu d'eau", "5 à 19 réponses : ni perte ni croissance, et ta série est en pause."],
+  ["Jour sans exercices", "Moins de 5 réponses : elle perd une feuille et a soif. Après trois semaines sans rien, elle sèche et une nouvelle graine t'attend."],
+  ["Jeudi de cours", "À partir de 17 h 45, elle te demande si tu étais au cours. « Ja! » compte comme un arrosage (sur l'honneur). Pas de question pendant les vacances."],
+  ["De watertoren", "Un examen par jour, une seule tentative, ouvert après l'arrosage. 16/20 = +1 jour de réserve (3 au maximum). La réserve protège un jour raté."],
+  ["Engrais", "Trouvé au hasard, environ une fois par semaine si tu arroses chaque jour. Un jour de pousse en plus et une fleur plus grosse (klein, mooi, prachtig)."],
+  ["Série", "Les jours arrosés d'affilée, avec ton record. Les jours « un peu d'eau » et ceux protégés par la réserve ne la cassent pas."]
+];
 function thuis() {
-  const all = items(LESSONS.map(l => l.id));
-  const last7 = state.history.filter(h => Date.now() - new Date(h.date + "T12:00").getTime() < 7 * DAY);
+  const all = items(LESSONS.map(l => l.id)), L = life(), name = esc(pName()), [stNl, stFr] = plantStage(L);
+  const last7 = state.history.filter(h => daysBetween(fromKey(h.date), nu()) < 7);
   const tot7 = last7.reduce((s, h) => s + h.total, 0), ok7 = last7.reduce((s, h) => s + h.ok, 0);
-  const lv = levelOf(state.xp);
-  const heat = Array.from({ length: 28 }, (_, k) => {
-    const key = dayKey(Date.now() - (27 - k) * DAY), h = state.history.find(h => h.date === key);
-    const t = h ? h.total : 0, lvl = !t ? 0 : t < 10 ? 1 : t < state.goal ? 2 : 3;
-    return `<i class="l${lvl}${k === 27 ? " today" : ""}" title="${key} : ${t} réponse(s)"></i>`;
-  }).join("");
+  // Les 4 dernières semaines, du lundi au dimanche
+  const t0 = nu(), start = addDays(t0, -((t0.getDay() + 6) % 7) - 21), cells = [];
+  for (let j = 0; j < 28; j++) {
+    const d = addDays(start, j), rel = daysBetween(t0, d), c = L.codes[dayKey(d)];
+    cells.push(`<i class="${rel === 0 ? "today" : ""}${rel > 0 ? " future" : ""}" title="${dateFr(d)} : ${rel > 0 ? "à venir" : DAY_FR[c] ?? "—"}">${rel > 0 ? "" : c === undefined ? drop("empty") : dayIcon(c)}<span>${d.getDate()}</span></i>`);
+  }
+  const growNote = L.dried ? "Elle a séché : une nouvelle graine t'attend sur la carte."
+    : L.g < BLOOM ? `Encore ${BLOOM - L.g} jour${BLOOM - L.g > 1 ? "s" : ""} arrosé${BLOOM - L.g > 1 ? "s" : ""} avant la fleur.${L.thirst ? " Elle a soif !" : ""}`
+    : L.eng < 2 ? "Elle a fleuri ! Un engrais rendrait sa fleur encore plus belle." : "Elle est au maximum. Amai!";
+  const canGive = L.stock > 0 && !L.dried && !(L.g >= BLOOM && L.eng >= 2);
   placeView("thuis", `
     <section class="stats">
-      <div class="stat"><span class="num">${streak()}</span><span>jour(s) d'affilée</span></div>
+      <div class="stat"><span class="num">${L.streak}</span><span>jour${L.streak > 1 ? "s" : ""} arrosé${L.streak > 1 ? "s" : ""} d'affilée · record ${Math.max(L.best, L.streak)}</span></div>
       <div class="stat"><span class="num">${all.filter(isMastered).length}</span><span>maîtrisés sur ${all.length}</span></div>
       <div class="stat"><span class="num">${tot7 ? Math.round(ok7 / tot7 * 100) + "%" : "—"}</span><span>réussite sur 7 jours</span></div>
-      <div class="stat"><span class="num">Niv. ${lv.lvl}</span><span>${lv.into} / ${lv.need} XP</span><div class="lvl-bar"><i style="width:${lv.into / lv.need * 100}%"></i></div></div>
+      <div class="stat"><span class="num">${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve au watertoren</span></div>
     </section>
-    <section class="panel">
-      <h2 class="sec">Ta plante</h2>
-      <p class="sec-sub" style="margin:0">C'est ${STAGE_NAMES[stageOf(lv.lvl)]}. Elle grandit aux niveaux 3, 6 et 10, et devient une tulipe.</p>
+    <section class="panel plant-panel" data-plant>
+      <button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascot()}${state.plant.name ? `<span class="pname">${name}</span>` : ""}</button>
+      <div>
+        <h2 class="sec">${state.plant.name ? name : "Ta plante"} <small>· ${esc(stNl)}</small></h2>
+        <p class="sec-sub">${esc(cap(stFr))}. ${frNb(growNote)}</p>
+        <div class="row">
+          ${canGive ? `<button class="cta eng-btn" id="eng-give-t">${BAG}Donner un engrais <small>(${L.stock})</small></button>`
+            : `<span class="note">${L.stock ? "Sa fleur est déjà au maximum : garde ton engrais." : "Pas d'engrais pour l'instant : tu en trouves en arrosant chaque jour."}</span>`}
+          ${state.plant.name ? `<button class="ghost" id="rename">Changer de nom</button>` : ""}
+        </div>
+        <div class="own" id="own"><input id="own-name" maxlength="16" autocomplete="off" value="${esc(state.plant.name || "")}" aria-label="Nouveau nom de la plante"><button class="cta" id="own-ok">Oké</button></div>
+      </div>
     </section>
     <section>
       <h2 class="sec">Les 4 dernières semaines</h2>
-      <div class="heat">${heat}</div>
-      <div class="heat-legend"><span>il y a 4 semaines</span><span>aujourd'hui</span></div>
+      <div class="dgrid">${["ma", "di", "wo", "do", "vr", "za", "zo"].map(x => `<b>${x}</b>`).join("")}${cells.join("")}</div>
+      <p class="dlegend"><span>${drop("full")}arrosée</span><span>${drop("half")}un peu d'eau</span><span>${drop("miss")}sans eau</span><span>${TOWER_I}réserve</span><span>${STAR}cours</span></p>
+      <details class="rules"><summary>Comment ça marche ?</summary><table>${RULES.map(([t, d]) => `<tr><th>${esc(t)}</th><td>${frNb(d)}</td></tr>`).join("")}</table></details>
     </section>
     <section><h2 class="sec">Ce que tu révises</h2><p class="sec-sub">Décoche une leçon pour la mettre en pause partout dans le village.</p></section>
     ${GROUPS.map(g => {
@@ -1372,8 +1734,8 @@ function thuis() {
       <h2 class="sec">Réglages</h2>
       <p class="row"><label for="npd">Nouveautés par jour</label>
         <select id="npd">${[10, 20, 30, 50].map(v => `<option ${v === state.newPerDay ? "selected" : ""}>${v}</option>`).join("")}</select></p>
-      <p class="row"><label for="goal">Objectif quotidien</label>
-        <select id="goal">${[15, 30, 50, 80].map(v => `<option value="${v}" ${v === state.goal ? "selected" : ""}>${v} réponses</option>`).join("")}</select></p>
+      <p class="row"><label for="goal">Arrosage quotidien</label>
+        <select id="goal">${[...new Set([10, 20, 30, 50, state.goal])].sort((x, y) => x - y).map(v => `<option value="${v}" ${v === state.goal ? "selected" : ""}>${v} réponses</option>`).join("")}</select></p>
       <p class="row"><label for="mode">Jour ou nuit</label>
         <select id="mode"><option value="auto" ${state.mode === "auto" ? "selected" : ""}>Automatique (comme ton appareil)</option>
           <option value="light" ${state.mode === "light" ? "selected" : ""}>Toujours le jour</option>
@@ -1403,7 +1765,17 @@ function thuis() {
     save("profil"); thuis();
   });
   document.getElementById("npd").onchange = e => { state.newPerDay = +e.target.value; save("profil"); };
-  document.getElementById("goal").onchange = e => { state.goal = +e.target.value; save("profil"); };
+  document.getElementById("goal").onchange = e => {
+    state.goal = +e.target.value;
+    const h = state.history.find(h => h.date === todayKey()); if (h) h.goal = state.goal;
+    save("profil"); renderMe();
+  };
+  bindTickle();
+  document.getElementById("eng-give-t")?.addEventListener("click", () => { if (giveEngrais()) { plantFlash = null; renderMe(); thuis(); confetti(); } });
+  const setName = () => { const v = document.getElementById("own-name").value.replace(/[<>&"]/g, "").trim().slice(0, 16); if (v) { state.plant.name = v; save("profil"); thuis(); } };
+  document.getElementById("rename")?.addEventListener("click", () => { document.getElementById("own").classList.add("show"); document.getElementById("own-name").select(); });
+  document.getElementById("own-ok").onclick = setName;
+  document.getElementById("own-name").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); setName(); } };
   document.getElementById("mode").onchange = e => { state.mode = e.target.value; save("profil"); modeChanged(); };
   fillVoiceSelect();
   document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
@@ -1485,6 +1857,7 @@ function drawIcon() {
 }
 
 // ═════════════════════════ Démarrage ═════════════════════════
+initPlant();
 go(location.hash.slice(1) || "kaart", false);
 connect();
 }
