@@ -1394,7 +1394,7 @@ function renderMe() {
   };
   renderTabs();
 }
-// ── La barre d'onglets en bas : Plantje, Kalender, Kaart (cachée pendant les exercices, voir style.css) ──
+// ── La barre d'onglets en bas : Plantje, Kaart, Kalender (cachée pendant les exercices, voir style.css) ──
 const TAB_ICON = {
   plant: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14h11l-1.4 6.1a1.2 1.2 0 0 1-1.2.9H9.1a1.2 1.2 0 0 1-1.2-.9z"/><path d="M12 14V9.5"/><path d="M12 10.5C8.6 10.5 6.5 8.4 6.5 5c3.4 0 5.5 2.1 5.5 5.5z"/><path d="M12 9.5c0-3 2-5 5.5-5 0 3-2.1 5-5.5 5z"/></svg>`,
   kalender: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 12.6c1.4 1.6 2.1 2.7 2.1 3.6a2.1 2.1 0 0 1-4.2 0c0-.9.7-2 2.1-3.6z"/></svg>`,
@@ -1411,7 +1411,7 @@ function renderTabs() {
   const cur = tabOf(view);
   // Un « ! » sur Kaart quand une tulipe de Thuis demande quelque chose ou que l'examen du watertoren est ouvert
   const bang = { kaart: badgeFor("thuis") === "!" || badgeFor("watertoren") === "!" };
-  bar.innerHTML = [["plant", "Plantje", "ta plante"], ["kalender", "Kalender", "calendrier"], ["kaart", "Kaart", "carte du village"]].map(([id, nl, fr]) =>
+  bar.innerHTML = [["plant", "Plantje", "ta plante"], ["kaart", "Kaart", "carte du village"], ["kalender", "Kalender", "calendrier"]].map(([id, nl, fr]) =>
     `<button data-tab="${id}" class="${id === cur ? "on" : ""}"${id === cur ? ' aria-current="page"' : ""} aria-label="${nl} : ${fr}${bang[id] ? ", quelque chose t'attend" : ""}"><span class="ic">${TAB_ICON[id]}</span><span>${nl}</span>${bang[id] ? `<i class="tab-bang" aria-hidden="true">!</i>` : ""}</button>`).join("");
   bar.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
     if (inSession) return;

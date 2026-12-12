@@ -531,7 +531,7 @@ h2.sec small { font: 600 15px Nunito, sans-serif; color: var(--muted); }
   .pot-card .mascot { --ph: 118px; }
 }
 
-/* ── Barre d'onglets : Plantje, Kalender, Kaart ── */
+/* ── Barre d'onglets : Plantje, Kaart, Kalender ── */
 main#app { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; gap: 6px;
   padding: 4px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
