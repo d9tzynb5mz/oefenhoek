@@ -483,7 +483,7 @@ function skipTexts(s) {
   const [a, b] = s, same = a.getMonth() === b.getMonth();
   return [`Geen les op ${same ? a.getDate() : dateNl(a)} en ${dateNl(b)} (${why[0]})`, `Pas de cours le ${same ? a.getDate() : dateFr(a)} ni le ${dateFr(b)} (${why[1]}).`];
 }
-function lesCard(I) {
+function lesCard(I, withStreak = true) {
   if (!I) return "";
   const d = I.L.day, [kicker, big, fr] = lesTexts(I), L = life();
   let note = "", days = I.days;
@@ -495,7 +495,7 @@ function lesCard(I) {
   return `<section class="les-card" aria-label="Prochain cours et jours arrosés">
     <div class="les-top"><div class="tear ${I.vakNow ? "off" : ""}" aria-hidden="true"><span class="m">${MAAND_KORT[d.getMonth()]}</span><b>${d.getDate()}</b><span class="d">${I.during ? "nu bezig" : `do · ${hm(LES.start)}`}</span></div>
       <div><p class="les-kicker">${esc(kicker)}</p><p class="les-big">${esc(big)}</p><p class="les-fr">${frNb(fr)}</p></div></div>
-    ${note}${dropsRow(days)}${streakLine(L)}</section>`;
+    ${note}${dropsRow(days)}${withStreak ? streakLine(L) : ""}</section>`;
 }
 // ═════════════════════════ Le jeu de la plante : arroser, grandir, se protéger ═════════════════════════
 // Chaque réponse est une goutte d'eau. 20 réponses (réglable) = plante arrosée : elle pousse d'un jour.
@@ -1235,7 +1235,7 @@ function drawPlace(id, p, S, st = 0) {
 
 // Position sur la carte : [x, y, décalage du badge]
 const SPOTS = { bib: [84, 114, [36, -56]], station: [246, 114, [42, -56]], markt: [84, 330, [38, -40]], cafe: [246, 330, [36, -62]],
-  thuis: [164, 462, null], park: [62, 462, null], sporthal: [268, 462, [32, -46]], watertoren: [164, -8, [28, -66]] };
+  thuis: [164, 462, [30, -50]], park: [62, 462, null], sporthal: [268, 462, [32, -46]], watertoren: [164, -8, [28, -66]] };
 // Le canal (courbe de Bézier), échantillonné pour poser fleurs, canards et bateau sur l'eau
 const CANAL = "M-10 250 C60 222 120 270 190 246 S300 230 340 252";
 const canalPts = [[[-10, 250], [60, 222], [120, 270], [190, 246]], [[190, 246], [260, 222], [300, 230], [340, 252]]]
@@ -1289,7 +1289,7 @@ function mapSVG() {
   for (const [id, [x, y, bo]] of Object.entries(SPOTS)) {
     const P = PLACES[id], n = badgeFor(id), gr = growth(id);
     const badge = bo && n ? `<circle cx="${bo[0]}" cy="${bo[1]}" r="10.5" fill="${p.badge}"/><text x="${bo[0]}" y="${bo[1] + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${p.badgeInk}">${n > 99 ? "99+" : n}</text>` : "";
-    const label = id === "sporthal" ? "à travailler" : id === "watertoren" ? "examen disponible" : "à revoir";
+    const label = id === "sporthal" ? "à travailler" : id === "watertoren" ? "examen disponible" : id === "thuis" ? "une tulipe te demande quelque chose" : "à revoir";
     m += `<g class="place" data-go="${id}" tabindex="0" role="link" aria-label="${esc(P.nl)} : ${esc(P.fr)}${n && bo ? `, ${n === "!" ? "" : n + " "}${label}` : ""}" transform="translate(${x} ${y})">
       <g>${drawPlace(id, p, S, gr ? gr.st : 0)}${badge}</g>
       <rect class="pill" x="-48" y="8" width="96" height="34" rx="12" fill="${p.lbl}"/>
@@ -1315,26 +1315,53 @@ function renderMe() {
      <button class="mode-btn" id="verbs-btn" title="Verbes irréguliers" aria-label="Liste des verbes irréguliers">${ICON.book}</button>
      <button class="mode-btn" id="mode-btn" title="${night ? "Passer en mode jour" : "Passer en mode nuit"}" aria-label="${night ? "Passer en mode jour" : "Passer en mode nuit"}">${night ? ICON.sun : ICON.moon}</button>`;
   document.getElementById("verbs-btn").onclick = () => go("verbes");
-  document.getElementById("streak-chip").onclick = () => { if (!inSession) go("thuis"); };
+  document.getElementById("streak-chip").onclick = () => { if (!inSession) go("kalender"); };
   document.getElementById("mode-btn").onclick = () => {
     state.mode = isNight() ? "light" : "dark";
     save("profil"); modeChanged();
   };
+  renderTabs();
 }
-const VIEWS = { kaart: home, thuis, markt, cafe, bib, station, park, sporthal, verbes, watertoren };
-const ALIAS = { accueil: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", werkwoorden: "verbes", lijst: "verbes" };
-let view = "kaart";
+// ── La barre d'onglets en bas : Plantje, Kalender, Kaart (cachée pendant les exercices, voir style.css) ──
+const TAB_ICON = {
+  plant: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 14h11l-1.4 6.1a1.2 1.2 0 0 1-1.2.9H9.1a1.2 1.2 0 0 1-1.2-.9z"/><path d="M12 14V9.5"/><path d="M12 10.5C8.6 10.5 6.5 8.4 6.5 5c3.4 0 5.5 2.1 5.5 5.5z"/><path d="M12 9.5c0-3 2-5 5.5-5 0 3-2.1 5-5.5 5z"/></svg>`,
+  kalender: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 12.6c1.4 1.6 2.1 2.7 2.1 3.6a2.1 2.1 0 0 1-4.2 0c0-.9.7-2 2.1-3.6z"/></svg>`,
+  kaart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></svg>`
+};
+const tabOf = v => v === "plant" || v === "kalender" ? v : "kaart";
+function renderTabs() {
+  let bar = document.getElementById("tabs");
+  if (!bar) {
+    bar = document.createElement("nav");
+    bar.id = "tabs"; bar.className = "tabbar"; bar.setAttribute("aria-label", "Onglets");
+    document.body.append(bar);
+  }
+  const cur = tabOf(view);
+  // Un « ! » sur Kaart quand une tulipe de Thuis demande quelque chose ou que l'examen du watertoren est ouvert
+  const bang = { kaart: badgeFor("thuis") === "!" || badgeFor("watertoren") === "!" };
+  bar.innerHTML = [["plant", "Plantje", "ta plante"], ["kalender", "Kalender", "calendrier"], ["kaart", "Kaart", "carte du village"]].map(([id, nl, fr]) =>
+    `<button data-tab="${id}" class="${id === cur ? "on" : ""}"${id === cur ? ' aria-current="page"' : ""} aria-label="${nl} : ${fr}${bang[id] ? ", quelque chose t'attend" : ""}"><span class="ic">${TAB_ICON[id]}</span><span>${nl}</span>${bang[id] ? `<i class="tab-bang" aria-hidden="true">!</i>` : ""}</button>`).join("");
+  bar.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+    if (inSession) return;
+    if (b.dataset.tab === view) window.scrollTo({ top: 0, behavior: "smooth" });
+    else go(b.dataset.tab);
+  });
+}
+const VIEWS = { plant: home, kalender, kaart: village, thuis, markt, cafe, bib, station, park, sporthal, verbes, watertoren };
+const ALIAS = { accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", werkwoorden: "verbes", lijst: "verbes" };
+let view = "plant";
 function go(v, push = true) {
   v = ALIAS[v] || v;
-  if (!VIEWS[v]) v = "kaart";
+  if (!VIEWS[v]) v = "plant";
   if (v === "verbes" && view !== "verbes") verbsFrom = view;
+  if (v === "kalender" && view !== "kalender") kalOff = 0;
   view = v; inSession = false; keyHandler = null;
   if (push && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
   render();
   window.scrollTo(0, 0);
 }
 function render() { renderMe(); VIEWS[view](); }
-document.getElementById("home-link").onclick = () => go("kaart");
+document.getElementById("home-link").onclick = () => go("plant");
 addEventListener("hashchange", () => { const v = ALIAS[location.hash.slice(1)] || location.hash.slice(1); if (v !== view && VIEWS[v]) go(v, false); });
 
 // ═════════════════════════ Séances ═════════════════════════
@@ -1372,8 +1399,8 @@ function buildQueue(fresh, others) {
 function startDaily() {
   const { pool, due, fresh } = dailyPlan();
   const queue = buildQueue(fresh, shuffle(due));
-  if (queue.length) runSession(queue, pool, startDaily, "kaart");
-  else practice("kaart", "all");
+  if (queue.length) runSession(queue, pool, startDaily, "plant");
+  else practice("plant", "all");
 }
 // L'examen du watertoren : 20 questions sur ce que tu as déjà vu, pas de deuxième chance, une tentative par jour
 function startExam() {
@@ -1680,7 +1707,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
     : pot && qres ? `${pot.name} est arrosée : ${ok} bonne(s) réponse(s) sur ${asked}.${qres.grew ? ` Sa fleur est maintenant ${SIZE_FR[potState(pot).size]}.` : ""}`
     : pot ? `${pot.name} attend toujours : termine les ${QUEST_N} questions pour l'arroser.`
     : `${ok} bonne(s) réponse(s) sur ${asked}.`;
-  const backLabel = back === "kaart" ? "Retour à la carte" : `Retour : ${PLACES[back].nl}`;
+  const backLabel = back === "plant" ? `Retour à ${nmOf(mainOf())}` : back === "kaart" ? "Retour à la carte" : `Retour : ${PLACES[back].nl}`;
   const bloom = !!(vine && vine.completed && asked) && !exam;
   const eng = asked && L.foundToday && L.stock > 0 && state.engSeen !== k && !L.dried;
   const toTower = !exam && !pot && L.wet && examState(L) === "ready";
@@ -1708,7 +1735,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   window.scrollTo(0, 0);
   if (asked && (pct >= 60 || watered || passed || bloomed || qres)) confetti();
   bindTickle();
-  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, true)) go("kaart"); });
+  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, true)) go("plant"); });
   document.getElementById("seed-keep")?.addEventListener("click", () => document.getElementById("seed-card")?.remove());
   bindEng(id => {
     const f = plantFlash || ["", ""]; plantFlash = null;
@@ -1728,7 +1755,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
 // ═════════════════════════ La carte (accueil) ═════════════════════════
 function home() {
   const { due, fresh } = dailyPlan();
-  const L = life(), I = lesInfo(), th = todayH(), n = due.length + fresh.length, night = isNight(), hour = nu().getHours();
+  const L = life(), I = lesInfo(), th = todayH(), n = due.length + fresh.length;
   const M = L.main, A = L.alive, goal = state.goal, name = esc(pName());
   const left = Math.max(0, goal * A.length - th.total), minutes = Math.max(1, Math.round(left * .25));
   const nx = L.next, ni = A.indexOf(nx), thirsty = A.filter(p => !p.wet);
@@ -1743,10 +1770,10 @@ function home() {
     : ex === "ready" ? `<button class="cta" data-go="watertoren">Passer à De watertoren</button><button class="ghost" id="go-water">${more}</button>`
     : `<button class="ghost" id="go-water">${more}</button>`;
   const lead = n ? `<b>${due.length}</b> à revoir · <b>${fresh.length}</b> nouveauté${fresh.length > 1 ? "s" : ""}` : "Rien de prévu aujourd'hui : une série dans tout ce que tu as vu.";
-  const where = night && (hour >= 21 || hour < 5) ? ["Nog even oefenen voor het slapengaan?", "Un dernier petit entraînement avant de dormir ?"] : ["Waar gaan we vandaag naartoe?", "Où va-t-on aujourd'hui ?"];
+  const pots = state.pots, asking = potsAsking().length;
   const others = L.plants.filter(p => p !== M);
   const row = others.length ? `<div class="garden-row">${others.map(p => `<button class="gr-plant" data-tap data-who="${esc(nmOf(p))}" aria-label="Chatouiller ${esc(nmOf(p))}">${mascotOf(p)}${pnameTag(p)}${p.dried ? "" : `<i class="gr-w" title="${esc(DAY_FR[p.today] ?? "")}">${drop(p.wet ? "full" : p.today === "p" ? "half" : "empty")}</i>`}</button>`).join("")}</div>` : "";
-  $app.innerHTML = `<div class="home">
+  $app.innerHTML = `<div class="plant-home">
     <section class="hero plant-hero" data-plant>
       <h1 class="sr-only">Oefenhoek</h1>
       <div class="ph-row">
@@ -1758,21 +1785,89 @@ function home() {
       ${!L.allWet && !L.dried ? `<p class="lead">${lead}</p>` : ""}
     </section>
     ${askCard(L)}
-    ${lesCard(I)}
-    <div class="quick">
-        <button data-go="watertoren" class="q-icon"><span class="num">${TOWER_I}${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve</span></button>
+    <div class="quick q3">
         <button data-go="thuis" class="q-icon"><span class="num">${BAG}${L.stock}</span><span>engrais${state.seeds.length ? ` · ${state.seeds.length} graine${state.seeds.length > 1 ? "s" : ""}` : ""}</span></button>
-        <button data-go="thuis"><span class="num">${items(LESSONS.map(l => l.id)).filter(isMastered).length}</span><span>mots et règles maîtrisés</span></button>
-        <button data-go="verbes" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
+        <button data-go="watertoren" class="q-icon"><span class="num">${TOWER_I}${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve</span></button>
+        <button data-go="thuis" class="q-icon"><span class="num">${asking ? `<i class="bang">!</i>` : ""}${pots.length}</span><span>Mijn tuin${asking ? " · une demande" : ""}</span></button>
     </div>
-    <section class="map-card">
-      <p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>
-      ${mapSVG()}
-    </section>
   </div>`;
   document.getElementById("go-water")?.addEventListener("click", startDaily);
   bindMap(); bindTickle(); bindAsk(render);
   keyHandler = e => { if (e.key === "Enter" && !L.allWet && !L.dried && e.target === document.body) { e.preventDefault(); startDaily(); } };
+}
+
+// ═════════════════════════ Kaart : le village ═════════════════════════
+function village() {
+  const night = isNight(), hour = nu().getHours();
+  const where = night && (hour >= 21 || hour < 5) ? ["Nog even oefenen voor het slapengaan?", "Un dernier petit entraînement avant de dormir ?"] : ["Waar gaan we vandaag naartoe?", "Où va-t-on aujourd'hui ?"];
+  $app.innerHTML = `<div class="village">
+    <section class="map-card">
+      <h1 class="sr-only">Kaart</h1>
+      <p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>
+      ${mapSVG()}
+    </section>
+    <div class="quick q2">
+      <button data-go="thuis"><span class="num">${items(LESSONS.map(l => l.id)).filter(isMastered).length}</span><span>mots et règles maîtrisés</span></button>
+      <button data-go="verbes" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
+    </div>
+  </div>`;
+  bindMap();
+}
+
+// ═════════════════════════ Kalender : les jours d'affilée, le prochain cours, les congés ═════════════════════════
+let kalOff = 0;   // le mois affiché, compté depuis le mois en cours
+function kalender() {
+  const L = life(), I = lesInfo(), t0 = nu(), rec = Math.max(L.best, L.streak), s = L.streak > 1 ? "s" : "";
+  const firstKey = [state.since, ...state.history.map(h => h.date)].filter(Boolean).sort()[0] || todayKey(), f0 = fromKey(firstKey);
+  const minOff = Math.min(0, (f0.getFullYear() - t0.getFullYear()) * 12 + f0.getMonth() - t0.getMonth()), maxOff = 12;
+  kalOff = Math.max(minOff, Math.min(maxOff, kalOff));
+  const first = new Date(t0.getFullYear(), t0.getMonth() + kalOff, 1), y = first.getFullYear(), m = first.getMonth();
+  const n = new Date(y, m + 1, 0).getDate(), k0 = dayKey(first), k1 = dayKey(new Date(y, m, n));
+  const cells = Array.from({ length: (first.getDay() + 6) % 7 }, () => `<i class="pad" aria-hidden="true"></i>`);
+  let wet = 0, lessons = 0, past = 0;
+  for (let dn = 1; dn <= n; dn++) {
+    const d = new Date(y, m, dn), k = dayKey(d), rel = daysBetween(t0, d), c = rel > 0 ? undefined : L.codes[k];
+    const v = vakantieOf(d), f = FEESTDAGEN[k];
+    // Un jeudi de cours à venir (ou aujourd'hui, tant qu'il n'est pas noté) porte la pastille « les »
+    const les = isLesDay(d) && (rel > 0 || (rel === 0 && c !== "w" && c !== "c"));
+    if (c === "w" || c === "c") wet++;
+    if (isLesDay(d)) lessons++;
+    if (rel <= 0) past++;
+    const what = les ? "cours" : c !== undefined ? DAY_FR[c] ?? "—" : v ? v[3] : f ? f[1] : rel > 0 ? "à venir" : "—";
+    const cls = [rel === 0 && "today", rel > 0 && "future", (v || f) && "off", les && "les"].filter(Boolean).join(" ");
+    cells.push(`<i class="${cls}" title="${dateFr(d)} : ${esc(what)}">${les ? `<b class="les-dot">les</b>` : c !== undefined ? dayIcon(c) : ""}<span>${dn}</span></i>`);
+  }
+  const offs = [
+    ...VAKANTIES.filter(([a, b]) => a <= k1 && b >= k0).map(([a, b, nl, fr]) => `<li><b>${esc(cap(nl))}</b> · ${frNb(`${cap(fr)}, du ${dateFr(fromKey(a))} au ${dateFr(fromKey(b))} : pas de cours.`)}</li>`),
+    ...Object.entries(FEESTDAGEN).filter(([k]) => k >= k0 && k <= k1).map(([k, [nl, fr]]) => `<li><b>${esc(nl)}</b> · ${frNb(`${fr}, le jeudi ${dateFr(fromKey(k))} : pas de cours.`)}</li>`)
+  ];
+  const sum = [past ? `${wet} jour${wet > 1 ? "s" : ""} arrosé${wet > 1 ? "s" : ""}` : "", `${lessons || "pas de"} cours`].filter(Boolean).join(" · ");
+  $app.innerHTML = `<div class="kal">
+    <h1 class="sr-only">Kalender</h1>
+    <section class="kal-hero">
+      <div class="kal-streak">${drop("full")}<div><span class="num">${L.streak}</span><b>jour${s} arrosé${s} d'affilée</b><small>record : ${rec}</small></div></div>
+      <button class="kal-res" data-go="watertoren">${towerSVG(L.reserve)}<span><b>${L.reserve}/${RESERVE_MAX}</b>jour${L.reserve > 1 ? "s" : ""} de réserve<small>De watertoren ›</small></span></button>
+    </section>
+    ${lesCard(I, false)}
+    <section class="panel kal-month">
+      <div class="kal-nav">
+        <button class="kal-arrow" id="kal-prev" aria-label="Mois précédent"${kalOff <= minOff ? " disabled" : ""}>${ICON.back}</button>
+        <h2 class="sec">${cap(MAANDEN[m])} ${y}<small>${MOIS[m]}</small></h2>
+        <button class="kal-arrow next" id="kal-next" aria-label="Mois suivant"${kalOff >= maxOff ? " disabled" : ""}>${ICON.back}</button>
+      </div>
+      <div class="dgrid">${["ma", "di", "wo", "do", "vr", "za", "zo"].map(x => `<b>${x}</b>`).join("")}${cells.join("")}</div>
+      <p class="kal-sum">${sum}${kalOff ? ` <button class="kal-now" id="kal-now">Terug naar vandaag</button>` : ""}</p>
+      ${offs.length ? `<ul class="kal-off">${offs.join("")}</ul>` : ""}
+      <p class="dlegend"><span>${drop("full")}arrosée</span><span>${drop("half")}un peu d'eau</span><span>${drop("miss")}sans eau</span><span>${TOWER_I}réserve</span><span>${STAR}au cours</span><span><b class="les-dot">les</b>cours prévu</span><span><i class="sw-off"></i>congé</span></p>
+    </section>
+    <details class="rules panel"><summary>Comment ça marche ?</summary><table>${RULES.map(([t, d]) => `<tr><th>${esc(t)}</th><td>${frNb(d)}</td></tr>`).join("")}</table></details>
+  </div>`;
+  const move = dm => { kalOff += dm; kalender(); };
+  document.getElementById("kal-prev").onclick = () => move(-1);
+  document.getElementById("kal-next").onclick = () => move(1);
+  document.getElementById("kal-now")?.addEventListener("click", () => move(-kalOff));
+  bindMap();
+  keyHandler = e => { if (e.key === "ArrowLeft" && kalOff > minOff) move(-1); else if (e.key === "ArrowRight" && kalOff < maxOff) move(1); };
 }
 
 // ═════════════════════════ De watertoren : l'examen du jour et la réserve ═════════════════════════
@@ -2026,12 +2121,6 @@ function thuis() {
   const all = items(LESSONS.map(l => l.id)), L = life();
   const last7 = state.history.filter(h => daysBetween(fromKey(h.date), nu()) < 7);
   const tot7 = last7.reduce((s, h) => s + h.total, 0), ok7 = last7.reduce((s, h) => s + h.ok, 0);
-  // Les 4 dernières semaines, du lundi au dimanche
-  const t0 = nu(), start = addDays(t0, -((t0.getDay() + 6) % 7) - 21), cells = [];
-  for (let j = 0; j < 28; j++) {
-    const d = addDays(start, j), rel = daysBetween(t0, d), c = L.codes[dayKey(d)];
-    cells.push(`<i class="${rel === 0 ? "today" : ""}${rel > 0 ? " future" : ""}" title="${dateFr(d)} : ${rel > 0 ? "à venir" : DAY_FR[c] ?? "—"}">${rel > 0 ? "" : c === undefined ? drop("empty") : dayIcon(c)}<span>${d.getDate()}</span></i>`);
-  }
   const full = L.alive.length >= MAX_PLANTS, groups = seedGroups(), pots = state.pots, rec = Math.max(L.best, L.streak);
   const tuin = `<section class="panel tuin-panel" id="tuin"><h2 class="sec">Mijn tuin${pots.length ? ` <small>· ${pots.length} tulp${pots.length > 1 ? "en" : ""}</small>` : ""}</h2>
       <p class="sec-sub">${frNb(pots.length ? "Tes tulipes rempotées vivent ici, sans jamais sécher. De temps en temps, l'une d'elles te demande de l'eau ou de l'engrais." : "Quand une plante a fleuri, rempote-la : elle viendra vivre ici, dans un grand pot, sans jamais sécher.")}</p>
@@ -2053,12 +2142,6 @@ function thuis() {
       <div class="stat"><span class="num">${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve au watertoren</span></div>
     </section>
     ${potsAsking().length ? tuin + plants + seeds : plants + tuin + seeds}
-    <section>
-      <h2 class="sec">Les 4 dernières semaines</h2>
-      <div class="dgrid">${["ma", "di", "wo", "do", "vr", "za", "zo"].map(x => `<b>${x}</b>`).join("")}${cells.join("")}</div>
-      <p class="dlegend"><span>${drop("full")}arrosée</span><span>${drop("half")}un peu d'eau</span><span>${drop("miss")}sans eau</span><span>${TOWER_I}réserve</span><span>${STAR}cours</span></p>
-      <details class="rules"><summary>Comment ça marche ?</summary><table>${RULES.map(([t, d]) => `<tr><th>${esc(t)}</th><td>${frNb(d)}</td></tr>`).join("")}</table></details>
-    </section>
     <section><h2 class="sec">Ce que tu révises</h2><p class="sec-sub">Décoche une leçon pour la mettre en pause partout dans le village.</p></section>
     ${GROUPS.map(g => {
       const ls = LESSONS.filter(l => groupOf(l) === g.id);
@@ -2114,7 +2197,7 @@ function thuis() {
     save("profil"); renderMe();
   };
   bindTickle();
-  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, !!b.dataset.stock)) go("kaart"); });
+  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, !!b.dataset.stock)) go("plant"); });
   $app.querySelectorAll("[data-repot]").forEach(b => b.onclick = () => { if (repot(b.dataset.repot)) { plantFlash = null; confetti(); renderMe(); thuis(); } });
   $app.querySelectorAll("[data-compost]").forEach(b => b.onclick = () => { compost(b.dataset.compost); renderMe(); thuis(); });
   $app.querySelectorAll("[data-eng]").forEach(b => b.onclick = () => { if (giveEngrais(b.dataset.eng)) { plantFlash = null; renderMe(); thuis(); confetti(); } });
@@ -2208,6 +2291,6 @@ function drawIcon() {
 
 // ═════════════════════════ Démarrage ═════════════════════════
 initPlant();
-go(location.hash.slice(1) || "kaart", false);
+go(location.hash.slice(1) || "plant", false);
 connect();
 }

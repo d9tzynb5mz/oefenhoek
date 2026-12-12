@@ -44,7 +44,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 90px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Nunito, system-ui, sans-serif; overflow-x: clip; transition: background-color .3s; }
+body { margin: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--bg); color: var(--ink); font: 16px/1.55 Nunito, system-ui, sans-serif; overflow-x: clip; transition: background-color .3s; }
 h1, h2, h3, .num { font-family: Fredoka, Nunito, sans-serif; font-weight: 600; line-height: 1.15; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -81,8 +81,6 @@ h2.sec { font-size: 22px; margin: 0 0 4px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
 /* ── Accueil : héros, mascotte, carte ── */
-.home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); grid-template-rows: auto auto auto 1fr; grid-template-areas: "hero map" "ask map" "les map" "quick map"; column-gap: 26px; align-items: start; }
-.home > .hero { grid-area: hero; } .home > .ask { grid-area: ask; } .home > .les-card { grid-area: les; } .home > .quick { grid-area: quick; } .home > .map-card { grid-area: map; }
 .hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; background: var(--card); border-radius: 28px; padding: 22px 24px; box-shadow: var(--shadow); }
 .hero h1 { font-size: clamp(28px, 4.4vw, 38px); margin: 0 0 4px; }
 .hero .lead { margin: 0 0 14px; color: var(--muted); }
@@ -338,7 +336,6 @@ th { font-size: 13px; color: var(--muted); }
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
 @media (max-width: 860px) {
-  .home { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "hero" "ask" "les" "map" "quick"; }
   .map-card { max-width: 480px; width: 100%; margin: 0 auto 16px; }
 }
 @media (max-width: 620px) {
@@ -439,12 +436,12 @@ th { font-size: 13px; color: var(--muted); }
 .eng-btn small { font: 600 14px Nunito, sans-serif; opacity: .85; }
 .plant-panel .own { margin-inline: 0; }
 .dgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 460px; }
-.dgrid b { text-align: center; font-size: 12px; color: var(--muted); }
-.dgrid i { display: grid; justify-items: center; gap: 1px; font-style: normal; background: var(--card); border-radius: 12px; padding: 6px 0 3px; box-shadow: var(--shadow); }
-.dgrid i svg { width: 20px; height: 23px; }
-.dgrid i span { font-size: 11px; font-weight: 800; color: var(--muted); }
-.dgrid i.today { outline: 2px solid var(--accent); }
-.dgrid i.future { opacity: .45; box-shadow: none; min-height: 44px; align-content: end; }
+.dgrid > b { text-align: center; font-size: 12px; color: var(--muted); }
+.dgrid > i { display: grid; justify-items: center; align-content: end; gap: 1px; min-height: 48px; font-style: normal; background: var(--card); border-radius: 12px; padding: 6px 0 3px; box-shadow: var(--shadow); }
+.dgrid > i > svg { width: 20px; height: 23px; }
+.dgrid > i > span { font-size: 11px; font-weight: 800; color: var(--muted); }
+.dgrid > i.today { outline: 2px solid var(--accent); }
+.dgrid > i.future { opacity: .45; box-shadow: none; }
 .dlegend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 13px; font-weight: 700; margin: 10px 0; }
 .dlegend span { display: inline-flex; align-items: center; gap: 4px; }
 .dlegend svg { width: 14px; height: 16px; }
@@ -528,4 +525,81 @@ h2.sec small { font: 600 15px Nunito, sans-serif; color: var(--muted); }
   .repot-card .row { justify-content: center; }
   .pots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .pot-card .mascot { --ph: 118px; }
+}
+
+/* ── Barre d'onglets : Plantje, Kalender, Kaart ── */
+main#app { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; gap: 6px;
+  padding: 6px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+.tabbar button { position: relative; flex: 1; max-width: 150px; display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 4px 2px 2px;
+  color: var(--muted); font-size: 12.5px; font-weight: 800; -webkit-tap-highlight-color: transparent; }
+.tabbar .ic { display: grid; place-items: center; width: 58px; height: 32px; border-radius: 999px; transition: background-color .2s; }
+.tabbar svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar .on { color: var(--accent); }
+.tabbar .on .ic { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.tabbar .on svg { stroke-width: 2.1; }
+.tab-bang { position: absolute; top: 0; left: calc(50% + 12px); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ko); color: #fff; font: 800 12px/1 Nunito, sans-serif; box-shadow: 0 0 0 2px var(--bg); }
+.night .tab-bang { color: #1b1f1d; }
+body:has(.sess-top:not(.done-top)) .tabbar { display: none; }
+
+/* Onglet Plantje : une seule colonne */
+.plant-home { max-width: 700px; margin: 0 auto; }
+.plant-home > .ask, .plant-home > .quick { margin-top: 16px; }
+.quick.q3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.quick.q2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quick .num .bang { margin: 0; width: 20px; height: 20px; font: 800 13px Nunito, sans-serif; }
+
+/* Onglet Kaart : le village en entier */
+.village { max-width: 560px; margin: 0 auto; }
+.village .map-card { margin-bottom: 14px; }
+
+/* Onglet Kalender */
+.kal { max-width: 620px; margin: 0 auto; display: grid; gap: 16px; }
+.kal > * { margin: 0 !important; }
+.kal-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--card); border-radius: 28px; padding: 18px 20px; box-shadow: var(--shadow); }
+.kal-streak { display: flex; align-items: center; gap: 14px; }
+.kal-streak > svg { width: 42px; height: 48px; flex: none; }
+.kal-streak .num { display: block; font-size: 46px; line-height: 1; }
+.kal-streak b { display: block; font-weight: 800; }
+.kal-streak small { color: var(--muted); font-weight: 700; font-size: 13.5px; }
+.kal-res { display: flex; align-items: center; gap: 8px; background: var(--tint); border: 0; border-radius: 20px; padding: 8px 14px 8px 8px; text-align: left; font-size: 13px; font-weight: 700; color: var(--muted); line-height: 1.3; }
+.kal-res .tower { width: 40px; height: 58px; flex: none; }
+.kal-res b { display: block; color: var(--ink); font: 600 21px/1.1 Fredoka, sans-serif; }
+.kal-res small { display: block; color: var(--accent); font-weight: 800; margin-top: 2px; }
+.kal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.kal-nav h2 { flex: 1; text-align: center; margin: 0; }
+.kal-nav h2 small { display: block; font: 600 13px Nunito, sans-serif; color: var(--muted); }
+.kal-arrow { width: 42px; height: 42px; flex: none; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; }
+.kal-arrow:hover:not(:disabled) { border-color: var(--accent); }
+.kal-arrow:disabled { opacity: .35; cursor: default; }
+.kal-arrow.next svg { transform: scaleX(-1); }
+.kal-month .dgrid { max-width: none; }
+.dgrid > i.pad { visibility: hidden; }
+.dgrid > i.off { background: var(--tint); box-shadow: none; }
+.dgrid > i.les { opacity: 1; }
+.dgrid > i .les-dot { width: 26px; height: 22px; margin: 0 auto 1px; font-size: 9.5px; }
+.kal-sum { margin: 12px 0 0; font-weight: 800; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.kal-now { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.kal-off { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.kal-off b { color: var(--ink); }
+.dlegend .les-dot { width: 22px; height: 16px; margin: 0; border-radius: 8px; font-size: 8.5px; }
+.sw-off { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--tint); border: 1px solid var(--line); }
+.kal .rules { padding: 14px 20px; }
+@media (max-width: 620px) {
+  .quick.q3 { gap: 8px; }
+  .quick.q3 button { padding: 10px 9px; }
+  .kal-hero { padding: 16px; gap: 10px; }
+  .kal-streak { gap: 10px; }
+  .kal-streak > svg { width: 32px; height: 37px; }
+  .kal-streak .num { font-size: 38px; }
+  .kal-streak b { font-size: 14px; line-height: 1.25; }
+  .kal-res { padding: 6px 10px 6px 6px; }
+  .kal-res .tower { width: 32px; height: 46px; }
+  .kal-month { padding: 14px 12px; }
+  .kal-month .dgrid { gap: 4px; }
+  .dgrid > i { min-height: 44px; border-radius: 10px; }
+  .dgrid > i .les-dot { width: 22px; height: 19px; font-size: 8.5px; }
+  .dgrid > i > svg { width: 17px; height: 20px; }
 }
