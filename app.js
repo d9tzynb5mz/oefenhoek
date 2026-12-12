@@ -2541,10 +2541,6 @@ function village() {
       ${mk ? `<div class="map-moeke">${moekeBubble(mk)}</div>` : `<p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>`}
       ${mapSVG(fest)}
     </section>
-    <div class="quick q2">
-      <button data-go="thuis"><span class="num">${items(LESSONS.map(l => l.id)).filter(isMastered).length}</span><span>mots et règles maîtrisés</span></button>
-      <button data-go="station" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
-    </div>
   </div>`;
   bindMap(); bindMoeke(mk);
 }
