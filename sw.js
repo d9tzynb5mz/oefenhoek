@@ -1,6 +1,6 @@
 // Mode hors ligne : réseau d'abord (pour recevoir les mises à jour), copie locale si pas de connexion.
-const VERSION = "d94e2596666b";
-const CACHE = "oefenhoek-" + VERSION;
+const VERSION = "64e86f5fb346";
+const CACHE = "oefentuin-" + VERSION;
 const FILES = ["./", "index.html", "style.css", "sons.js", "app.js", "sons/bonne-reponse.wav", "sons/tasse.wav", "data/lessons.js", "data/cours.js", "data/verbes.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
@@ -10,7 +10,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith("oefenhoek-") && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => /^oefen(hoek|tuin)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

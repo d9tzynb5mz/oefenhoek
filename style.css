@@ -1,4 +1,4 @@
-/* Oefenhoek — style « Matcha », avec une version nuit (classe .night sur <html>) */
+/* Oefentuin (avant : Oefenhoek) — style « Matcha », avec une version nuit (classe .night sur <html>) */
 :root {
   color-scheme: light;
   --bg: #f4f7f1;
@@ -646,3 +646,84 @@ body:has(.sess-top:not(.done-top)) .tabbar { display: none; }
 #grade kbd { font: 700 12px Nunito, sans-serif; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, currentColor 14%, transparent); }
 @media (pointer: coarse) { #grade kbd { display: none; } }
 .voice-row .ghost { padding: 8px 14px; min-height: 42px; font-size: 15px; }
+
+/* ═══ L'histoire de Moeke Tulp (plein écran) ═══ */
+html.story-open, html.story-open body { overflow: hidden; }
+.story { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; background: var(--bg);
+  background-image: radial-gradient(120% 60% at 50% 115%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); animation: st-in .35s both; transition: opacity .35s, transform .35s; }
+.story.gone { opacity: 0; transform: scale(1.03); pointer-events: none; }
+@keyframes st-in { from { opacity: 0; } }
+.st-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 0; max-width: 520px; width: 100%; margin: 0 auto; }
+.st-dots { display: flex; gap: 6px; }
+.st-dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .3s, background .3s; }
+.st-dots i.on { width: 22px; background: var(--accent); }
+.st-dots i.done { background: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.st-skip { border: 0; background: none; color: var(--muted); font: 800 16px Nunito, sans-serif; padding: 8px 4px; }
+.st-body { flex: 1; overflow-y: auto; padding: 4px 16px 16px; max-width: 520px; width: 100%; margin: 0 auto; }
+.st-body.in > * { animation: st-rise .45s both; }
+.st-body.in > *:nth-child(2) { animation-delay: .08s; }
+.st-body.in > *:nth-child(3) { animation-delay: .16s; }
+@keyframes st-rise { from { opacity: 0; transform: translateY(10px); } }
+.st-hero { display: flex; justify-content: center; align-items: flex-end; gap: 4px; }
+.st-hero .moeke { height: 148px; width: auto; }
+.st-hero.big .moeke { height: 210px; }
+.st-hero.small .moeke { height: 116px; }
+.st-hero .st-seed { width: 118px; height: auto; margin: 0 -22px 2px -26px; }
+.st-bubble { position: relative; background: var(--card); border-radius: 20px; padding: 12px 16px; margin: 10px 4px 14px; box-shadow: var(--shadow); text-align: center; }
+.st-bubble::before { content: ""; position: absolute; top: -9px; left: 50%; margin-left: -10px; border: 10px solid transparent; border-top: 0; border-bottom-color: var(--card); }
+.st-bubble .nl { margin: 0; font-weight: 800; font-size: 18px; }
+.st-bubble .fr { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.st-bubble .speak { width: 32px; height: 32px; }
+.st-card { background: var(--card); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+.st-card h2 { font-size: 21px; margin: 0 0 10px; }
+.st-card p { margin: 8px 0 0; }
+.st-foot { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 16px 14px; max-width: 520px; width: 100%; margin: 0 auto; }
+.st-foot .cta { flex: 1; max-width: 320px; }
+.st-back { width: 48px; height: 48px; flex: none; border: 2px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); display: grid; place-items: center; }
+.st-back svg { width: 22px; height: 22px; }
+.st-back[hidden] { display: none; }
+.st-eq { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; margin: 4px 0 6px; }
+.st-chip { display: inline-flex; flex-direction: column; align-items: center; padding: 8px 12px 6px; border-radius: 16px; background: var(--tint); min-width: 92px; }
+.st-chip .w { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 2px; }
+.st-chip .speak { width: 28px; height: 28px; margin-left: 4px; }
+.st-chip .speak svg { width: 15px; height: 15px; }
+.st-chip small { color: var(--muted); font-size: 13px; }
+.st-chip.total { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.st-chip .de { color: var(--de); font-weight: 800; }
+.st-chip .het { color: var(--het); font-weight: 800; }
+.st-op { font: 600 22px Fredoka, sans-serif; color: var(--muted); }
+.st-seg { display: inline-flex; background: var(--tint); border-radius: 99px; padding: 3px; margin-bottom: 6px; }
+.st-seg button { border: 0; background: none; border-radius: 99px; padding: 6px 16px; font: 800 15px Nunito, sans-serif; color: var(--muted); }
+.st-seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px #0002; }
+.night .st-seg button.on { background: color-mix(in srgb, var(--accent) 24%, var(--card)); }
+.st-steps { list-style: none; padding: 0; margin: 4px 0 0; counter-reset: st; }
+.st-steps li { counter-increment: st; display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; }
+.st-steps li::before { content: counter(st); flex: none; width: 26px; height: 26px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 600 15px Fredoka, sans-serif; margin-top: 1px; }
+.st-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--tint); vertical-align: -7px; margin: 0 2px; color: #2f7ce0; }
+.night .st-ico { color: #8ab8f5; }
+.st-ico svg { width: 17px; height: 17px; }
+.st-tip { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--almost) 14%, var(--card)); color: var(--ink); font-size: 14.5px; }
+.st-how { list-style: none; padding: 0; margin: 0; }
+.st-how li { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
+.st-how li + li { border-top: 1px dashed var(--line); }
+.st-how .pic { flex: none; width: 42px; height: 42px; border-radius: 14px; background: var(--tint); display: grid; place-items: center; color: var(--accent); }
+.st-how .pic svg { width: 24px; height: 24px; }
+.st-how p { margin: 0; }
+.st-listen { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 2px 0 10px; }
+.st-listen svg { width: 20px; height: 20px; }
+.st-voice { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 12px; border-radius: 14px; background: var(--tint); font-size: 15px; }
+.st-voice.no { background: color-mix(in srgb, var(--almost) 14%, var(--card)); }
+.st-path { font-size: 14.5px; }
+.st-save { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 6px; color: var(--accent); }
+.st-save svg { width: 44px; height: 44px; }
+.st-save .st-arrow { width: 26px; height: 26px; color: var(--muted); }
+.mk-wave { transform-box: view-box; transform-origin: 108px 156px; animation: mk-wave 1.8s ease-in-out infinite; }
+@keyframes mk-wave { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-11deg); } }
+.mk-spark { transform-box: fill-box; transform-origin: center; animation: mk-twinkle 2.4s ease-in-out infinite; }
+.mk-spark:nth-of-type(2) { animation-delay: .8s; } .mk-spark:nth-of-type(3) { animation-delay: 1.6s; }
+@keyframes mk-twinkle { 50% { transform: scale(.55); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .story, .mk-wave, .mk-spark, .st-body.in > * { animation: none; } }
+/* Le bouton « Revoir l'histoire » dans Thuis */
+.st-again { display: inline-flex; align-items: center; gap: 8px; }
+.st-again .moeke { width: 26px; height: 36px; flex: none; }

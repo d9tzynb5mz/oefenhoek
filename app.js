@@ -456,6 +456,201 @@ function plantSVG(o = {}) {
 const frNb = s => esc(s).replace(/ ([!?:;»])/g, "&nbsp;$1").replace(/« /g, "«&nbsp;");
 const buddy = (nl, fr, mood) => `<div class="buddy">${mascot(mood)}<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>`;
 
+// ═════════════════════════ L'histoire de Moeke Tulp (premier lancement, à revoir dans Thuis) ═════════════════════════
+// Moeke Tulp, la moederplant de l'Oefentuin : une grande tulipe à trois fleurs, avec ses lunettes, dans un pot « boerenbont ».
+// « Moeke » = maman en flamand. Maquette : maquettes/moeke-tulp.html
+function bloemetje(x, y, r) {   // une petite fleur du pot boerenbont
+  let g = "";
+  for (const side of [-1, 1]) { const lx = f2(x + side * r * 2.1), ly = f2(y + r * .5); g += `<ellipse cx="${lx}" cy="${ly}" rx="${f2(r * 1.15)}" ry="${f2(r * .5)}" transform="rotate(${side * 25} ${lx} ${ly})" fill="#5f9e6e"/>`; }
+  for (let k = 0; k < 5; k++) { const t = (k * 72 - 90) * Math.PI / 180; g += `<circle cx="${f2(x + Math.cos(t) * r)}" cy="${f2(y + Math.sin(t) * r)}" r="${f2(r * .72)}" fill="#d9534f"/>`; }
+  return g + `<circle cx="${x}" cy="${y}" r="${f2(r * .55)}" fill="#f6c453"/>`;
+}
+function moekeSVG(mood = "talk", o = {}) {
+  const ink = "#3a3a3a", la = "#7fbf8f", lb = "#9ad3a6", vein = "#5f9e6e", stem = "#4f8a62";
+  const INNER = "M12 5.2C11 7 10.6 9 10.8 12.4c.4.3.8.4 1.2.4s.8-.1 1.2-.4c.2-3.4-.2-5.4-1.2-7.2z";
+  const tulp = (x, y, sc, rot, col, inner) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc}) translate(-12 -13)"><path d="${TULIP}" fill="${col}"/><path d="${INNER}" fill="${inner}" opacity=".6"/></g>`;
+  const eyes = {
+    awake: `<circle cx="86" cy="192" r="3.6" fill="${ink}"/><circle cx="114" cy="192" r="3.6" fill="${ink}"/><circle cx="87.3" cy="190.7" r="1.15" fill="#fff"/><circle cx="115.3" cy="190.7" r="1.15" fill="#fff"/>`,
+    happy: `<path d="M81 194q5-6 10 0M109 194q5-6 10 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`,
+    wink: `<circle cx="86" cy="192" r="3.6" fill="${ink}"/><circle cx="87.3" cy="190.7" r="1.15" fill="#fff"/><path d="M109 193.5q5-5 10 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`
+  };
+  const mouths = {
+    talk: `<path d="M93 203.5q7 9.5 14 0z" fill="${ink}"/><ellipse cx="100" cy="207" rx="3.4" ry="1.5" fill="#f28b9b"/>`,
+    happy: `<path d="M92 203q8 10 16 0z" fill="${ink}"/><ellipse cx="100" cy="207.3" rx="4" ry="1.7" fill="#f28b9b"/>`,
+    smile: `<path d="M93 204q7 6.5 14 0" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`
+  };
+  const [e, m] = { talk: ["awake", "talk"], happy: ["happy", "happy"], wink: ["wink", "smile"] }[mood] || ["awake", "smile"];
+  const sparks = mood === "happy" ? `<g fill="#f6d36b"><path class="mk-spark" d="M34 44l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z"/><path class="mk-spark" d="M166 40l1.2 2.7 2.7 1.2-2.7 1.2-1.2 2.7-1.2-2.7-2.7-1.2 2.7-1.2z"/><path class="mk-spark" d="M170 128l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z"/></g>` : "";
+  return `<svg class="moeke" viewBox="18 14 164 230" aria-hidden="true">${sparks}
+    <path d="M46 156Q100 140 154 156Z" fill="#8a6446"/>
+    <path d="M86 156C66 138 46 112 36 78C56 94 78 120 94 152Z" fill="${la}"/><path d="M88 150C72 132 57 112 45 91" stroke="${vein}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <path d="M97 156C84 140 82 124 88 108C98 120 102 136 101 156Z" fill="${lb}"/>
+    <path d="M100 156C100 124 99 96 100 64" stroke="${stem}" stroke-width="4.6" fill="none" stroke-linecap="round"/>
+    <path d="M97 156C90 128 76 108 64 92M103 156C112 130 126 112 138 98" stroke="${stem}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g class="${o.wave ? "mk-wave" : ""}"><path d="M114 156C134 138 156 114 166 82C146 96 124 120 106 152Z" fill="${lb}"/><path d="M112 150C128 132 144 114 157 92" stroke="${vein}" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>
+    ${tulp(64, 92, 2.6, -18, "#f6c453", "#fff3c2")}${tulp(138, 98, 2.6, 16, "#c9a7e8", "#f1e6fb")}${tulp(100, 64, 3.3, 0, "#f28b9b", "#ffd6dc")}
+    <path d="M44 166H156L146.5 231Q145 240 136 240H64Q55 240 53.5 231Z" fill="#f7eedc"/>
+    <path d="M149 166H156L146.5 231Q145 240 136 240H131Q139 238 140.5 230Z" fill="#000" opacity=".05"/>
+    <path d="M52.6 222H147.4" stroke="#4a78b5" stroke-width="3"/><path d="M53.5 228H146.5" stroke="#4a78b5" stroke-width="1.2" opacity=".7"/>
+    ${bloemetje(62, 214, 2.1)}${bloemetje(138, 214, 2.1)}
+    <rect x="36" y="148" width="128" height="22" rx="11" fill="#ede1c7"/>
+    ${[54, 77, 100, 123, 146].map(x => bloemetje(x, 159, 2.3)).join("")}${[65.5, 88.5, 111.5, 134.5].map(x => `<circle cx="${x}" cy="160" r="1.6" fill="#4a78b5"/>`).join("")}
+    <ellipse cx="70.5" cy="205" rx="6.5" ry="3.8" fill="#f2939b" opacity=".7"/><ellipse cx="129.5" cy="205" rx="6.5" ry="3.8" fill="#f2939b" opacity=".7"/>
+    ${eyes[e]}<path d="M80.4 188.6l-2.7-1.9M119.6 188.6l2.7-1.9" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
+    <g fill="#fff" fill-opacity=".22" stroke="#a0764e" stroke-width="2"><circle cx="86" cy="192" r="10"/><circle cx="114" cy="192" r="10"/></g>
+    <path d="M96 191q4-3 8 0M76 190l-7-3M124 190l7-3" fill="none" stroke="#a0764e" stroke-width="2" stroke-linecap="round"/>
+    ${mouths[m]}</svg>`;
+}
+const ST_ICON = {
+  share: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  kebab: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="18.5" r="2" fill="currentColor"/></svg>`,
+  drop: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.6 4.8 5.6 8.2 5.6 10.6a5.6 5.6 0 0 1-11.2 0C6.4 11.2 8.4 7.8 12 3z" fill="currentColor"/></svg>`,
+  map: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5l5-2 7 2.6 5-2v13l-5 2-7-2.6-5 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 4.5v13M15.5 7.1v13" stroke="currentColor" stroke-width="2"/></svg>`,
+  cal: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15" r="1.8" fill="currentColor"/></svg>`,
+  phone: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  file: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h7l4.5 4.5V20a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 20V4.5A1.5 1.5 0 0 1 6.5 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 3v4.5H18M8.5 13h7M8.5 16.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  arrow: `<svg class="st-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+let storyPlat = /Android/i.test(navigator.userAgent) ? "android" : "ios";
+const stSeg = () => `<div class="st-seg" role="group" aria-label="Type de téléphone">${[["ios", "iPhone"], ["android", "Android"]].map(([k, l]) => `<button data-st-plat="${k}" class="${storyPlat === k ? "on" : ""}" aria-pressed="${storyPlat === k}">${l}</button>`).join("")}</div>`;
+// Nouveau venu (rien répondu encore) : l'histoire finit sur la graine ; sinon, sur « tes plantes t'attendent »
+const freshStart = () => !state.history.length && !Object.keys(state.srs).length;
+function storyScreens() {
+  const fresh = freshStart(), installed = standalone;
+  const be = nlVoice && /^nl[-_]BE$/i.test(nlVoice.lang);
+  const S = [
+    { id: "mission", mood: "talk", wave: true, size: "big",
+      nl: "Dag! Ik ben Moeke Tulp. Ik heb jou nodig om voor mijn zaadjes te zorgen. Zo worden het echte planten!",
+      fr: "Bonjour ! Je suis Moeke Tulp. J'ai besoin de toi pour t'occuper de mes graines et en faire de vraies plantes.",
+      card: () => `<h2>Ta mission</h2>
+        <p>Chaque réponse est une goutte d'eau : plus tu t'exerces, plus mes graines grandissent.</p>
+        <div class="st-eq"><span class="st-chip"><span class="w"><span class="het">het</span>&nbsp;zaadje ${speakBtn("het zaadje")}</span><small>la petite graine</small></span>
+          <span class="st-chip"><span class="w">zorgen voor ${speakBtn("zorgen voor")}</span><small>s'occuper de</small></span></div>` },
+    { id: "nom", mood: "awake",
+      nl: "Welkom in mijn tuin: de Oefentuin!", fr: "Bienvenue dans mon jardin : l'Oefentuin !",
+      card: () => `<h2>Pourquoi « Oefentuin » ?</h2>
+        <div class="st-eq"><span class="st-chip"><span class="w">oefenen ${speakBtn("oefenen")}</span><small>s'exercer</small></span><span class="st-op">+</span>
+          <span class="st-chip"><span class="w"><span class="de">de</span>&nbsp;tuin ${speakBtn("de tuin")}</span><small>le jardin</small></span></div>
+        <div class="st-eq"><span class="st-op">=</span><span class="st-chip total"><span class="w">Oefentuin ${speakBtn("de Oefentuin")}</span><small>le jardin où l'on s'exerce</small></span></div>
+        <p>Comme une <b>speeltuin</b> (une aire de jeux) ou une <b>moestuin</b> (un potager). Ici, chaque mot que tu apprends fait pousser ta plante.</p>
+        ${fresh ? "" : `<p class="note">Avant, l'app s'appelait Oefenhoek, « le coin où l'on s'exerce ».</p>`}` },
+    !installed && { id: "installer", mood: "awake", size: "small",
+      nl: "Zet mij op je startscherm. Dan ben ik altijd dichtbij.", fr: "Mets-moi sur ton écran d'accueil. Comme ça, je suis toujours tout près.",
+      card: () => `<h2>Installe-moi comme une app</h2>${stSeg()}
+        ${storyPlat === "ios" ? `<ol class="st-steps">
+          <li><span>Ouvre ce site dans <b>Safari</b>.</span></li>
+          <li><span>Touche <span class="st-ico">${ST_ICON.share}</span> <b>Partager</b>, en bas de l'écran.</span></li>
+          <li><span>Touche <b>En voir plus</b>, puis <span class="st-ico">${ST_ICON.plus}</span> <b>Sur l'écran d'accueil</b>.</span></li>
+          <li><span>Confirme avec <b>Ajouter</b>, en haut à droite.</span></li></ol>
+          <p class="st-tip"><b>Fais-le maintenant :</b> l'app installée ne reprend pas ce que tu as fait avant dans Safari.</p>`
+        : `<ol class="st-steps">
+          <li><span>Ouvre ce site dans <b>Chrome</b>.</span></li>
+          <li><span>Touche le menu <span class="st-ico">${ST_ICON.kebab}</span> en haut à droite.</span></li>
+          <li><span>Choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.</span></li></ol>
+          <p class="st-tip"><b>Fais-le maintenant</b>, avant de commencer : ta plante grandira directement dans l'app.</p>`}` },
+    { id: "marche", mood: "talk",
+      nl: "Elke dag een beetje water, en je plantje groeit.", fr: "Chaque jour un peu d'eau, et ta petite plante grandit.",
+      card: () => `<h2>Comment ça marche</h2><ul class="st-how">
+        <li><span class="pic">${ST_ICON.drop}</span><p><b>Arrose ta plante chaque jour.</b> ${frNb(String(state.goal))} réponses par jour, et elle a assez d'eau. Les mots reviennent juste avant que tu les oublies.</p></li>
+        <li><span class="pic">${ST_ICON.map}</span><p><b>Kaart, le village</b> : chaque lieu, un exercice. De markt pour les mots, Het station pour les verbes, Het café pour les expressions…</p></li>
+        <li><span class="pic">${ST_ICON.cal}</span><p><b>Kalender</b> : tes jours d'affilée et les cours du jeudi.</p></li></ul>` },
+    { id: "voix", mood: "talk",
+      nl: "Luister goed! Zo klinkt het Vlaams.", fr: "Écoute bien ! Voilà comment sonne le flamand.",
+      card: () => `<h2>La voix belge</h2>
+        <button class="cta st-listen" data-say="Dag! Ik ben Moeke Tulp. Alles goed met jou?" ${nlVoice ? "" : "disabled"}>${ICON.speak}Écouter Moeke</button>
+        ${be ? `<p class="st-voice">✓ Voix belge trouvée : <b>${esc(nlVoice.name.replace(/\s*\(.*\)$/, ""))}</b></p>`
+          : nlVoice ? `<p class="st-voice no">Pour l'instant, la voix vient des Pays-Bas. Une voix belge est plus juste pour le cours.</p>`
+          : `<p class="st-voice no">Pas encore de voix néerlandaise sur ce téléphone.</p>`}
+        <p class="note">Pour une voix belge plus naturelle, gratuite, à télécharger une seule fois :</p>${stSeg()}
+        <p class="st-path">${storyPlat === "ios" ? "Réglages › Accessibilité › Contenu énoncé › Voix › Néerlandais › <b>Ellen</b> (Belgique), version améliorée."
+          : "Paramètres › Accessibilité › Synthèse vocale › Google › Installer des données vocales › <b>Néerlandais (Belgique)</b>."} Ensuite, ferme et rouvre l'app.</p>` },
+    { id: "sauvegarde", mood: "wink",
+      nl: "Ik woon in je telefoon. Maak af en toe een back-up!", fr: "J'habite dans ton téléphone. Fais une sauvegarde de temps en temps !",
+      card: () => `<h2>Ta progression</h2>
+        <div class="st-save">${ST_ICON.phone}${ST_ICON.arrow}${ST_ICON.file}${ST_ICON.arrow}${ST_ICON.phone}</div>
+        <p>Tout reste sur ce téléphone : rien n'est envoyé sur internet.</p>
+        <p>Si tu changes de téléphone, ou si tu supprimes l'app, garde une <b>sauvegarde</b> : Thuis › Sauvegarde. Je te le rappellerai toutes les deux semaines.</p>` },
+    fresh ? { id: "graine", mood: "happy", wave: true, seed: true, last: "Planter ma graine",
+      nl: "Hier is een zaadje van mij. Zorg er goed voor!", fr: "Voici une petite graine de moi. Prends-en bien soin !",
+      card: () => `<h2>À toi de jouer</h2>
+        <p>Ta graine pousse avec tes réponses : d'abord une pousse, puis des feuilles, et un jour une tulipe.</p>
+        <p class="note">Tu pourras revoir cette histoire dans Thuis.</p>` }
+    : { id: "retour", mood: "happy", wave: true, last: "Retrouver mes plantes",
+      nl: "Je plantjes wachten op jou!", fr: "Tes plantes t'attendent !",
+      card: () => `<h2>Rien ne change pour toi</h2>
+        <p>Tes plantes et ta progression sont toujours là. Elles continuent de pousser avec tes réponses.</p>
+        <p class="note">Tu pourras revoir cette histoire dans Thuis.</p>` }
+  ];
+  return S.filter(Boolean);
+}
+let storyAt = -1, storyList = [];
+function openStory() {
+  if (document.querySelector(".story")) return;
+  storyList = storyScreens(); storyAt = 0;
+  const el = document.createElement("div");
+  el.className = "story"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "L'histoire de Moeke Tulp");
+  el.innerHTML = `<div class="st-top"><div class="st-dots" aria-hidden="true"></div><button class="st-skip">Passer</button></div>
+    <div class="st-body"></div>
+    <div class="st-foot"><button class="st-back" aria-label="Écran précédent">${ICON.back}</button><button class="cta st-next">Verder</button></div>`;
+  document.body.append(el);
+  for (const n of document.body.children) if (n !== el && n.tagName !== "SCRIPT") n.inert = true;
+  document.documentElement.classList.add("story-open");
+  el.querySelector(".st-skip").onclick = () => closeStory();
+  el.querySelector(".st-back").onclick = () => { if (storyAt > 0) { storyAt--; renderStory(); } };
+  el.querySelector(".st-next").onclick = () => { if (storyAt < storyList.length - 1) { storyAt++; renderStory(); } else closeStory(true); };
+  el.addEventListener("click", e => { const b = e.target.closest("[data-st-plat]"); if (b) { storyPlat = b.dataset.stPlat; renderStory(false); } });
+  // Glisser du doigt pour changer d'écran
+  let x0 = null;
+  const body = el.querySelector(".st-body");
+  body.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  body.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) el.querySelector(dx < 0 ? ".st-next" : ".st-back").click(); });
+  renderStory();
+  el.querySelector(".st-next").focus({ preventScroll: true });
+}
+function renderStory(anim = true) {
+  const el = document.querySelector(".story");
+  if (!el) return;
+  const S = storyList[storyAt], last = storyAt === storyList.length - 1;
+  el.querySelector(".st-dots").innerHTML = storyList.map((_, i) => `<i class="${i === storyAt ? "on" : i < storyAt ? "done" : ""}"></i>`).join("");
+  const body = el.querySelector(".st-body");
+  body.innerHTML = `<div class="st-hero ${S.size || ""}">${moekeSVG(S.mood, { wave: S.wave })}${S.seed ? plantSVG({ g: 0, mood: "happy", cls: "st-seed" }) : ""}</div>
+    <div class="st-bubble"><p class="nl">${esc(S.nl)} ${speakBtn(S.nl)}</p><p class="fr">${frNb(S.fr)}</p></div>
+    <section class="st-card">${S.card()}</section>`;
+  body.classList.remove("in");
+  if (anim) { void body.offsetWidth; body.classList.add("in"); body.scrollTop = 0; }
+  el.querySelector(".st-back").hidden = storyAt === 0;
+  el.querySelector(".st-next").textContent = last ? S.last : "Verder";
+}
+function closeStory(finished = false) {
+  const el = document.querySelector(".story");
+  if (!el) return;
+  try { speechSynthesis.cancel(); } catch {}
+  const planted = finished && storyList[storyAt]?.id === "graine";
+  storyAt = -1;
+  for (const n of document.body.children) n.inert = false;
+  document.documentElement.classList.remove("story-open");
+  el.classList.add("gone");
+  setTimeout(() => el.remove(), 350);
+  if (!state.story) { state.story = 1; save(); }
+  if (planted) {
+    const M = life().alive[0];
+    if (M && !M.name) plantFlash = ["Hallo! Ik ben het zaadje van Moeke Tulp. Hoe heet ik?", "Coucou ! Je suis la graine de Moeke Tulp. Comment je m'appelle ?", "happy", "bounce"];
+    sfx("water");
+    if (view === "plant" && !inSession) VIEWS.plant();
+  }
+}
+// Les touches pendant l'histoire : flèches, Échap
+document.addEventListener("keydown", e => {
+  if (storyAt < 0) return;
+  const el = document.querySelector(".story");
+  if (e.key === "Escape") { e.stopImmediatePropagation(); closeStory(); }
+  else if (e.key === "ArrowRight" && e.target.tagName !== "INPUT") { e.stopImmediatePropagation(); el?.querySelector(".st-next").click(); }
+  else if (e.key === "ArrowLeft" && e.target.tagName !== "INPUT") { e.stopImmediatePropagation(); el?.querySelector(".st-back").click(); }
+}, true);
+// La voix belge peut arriver un peu après l'ouverture : on met l'écran de la voix à jour
+if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", () => { if (storyList[storyAt]?.id === "voix") setTimeout(() => renderStory(false), 0); });
+
 // ═════════════════════════ Le calendrier : saisons et cours du jeudi ═════════════════════════
 // Pour tester : ?date=2026-12-24T19:00 simule un autre moment ; ?saison=winter|kerst|lente|zomer|herfst force une saison
 const QS = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
@@ -1013,9 +1208,9 @@ function downloadFile(file) {
 async function saveBackupFile() {
   const prev = state.backupAt;
   state.backupAt = todayKey();
-  const file = new File([JSON.stringify(state)], `oefenhoek-sauvegarde-${state.backupAt}.json`, { type: "application/json" });
+  const file = new File([JSON.stringify(state)], `oefentuin-sauvegarde-${state.backupAt}.json`, { type: "application/json" });
   try {
-    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Sauvegarde Oefenhoek" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Sauvegarde Oefentuin" });
     else downloadFile(file);
   } catch (e) {
     if (e?.name === "AbortError") { state.backupAt = prev; return false; }   // fenêtre de partage fermée
@@ -1143,7 +1338,7 @@ function gardenImage() {
   return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
     <rect width="${W}" height="${H}" fill="#fbf4e6"/><rect x="24" y="24" width="${W - 48}" height="${H - 48}" rx="44" fill="none" stroke="#efd9b8" stroke-width="4"/>
     <text x="${W / 2}" y="122" text-anchor="middle" ${font} font-size="76" font-weight="700" fill="#2f6b4f">Mijn tuin</text>
-    <text x="${W / 2}" y="174" text-anchor="middle" ${font} font-size="28" fill="#8a8273">Oefenhoek · ${esc(dateFr(t))} ${t.getFullYear()}</text>
+    <text x="${W / 2}" y="174" text-anchor="middle" ${font} font-size="28" fill="#8a8273">Oefentuin · ${esc(dateFr(t))} ${t.getFullYear()}</text>
     ${body}
     <text x="${W / 2}" y="${H - 80}" text-anchor="middle" ${font} font-size="34" font-weight="700" fill="#2f4a3a">Record : ${best} jour${best > 1 ? "s" : ""} d'affilée${mastered ? ` · ${mastered} mots et règles maîtrisés` : ""}</text></svg>` };
 }
@@ -1946,7 +2141,7 @@ function home() {
   const row = others.length ? `<div class="garden-row">${others.map(p => `<button class="gr-plant" data-tap data-who="${esc(nmOf(p))}" aria-label="Chatouiller ${esc(nmOf(p))}">${mascotOf(p)}${pnameTag(p)}${p.dried ? "" : `<i class="gr-w" title="${esc(DAY_FR[p.today] ?? "")}">${drop(p.wet ? "full" : p.today === "p" ? "half" : "empty")}</i>`}</button>`).join("")}</div>` : "";
   $app.innerHTML = `<div class="plant-home">
     <section class="hero plant-hero" data-plant>
-      <h1 class="sr-only">Oefenhoek</h1>
+      <h1 class="sr-only">Oefentuin</h1>
       <div class="ph-row">
         <button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascotOf(M, mood, cls || "")}${pnameTag(M)}</button>
         <div class="ph-side${row ? " with-row" : ""}"><div class="bubble" aria-live="polite">${esc(say)}<small>${frNb(sayFr)}</small></div>${row}</div>
@@ -2481,6 +2676,7 @@ function thuis() {
         <button class="ghost" id="sons-test" ${state.sons === false ? "disabled" : ""}>${ICON.speak} Écouter</button></p>
       <p>${syncHTML()}</p>
       <p class="note">Chacun a sa propre progression : rien de ce que tu fais n'est visible par les autres.</p>
+      <p class="row"><button class="ghost st-again" id="story-again">${moekeSVG("wink")}L'histoire de Moeke Tulp</button></p>
       <div id="install-slot"></div>
       <div class="backup">
         <h3>Sauvegarde</h3>
@@ -2543,6 +2739,7 @@ function thuis() {
     try { restoreState(JSON.parse(document.getElementById("bk").value)); render(); msg("Progression restaurée."); }
     catch { msg("Ce texte n'est pas une sauvegarde valide."); }
   };
+  document.getElementById("story-again").onclick = () => openStory();
   document.getElementById("bk-save").onclick = async () => { if (await saveBackupFile()) { render(); msg("Sauvegarde faite. Garde bien ce fichier !"); } };
   document.getElementById("bk-file").onchange = async e => {
     const f = e.target.files?.[0];
@@ -2554,7 +2751,7 @@ function thuis() {
       const when = d.updated ? new Date(d.updated).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" }) : "date inconnue";
       if (!confirm(`Remplacer ta progression actuelle par la sauvegarde du ${when} ?`)) return;
       restoreState(d); render(); msg("Progression restaurée.");
-    } catch { msg("Ce fichier n'est pas une sauvegarde Oefenhoek."); }
+    } catch { msg("Ce fichier n'est pas une sauvegarde Oefentuin."); }
   };
   offerInstall();
 }
@@ -2565,7 +2762,11 @@ desktopReady.then(d => { if (d?.app?.dock) d.app.dock.setIcon(drawIcon()).catch(
 const isSite = !inClaude && !!document.querySelector('link[rel="manifest"]');
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 if (isSite) {
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    // Déc. 2026 : l'adresse est passée de …/oefenhoek/ à …/oefentuin/ ; l'ancienne installation est retirée de l'appareil
+    navigator.serviceWorker.getRegistrations?.().then(rs => rs.forEach(r => { if (/\/oefenhoek\/$/.test(r.scope)) r.unregister(); })).catch(() => {});
+  }
   try { navigator.storage?.persist?.().catch(() => {}); } catch {}
 }
 function installHelp() {
@@ -2573,7 +2774,7 @@ function installHelp() {
   const computer = inClaude
     ? "ouvre cette page dans l'app Claude de bureau (Mac ou Windows) : un bouton « Installer » apparaît ici, et le menu de la page propose aussi « Install as app »."
     : "dans Chrome ou Edge, clique sur l'icône d'installation dans la barre d'adresse ; dans Safari sur Mac, menu Fichier → « Ajouter au Dock ».";
-  return `<p class="note"><b>L'avoir comme une app :</b> sur iPhone, ouvre la page dans Safari → bouton Partager → « Sur l'écran d'accueil » (sur Android, menu ⋮ → « Ajouter à l'écran d'accueil »). Sur ordinateur, ${computer}${isSite ? " Une fois installée, elle marche même sans connexion, et ta progression y est mieux protégée." : ""}</p>`;
+  return `<p class="note"><b>L'avoir comme une app :</b> sur iPhone, ouvre la page dans Safari → bouton Partager, en bas → « En voir plus » → « Sur l'écran d'accueil » → Ajouter (sur Android, menu ⋮ → « Installer l'application » ou « Ajouter à l'écran d'accueil »). Sur ordinateur, ${computer}${isSite ? " Une fois installée, elle marche même sans connexion, et ta progression y est mieux protégée." : ""}</p>`;
 }
 async function offerInstall() {
   const slot = document.getElementById("install-slot");
@@ -2587,10 +2788,10 @@ async function offerInstall() {
   if (!open && st !== "available") return;
   const s = document.getElementById("install-slot");
   if (!s) return;
-  s.innerHTML = `<p class="row"><button class="ghost" id="inst">${open ? "Ouvrir l'app Oefenhoek" : "Installer comme app sur l'ordinateur"}</button><span class="note" id="inst-msg"></span></p>`;
+  s.innerHTML = `<p class="row"><button class="ghost" id="inst">${open ? "Ouvrir l'app Oefentuin" : "Installer comme app sur l'ordinateur"}</button><span class="note" id="inst-msg"></span></p>`;
   document.getElementById("inst").onclick = () => {
     desktop.install[open ? "open" : "request"]().then(r => {
-      if (r === "installed") document.getElementById("inst-msg").textContent = "C'est installé : retrouve Oefenhoek dans tes applications.";
+      if (r === "installed") document.getElementById("inst-msg").textContent = "C'est installé : retrouve Oefentuin dans tes applications.";
       else if (r === "failed" || r === "unavailable") document.getElementById("inst-msg").textContent = "L'installation n'a pas pu se faire.";
     }, () => {});
   };
@@ -2620,5 +2821,6 @@ function drawIcon() {
 // ═════════════════════════ Démarrage ═════════════════════════
 initPlant();
 go(location.hash.slice(1) || "plant", false);
+if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 }
