@@ -2061,7 +2061,7 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
     document.getElementById("reveal").onclick = reveal;
     document.getElementById("ok").onclick = () => judge(true);
     document.getElementById("ko").onclick = () => judge(false);
-    document.getElementById("no-talk")?.addEventListener("click", () => { state.talk = false; save(); redo(); });
+    document.getElementById("no-talk")?.addEventListener("click", () => { setTalk(false); redo(); });
     keyHandler = e => {
       if (e.key === " ") { e.preventDefault(); reveal(); }
       else if (revealed && e.key === "1") judge(false);
@@ -2230,6 +2230,25 @@ const sayOf = m => m.kind === "vocab" ? withArt(m) : m.kind === "phrase" ? m.nl 
   : m.kind === "trou" ? m.phrase.replace("___", m.reponse) : m.question.includes("___") ? m.question.replace("___", m.reponse) : m.reponse;
 
 // ═════════════════════════ La carte (accueil) ═════════════════════════
+function talkAsk() {
+  const t = talkToday();
+  return `<div class="talk-ask${t === null ? " waiting" : ""}" role="group" aria-label="Kunnen we praten? Des exercices à voix haute pendant la séance">
+    <span class="talk-mic" aria-hidden="true">${MIC}</span>
+    <span class="talk-q"><b>Kunnen we praten?</b><small>${t === null ? "Des exercices à voix haute aujourd'hui ?" : t ? "Oui : à voix haute aujourd'hui" : "Non : en silence aujourd'hui"}</small></span>
+    <span class="talk-yn"><button data-talk="1" class="${t === true ? "on" : ""}" aria-pressed="${t === true}">Ja!</button><button data-talk="" class="${t === false ? "on" : ""}" aria-pressed="${t === false}">Nee</button></span>
+  </div>`;
+}
+// Kunnen we praten? Ja! ou Nee, pour aujourd'hui ; la plante te répond
+function bindTalk() {
+  $app.querySelectorAll("[data-talk]").forEach(btn => btn.onclick = () => {
+    setTalk(!!btn.dataset.talk);
+    $app.querySelector(".talk-ask").outerHTML = talkAsk();
+    bindTalk();
+    const b = $app.querySelector(".plant-hero .bubble");
+    const [nl, fr] = state.talk ? ["Fijn! Dan oefenen we ook je uitspraak.", "Chouette ! Alors on travaille aussi ta prononciation."] : ["Oké, dan oefenen we vandaag in stilte.", "D'accord, aujourd'hui on s'exerce en silence."];
+    if (b) b.innerHTML = `${esc(nl)}<small>${frNb(fr)}</small>`;
+  });
+}
 function home() {
   const { due, fresh } = dailyPlan();
   const L = life(), I = lesInfo(), th = todayH(), n = due.length + fresh.length;
@@ -2258,10 +2277,9 @@ function home() {
         <div class="ph-side${row ? " with-row" : ""}"><div class="bubble" aria-live="polite">${esc(say)}<small>${frNb(sayFr)}</small></div>${row}</div>
       </div>
       ${L.dried ? "" : `<div class="water">${gauge(L.allWet ? goal : Math.max(0, th.total - goal * ni))}<p>${sub}</p></div>`}
+      ${cta && state.talkMode !== "never" ? talkAsk() : ""}
       ${cta ? `<div class="row cta-row">${cta}</div>` : ""}
       ${!L.allWet && !L.dried ? `<p class="lead">${lead}</p>` : ""}
-      ${cta && state.talkMode !== "never" ? `<label class="talk-row"><span class="talk-q"><b>Kunnen we praten?</b><small>Des exercices à voix haute</small></span>
-        <input type="checkbox" role="switch" id="talk" ${state.talk ? "checked" : ""}><span class="switch" aria-hidden="true"></span></label>` : ""}
     </section>
     ${prepCard()}
     ${askCard(L)}
@@ -2272,13 +2290,7 @@ function home() {
     </div>
   </div>`;
   document.getElementById("go-water")?.addEventListener("click", startDaily);
-  // Kunnen we praten? Ton choix reste d'une séance à l'autre ; la plante te répond
-  document.getElementById("talk")?.addEventListener("change", e => {
-    state.talk = e.target.checked; save();
-    const b = $app.querySelector(".plant-hero .bubble");
-    const [nl, fr] = state.talk ? ["Fijn! Dan oefenen we ook je uitspraak.", "Chouette ! Alors on travaille aussi ta prononciation."] : ["Oké, dan oefenen we in stilte.", "D'accord, on s'exerce en silence."];
-    if (b) b.innerHTML = `${esc(nl)}<small>${frNb(fr)}</small>`;
-  });
+  bindTalk();
   bindMap(); bindTickle(); bindAsk(render); bindPrep();
   keyHandler = e => { if (e.key === "Enter" && !L.allWet && !L.dried && e.target === document.body) { e.preventDefault(); startDaily(); } };
 }
@@ -2625,11 +2637,14 @@ const MIC = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
 const STOP = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>`;
 const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 const setAudioSession = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
-// Les exercices à voix haute dans les séances : proposés (la plante demande sur la carte « Arroser ») ou jamais (Thuis)
-const talkOn = () => state.talkMode !== "never" && state.talk === true;
+// Les exercices à voix haute dans les séances : proposés (la plante demande sur la carte « Arroser ») ou jamais (Thuis).
+// La réponse à « Kunnen we praten? » vaut pour la journée (on ne peut pas parler partout) : demain, la question revient.
+const talkToday = () => state.talkDay === dayKey() ? state.talk === true : null;   // oui, non, ou pas encore répondu
+function setTalk(on) { state.talk = on; state.talkDay = dayKey(); save(); }
+const talkOn = () => state.talkMode !== "never" && talkToday() === true;
 const talkNote = () => state.talkMode === "never"
   ? "Aucun exercice à voix haute dans les séances. « Dis-le à voix haute » reste dans Het café."
-  : "Sur la carte « Arroser », la plante te demande si tu peux parler. Ton choix reste d'une séance à l'autre.";
+  : "Sur la carte « Arroser », la plante te demande chaque jour si tu peux parler. Ta réponse vaut pour la journée.";
 let liveVoice = null;   // l'enregistreur de l'exercice en cours : on coupe le micro dès qu'on le quitte
 function stopLiveVoice() { liveVoice?.close(); liveVoice = null; }
 // S'enregistrer pour comparer : un bouton #rec, et « Écouter ma voix » dans #voice-slot une fois la réponse montrée

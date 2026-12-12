@@ -729,15 +729,9 @@ html.story-open, html.story-open body { overflow: hidden; }
 .st-again .moeke { width: 26px; height: 36px; flex: none; }
 
 /* ── Kunnen we praten ? À voix haute dans les séances ── */
-.talk-row { display: flex; align-self: stretch; box-sizing: border-box; width: 100%; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent-soft) 35%, var(--card)); cursor: pointer; }
-.night .talk-row { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.talk-row input { position: absolute; opacity: 0; pointer-events: none; }
 .talk-q { display: flex; flex-direction: column; text-align: left; line-height: 1.25; }
 .talk-q b { font-size: 15.5px; }
 .talk-q small { color: var(--muted); font-size: 13px; }
-.talk-row input:checked + .switch { background: var(--accent); }
-.talk-row input:checked + .switch::after { transform: translateX(16px); }
-.talk-row:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .oral-grade { justify-content: center; margin-top: 14px; }
 .oral-grade[hidden] { display: none; }
 .no-talk { text-align: center; margin: 14px 0 0; }
@@ -796,3 +790,18 @@ html.story-open, html.story-open body { overflow: hidden; }
 .mk-uitleg b { font-weight: 800; }
 .mk-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .mk-tags span { padding: 1px 9px; border-radius: 999px; background: var(--card); font-size: 12px; font-weight: 700; color: var(--muted); }
+/* « Kunnen we praten? » au-dessus du bouton « Arroser » : Ja! ou Nee, pour la journée */
+.talk-ask { display: flex; align-self: stretch; box-sizing: border-box; width: 100%; align-items: center; gap: 8px; margin: 14px 0 0; padding: 9px 9px 9px 9px;
+  border-radius: 18px; border: 2px solid transparent; background: color-mix(in srgb, var(--accent-soft) 35%, var(--card)); }
+.night .talk-ask { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.talk-ask.waiting { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+.talk-mic { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--accent); }
+.talk-ask.waiting .talk-mic { animation: talk-pulse 2.2s ease-in-out infinite; }
+@keyframes talk-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); } }
+.talk-ask .talk-q { flex: 1; min-width: 0; }
+.talk-ask .talk-q b { white-space: nowrap; }
+.talk-yn { flex: none; display: flex; gap: 6px; }
+.talk-yn button { min-width: 50px; height: 40px; padding: 0 10px; border-radius: 999px; border: 2px solid var(--accent); background: var(--card); color: var(--accent);
+  font: 600 16px Fredoka, sans-serif; cursor: pointer; }
+.talk-yn button.on { background: var(--accent); color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) { .talk-ask.waiting .talk-mic { animation: none; } }
