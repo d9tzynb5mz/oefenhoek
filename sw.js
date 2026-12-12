@@ -1,5 +1,5 @@
 // Mode hors ligne : réseau d'abord (pour recevoir les mises à jour), copie locale si pas de connexion.
-const VERSION = "d40accc58e3e";
+const VERSION = "6b24ae71b564";
 const CACHE = "oefentuin-" + VERSION;
 const FILES = ["./", "index.html", "style.css", "sons.js", "app.js", "sons/bonne-reponse.wav", "sons/tasse.wav", "data/lessons.js", "data/cours.js", "data/verbes.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
@@ -30,6 +30,9 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (url.origin !== location.origin) return;
+  // Les fichiers calendrier (rappel/) : le navigateur les charge lui-même. Sur iPhone, Safari ne passe pas à Calendrier
+  // un fichier servi par le service worker (écran blanc à la place).
+  if (url.pathname.endsWith(".ics")) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     try {
