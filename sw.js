@@ -1,5 +1,5 @@
 // Mode hors ligne : réseau d'abord (pour recevoir les mises à jour), copie locale si pas de connexion.
-const VERSION = "4bca613de2f6";
+const VERSION = "958ee967b58f";
 const CACHE = "oefenhoek-" + VERSION;
 const FILES = ["./", "index.html", "style.css", "app.js", "data/lessons.js", "data/cours.js", "data/verbes.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];

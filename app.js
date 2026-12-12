@@ -988,10 +988,12 @@ function thuis() {
           <option value="0.85" ${state.rate === 0.85 ? "selected" : ""}>Un peu plus lente</option></select>
         <button class="ghost" id="voice-test">${ICON.speak} Écouter</button></p>
       <details><summary class="note">Une voix plus naturelle ?</summary>
-        <p class="note">La voix vient de ton appareil. Les versions <b>Premium</b> ou <b>améliorées</b> sont bien plus vivantes, et gratuites&nbsp;:<br>
-        <b>Mac</b>&nbsp;: Réglages Système → Accessibilité → Contenu énoncé → Voix du système → Gérer les voix… → Néerlandais (Belgique) → Ellen, la version la plus haute.<br>
-        <b>iPhone</b>&nbsp;: Réglages → Accessibilité → Contenu énoncé → Voix → Néerlandais (Belgique) → Ellen.<br>
-        Ensuite, ferme et rouvre l'app, puis choisis-la ici.</p></details>
+        <p class="note">La voix vient de ton appareil. Une voix belge de meilleure qualité est gratuite, à télécharger une seule fois&nbsp;:<br>
+        <b>iPhone / iPad</b>&nbsp;: Réglages → Accessibilité → Contenu énoncé → Voix → Néerlandais → Ellen (Belgique), version Premium ou améliorée.<br>
+        <b>Mac</b>&nbsp;: Réglages Système → Accessibilité → Lire et énoncer (ou Contenu énoncé) → menu Voix système → Gérer les voix… → Néerlandais → Belgique → Ellen Premium. Garde ta voix système telle quelle.<br>
+        <b>Android</b>&nbsp;: Paramètres → Accessibilité → Synthèse vocale → moteur Google → Installer des données vocales → Néerlandais (Belgique).<br>
+        <b>Windows</b>&nbsp;: ouvre l'app dans <b>Edge</b>, qui a des voix belges naturelles (Dena, Arnaud) sans rien installer.<br>
+        Ensuite, ferme et rouvre l'app&nbsp;: elle prend toute seule la meilleure voix belge, et tu peux changer ici.</p></details>
       <p>${syncHTML()}</p>
       <p class="note">Chacun a sa propre progression : rien de ce que tu fais n'est visible par les autres.</p>
       <div id="install-slot"></div>
