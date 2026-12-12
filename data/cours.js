@@ -467,22 +467,22 @@ window.LESSONS.push(
       { nl: "borst", fr: "poitrine ; sein", article: "de", ex: "Ik heb pijn in mijn borst." },
       { nl: "kanker", fr: "cancer", article: "de", ex: "Roken verhoogt het risico op kanker." },
       { nl: "rolstoel", fr: "fauteuil roulant", article: "de", ex: "Sinds zijn ongeval zit hij in een rolstoel." },
-      { nl: "huilen", fr: "pleurer (en Flandre, on dit aussi : wenen)", ex: "De baby huilt, want hij heeft koorts." },
-      { nl: "jeuken", fr: "démanger, gratter", ex: "Mijn ogen jeuken door de pollen." },
-      { nl: "pikken", fr: "gratter, piquer (en Flandre : un pull qui gratte)", ex: "Die wollen trui pikt." },
-      { nl: "pleister", fr: "pansement (sparadrap)", article: "de", ex: "Ik plak een pleister op de wonde." },
-      { nl: "verband", fr: "bandage, bande", article: "het", ex: "De verpleegster legt een verband rond mijn enkel." },
-      { nl: "pijnstiller", fr: "antidouleur", article: "de", ex: "Neem een pijnstiller als je hoofdpijn hebt." },
-      { nl: "zalf", fr: "pommade, crème", article: "de", ex: "Smeer wat zalf op de jeukende plek." },
-      { nl: "ontsmettingsmiddel", fr: "désinfectant", article: "het", ex: "Doe eerst wat ontsmettingsmiddel op de wonde." },
-      { nl: "bijsluiter", fr: "notice (du médicament)", article: "de", ex: "Lees de bijsluiter voor je het medicijn inneemt." },
-      { nl: "schap", fr: "étagère (pluriel : de schappen)", article: "het", ex: "De pleisters liggen op het bovenste schap." },
-      { nl: "lade", fr: "tiroir (en Flandre, souvent : de schuif)", article: "de", ex: "De zalf ligt in de lade." },
-      { nl: "zich schamen", fr: "avoir honte, être gêné", ex: "Je hoeft je niet te schamen." },
-      { nl: "vernietigen", fr: "détruire", ex: "De apotheek vernietigt vervallen medicijnen." },
-      { nl: "munt", fr: "menthe (aussi : pièce de monnaie)", article: "de", ex: "Ik neem een zuigtablet met munt." },
-      { nl: "spuiten", fr: "vaporiser, pulvériser", ex: "Spuit de spray op de pijnlijke plek." },
-      { nl: "pijnlijk", fr: "douloureux", ex: "Mijn knie is nog altijd pijnlijk." }
+      { nl: "huilen", fr: "pleurer (en Flandre, on dit aussi : wenen)", ex: "De baby huilt, want hij heeft koorts.", cours: "2026-12-10" },
+      { nl: "jeuken", fr: "démanger, gratter", ex: "Mijn ogen jeuken door de pollen.", cours: "2026-12-10" },
+      { nl: "pikken", fr: "gratter, piquer (en Flandre : un pull qui gratte)", ex: "Die wollen trui pikt.", cours: "2026-12-10" },
+      { nl: "pleister", fr: "pansement (sparadrap)", article: "de", ex: "Ik plak een pleister op de wonde.", cours: "2026-12-10" },
+      { nl: "verband", fr: "bandage, bande", article: "het", ex: "De verpleegster legt een verband rond mijn enkel.", cours: "2026-12-10" },
+      { nl: "pijnstiller", fr: "antidouleur", article: "de", ex: "Neem een pijnstiller als je hoofdpijn hebt.", cours: "2026-12-10" },
+      { nl: "zalf", fr: "pommade, crème", article: "de", ex: "Smeer wat zalf op de jeukende plek.", cours: "2026-12-10" },
+      { nl: "ontsmettingsmiddel", fr: "désinfectant", article: "het", ex: "Doe eerst wat ontsmettingsmiddel op de wonde.", cours: "2026-12-10" },
+      { nl: "bijsluiter", fr: "notice (du médicament)", article: "de", ex: "Lees de bijsluiter voor je het medicijn inneemt.", cours: "2026-12-10" },
+      { nl: "schap", fr: "étagère (pluriel : de schappen)", article: "het", ex: "De pleisters liggen op het bovenste schap.", cours: "2026-12-10" },
+      { nl: "lade", fr: "tiroir (en Flandre, souvent : de schuif)", article: "de", ex: "De zalf ligt in de lade.", cours: "2026-12-10" },
+      { nl: "zich schamen", fr: "avoir honte, être gêné", ex: "Je hoeft je niet te schamen.", cours: "2026-12-10" },
+      { nl: "vernietigen", fr: "détruire", ex: "De apotheek vernietigt vervallen medicijnen.", cours: "2026-12-10" },
+      { nl: "munt", fr: "menthe (aussi : pièce de monnaie)", article: "de", ex: "Ik neem een zuigtablet met munt.", cours: "2026-12-10" },
+      { nl: "spuiten", fr: "vaporiser, pulvériser", ex: "Spuit de spray op de pijnlijke plek.", cours: "2026-12-10" },
+      { nl: "pijnlijk", fr: "douloureux", ex: "Mijn knie is nog altijd pijnlijk.", cours: "2026-12-10" }
     ],
     phrases: [
       { nl: "Ik ga langs de dokter.", fr: "Je passe chez le médecin." },
@@ -491,22 +491,22 @@ window.LESSONS.push(
       { nl: "Kan ik dat zonder voorschrift kopen?", fr: "Est-ce que je peux acheter ça sans ordonnance ?" },
       { nl: "Ik heb pijn onderaan mijn rug.", fr: "J'ai mal dans le bas du dos." },
       { nl: "Is er een apotheek in de buurt?", fr: "Y a-t-il une pharmacie près d'ici ?" },
-      { nl: "Spuit twee keer op de pijnlijke plek.", fr: "Vaporise deux fois sur l'endroit douloureux." },
-      { nl: "Lees eerst de bijsluiter.", fr: "Lis d'abord la notice." },
-      { nl: "Geneesmiddelen en medicijnen: dat is hetzelfde.", fr: "Geneesmiddelen et medicijnen : c'est la même chose." }
+      { nl: "Spuit twee keer op de pijnlijke plek.", fr: "Vaporise deux fois sur l'endroit douloureux.", cours: "2026-12-10" },
+      { nl: "Lees eerst de bijsluiter.", fr: "Lis d'abord la notice.", cours: "2026-12-10" },
+      { nl: "Geneesmiddelen en medicijnen: dat is hetzelfde.", fr: "Geneesmiddelen et medicijnen : c'est la même chose.", cours: "2026-12-10" }
     ],
     trous: [
       { phrase: "Hij is ziek: hij ___ over.", reponse: "geeft", indice: "overgeven · présent", explication: "overgeven est séparable : hij geeft over." },
       { phrase: "Gisteren ___ ze de hele nacht over.", reponse: "gaf", indice: "overgeven · OVT (elle)", explication: "geven → gaf / gaven." },
-      { phrase: "Je hoeft je niet te ___: vraag het gewoon aan de apotheker.", reponse: "schamen", indice: "avoir honte · zich …" },
-      { phrase: "De baby ___ de hele nacht.", reponse: "huilde", alt: ["weende"], indice: "huilen · OVT", explication: "huilen → huilde (verbe faible). En Flandre, on dit aussi : wenen → weende." },
-      { phrase: "Op een kleine wonde plak je een ___.", reponse: "pleister", indice: "pansement" }
+      { phrase: "Je hoeft je niet te ___: vraag het gewoon aan de apotheker.", reponse: "schamen", indice: "avoir honte · zich …", cours: "2026-12-10" },
+      { phrase: "De baby ___ de hele nacht.", reponse: "huilde", alt: ["weende"], indice: "huilen · OVT", explication: "huilen → huilde (verbe faible). En Flandre, on dit aussi : wenen → weende.", cours: "2026-12-10" },
+      { phrase: "Op een kleine wonde plak je een ___.", reponse: "pleister", indice: "pansement", cours: "2026-12-10" }
     ],
     qcm: [
       { question: "« J'ai mal à la gorge » :", options: ["Ik heb keelpijn.", "Ik heb kijlpijn.", "Ik heb keel pijn."], reponse: "Ik heb keelpijn.", explication: "de keel (la gorge) + de pijn → keelpijn, en un mot." },
-      { question: "« La notice » du médicament :", options: ["de bijsluiter", "het etiket", "het voorschrift"], reponse: "de bijsluiter", explication: "het etiket = l'étiquette collée par le pharmacien ; het voorschrift = l'ordonnance du médecin." },
-      { question: "« het schap » :", options: ["l'étagère", "le tiroir", "l'armoire"], reponse: "l'étagère", explication: "le tiroir = de lade (en Flandre : de schuif) ; l'armoire = de kast." },
-      { question: "« pijnlijk » :", options: ["douloureux", "pénible à voir", "pâle"], reponse: "douloureux" }
+      { question: "« La notice » du médicament :", options: ["de bijsluiter", "het etiket", "het voorschrift"], reponse: "de bijsluiter", explication: "het etiket = l'étiquette collée par le pharmacien ; het voorschrift = l'ordonnance du médecin.", cours: "2026-12-10" },
+      { question: "« het schap » :", options: ["l'étagère", "le tiroir", "l'armoire"], reponse: "l'étagère", explication: "le tiroir = de lade (en Flandre : de schuif) ; l'armoire = de kast.", cours: "2026-12-10" },
+      { question: "« pijnlijk » :", options: ["douloureux", "pénible à voir", "pâle"], reponse: "douloureux", cours: "2026-12-10" }
     ]
   },
 

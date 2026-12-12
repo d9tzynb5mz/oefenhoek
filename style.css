@@ -743,3 +743,18 @@ html.story-open, html.story-open body { overflow: hidden; }
 .no-talk { text-align: center; margin: 14px 0 0; }
 .linklike { background: none; border: 0; padding: 8px 4px; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .st-next .st-fr { font-weight: 600; opacity: .8; }
+
+/* ── Prépare ton cours ── */
+.card.prep { display: flex; align-items: center; gap: 12px; text-align: left; }
+.prep-ico { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--ko) 18%, var(--card)); color: var(--ko); }
+.prep-ico svg { width: 26px; height: 26px; }
+.prep.is-done .prep-ico { background: color-mix(in srgb, var(--accent-soft) 40%, var(--card)); color: var(--accent); }
+.prep-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.prep-txt b { font-size: 17px; }
+.prep-txt span { color: var(--muted); font-size: 14px; }
+.card.prep .cta, .card.prep .ghost { flex: none; padding: 10px 16px; font-size: 16px; min-height: 44px; }
+.prep-row { justify-content: center; margin: 4px 0 2px; }
+.prep-row .ghost { display: inline-flex; align-items: center; gap: 8px; }
+.prep-row svg { width: 20px; height: 20px; }
+.prep-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.prep-ok { text-align: center; color: var(--accent); font-weight: 800; }

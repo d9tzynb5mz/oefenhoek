@@ -299,12 +299,12 @@ window.LESSONS = [
       { nl: "verkouden", fr: "enrhumé" },
       { nl: "moe", fr: "fatigué" },
       { nl: "krampen", fr: "crampes", article: "de", ex: "Ik heb buikpijn en krampen." },
-      { nl: "helft", fr: "moitié", article: "de", ex: "De helft van de cursisten zoekt eerst online informatie." },
-      { nl: "enkele", fr: "quelques", ex: "Enkele cursisten gaan meteen naar de dokter." },
-      { nl: "de meeste", fr: "la plupart (des)", ex: "De meeste mensen nemen iets in tegen hoofdpijn." },
-      { nl: "niemand", fr: "personne (ne…)", ex: "Niemand gaat naar de dokter voor een beetje jeuk." },
-      { nl: "iedereen", fr: "tout le monde", ex: "Iedereen heeft wel eens last van zijn rug." },
-      { nl: "conclusie", fr: "conclusion", article: "de", ex: "Wat is jouw conclusie?" }
+      { nl: "helft", fr: "moitié", article: "de", ex: "De helft van de cursisten zoekt eerst online informatie.", cours: "2026-12-10" },
+      { nl: "enkele", fr: "quelques", ex: "Enkele cursisten gaan meteen naar de dokter.", cours: "2026-12-10" },
+      { nl: "de meeste", fr: "la plupart (des)", ex: "De meeste mensen nemen iets in tegen hoofdpijn.", cours: "2026-12-10" },
+      { nl: "niemand", fr: "personne (ne…)", ex: "Niemand gaat naar de dokter voor een beetje jeuk.", cours: "2026-12-10" },
+      { nl: "iedereen", fr: "tout le monde", ex: "Iedereen heeft wel eens last van zijn rug.", cours: "2026-12-10" },
+      { nl: "conclusie", fr: "conclusion", article: "de", ex: "Wat is jouw conclusie?", cours: "2026-12-10" }
     ],
     phrases: [
       { nl: "Wat scheelt er?", fr: "Qu'est-ce qui ne va pas ?" },
@@ -314,32 +314,32 @@ window.LESSONS = [
       { nl: "Ik ben verkouden.", fr: "Je suis enrhumé." },
       { nl: "Ik kan niet slapen.", fr: "Je n'arrive pas à dormir." },
       { nl: "Ik moet de hele tijd niezen.", fr: "Je n'arrête pas d'éternuer." },
-      { nl: "Als ik koorts heb, blijf ik in bed.", fr: "Quand j'ai de la fièvre, je reste au lit." },
-      { nl: "Wat doe jij als je keelpijn hebt?", fr: "Que fais-tu quand tu as mal à la gorge ?" },
-      { nl: "Als ik last heb van mijn rug, ga ik naar de kine.", fr: "Quand j'ai mal au dos, je vais chez le kiné." },
-      { nl: "Bijna niemand gaat naar de dokter als hij moet niezen.", fr: "Presque personne ne va chez le médecin quand il éternue." },
-      { nl: "Je zou iets kunnen innemen.", fr: "Tu pourrais prendre quelque chose (un médicament)." }
+      { nl: "Als ik koorts heb, blijf ik in bed.", fr: "Quand j'ai de la fièvre, je reste au lit.", cours: "2026-12-10" },
+      { nl: "Wat doe jij als je keelpijn hebt?", fr: "Que fais-tu quand tu as mal à la gorge ?", cours: "2026-12-10" },
+      { nl: "Als ik last heb van mijn rug, ga ik naar de kine.", fr: "Quand j'ai mal au dos, je vais chez le kiné.", cours: "2026-12-10" },
+      { nl: "Bijna niemand gaat naar de dokter als hij moet niezen.", fr: "Presque personne ne va chez le médecin quand il éternue.", cours: "2026-12-10" },
+      { nl: "Je zou iets kunnen innemen.", fr: "Tu pourrais prendre quelque chose (un médicament).", cours: "2026-12-10" }
     ],
     trous: [
       { phrase: "Ik heb ___ van een allergie.", reponse: "last", indice: "last hebben van", explication: "last hebben van = souffrir de, être gêné par." },
       { phrase: "Ik heb pijn ___ mijn rug.", reponse: "aan", alt: ["in"], indice: "préposition", explication: "pijn hebben aan (ou in) + partie du corps." },
       { phrase: "Ik heb een verkoudheid. Ik ben ___.", reponse: "verkouden", indice: "adjectif" },
       { phrase: "Ik heb last van misselijkheid. Ik ben ___.", reponse: "misselijk", indice: "adjectif" },
-      { phrase: "Als ik hoofdpijn heb, ___ ik een pijnstiller.", reponse: "neem", indice: "nemen · après « als … , »", explication: "Après la partie avec als, la phrase principale commence par le verbe : … neem ik." },
-      { phrase: "Als ik niet kan slapen, ___ ik online informatie.", reponse: "zoek", indice: "zoeken · inversion", explication: "Als ik niet kan slapen, zoek ik… (verbe d'abord, puis le sujet)." },
-      { phrase: "Als ik koorts ___, ga ik naar de dokter.", reponse: "heb", indice: "hebben · dans la partie avec als", explication: "Dans la partie avec als, le verbe va à la fin : als ik koorts heb." },
-      { phrase: "Niemand ___ naar de dokter voor een beetje jeuk.", reponse: "gaat", indice: "gaan · niemand", explication: "niemand et iedereen se conjuguent au singulier." },
-      { phrase: "De meeste cursisten ___ iets in tegen hoofdpijn.", reponse: "nemen", indice: "innemen · de meeste", explication: "de meeste cursisten = pluriel : ze nemen iets in." },
-      { phrase: "Je ___ naar de dokter kunnen gaan.", reponse: "zou", indice: "conseil poli", explication: "Je zou … kunnen + infinitif = tu pourrais…" }
+      { phrase: "Als ik hoofdpijn heb, ___ ik een pijnstiller.", reponse: "neem", indice: "nemen · après « als … , »", explication: "Après la partie avec als, la phrase principale commence par le verbe : … neem ik.", cours: "2026-12-10" },
+      { phrase: "Als ik niet kan slapen, ___ ik online informatie.", reponse: "zoek", indice: "zoeken · inversion", explication: "Als ik niet kan slapen, zoek ik… (verbe d'abord, puis le sujet).", cours: "2026-12-10" },
+      { phrase: "Als ik koorts ___, ga ik naar de dokter.", reponse: "heb", indice: "hebben · dans la partie avec als", explication: "Dans la partie avec als, le verbe va à la fin : als ik koorts heb.", cours: "2026-12-10" },
+      { phrase: "Niemand ___ naar de dokter voor een beetje jeuk.", reponse: "gaat", indice: "gaan · niemand", explication: "niemand et iedereen se conjuguent au singulier.", cours: "2026-12-10" },
+      { phrase: "De meeste cursisten ___ iets in tegen hoofdpijn.", reponse: "nemen", indice: "innemen · de meeste", explication: "de meeste cursisten = pluriel : ze nemen iets in.", cours: "2026-12-10" },
+      { phrase: "Je ___ naar de dokter kunnen gaan.", reponse: "zou", indice: "conseil poli", explication: "Je zou … kunnen + infinitif = tu pourrais…", cours: "2026-12-10" }
     ],
     qcm: [
       { question: "« Ik heb last van duizeligheid » =", options: ["Ik ben duizelig.", "Ik ben misselijk.", "Ik ben moe."], reponse: "Ik ben duizelig." },
       { question: "Tu n'arrives pas à dormir. Tu as …", options: ["slapeloosheid", "vermoeidheid", "verstopping"], reponse: "slapeloosheid" },
       { question: "Ik moet ___ : j'ai envie de vomir.", options: ["overgeven", "hoesten", "niezen"], reponse: "overgeven" },
-      { question: "« Als ik moe ben, … »", options: ["ga ik vroeg slapen.", "ik ga vroeg slapen.", "ik vroeg ga slapen."], reponse: "ga ik vroeg slapen.", explication: "Après une partie avec als, le verbe vient tout de suite : ga ik." },
-      { question: "« Tout le monde » :", options: ["iedereen", "niemand", "enkele"], reponse: "iedereen" },
-      { question: "« La plupart des participants » :", options: ["de meeste cursisten", "de helft van de cursisten", "enkele cursisten"], reponse: "de meeste cursisten" },
-      { question: "Iedereen ___ iets in als hij hoofdpijn heeft.", options: ["neemt", "nemen"], reponse: "neemt", explication: "iedereen = singulier, comme niemand." }
+      { question: "« Als ik moe ben, … »", options: ["ga ik vroeg slapen.", "ik ga vroeg slapen.", "ik vroeg ga slapen."], reponse: "ga ik vroeg slapen.", explication: "Après une partie avec als, le verbe vient tout de suite : ga ik.", cours: "2026-12-10" },
+      { question: "« Tout le monde » :", options: ["iedereen", "niemand", "enkele"], reponse: "iedereen", cours: "2026-12-10" },
+      { question: "« La plupart des participants » :", options: ["de meeste cursisten", "de helft van de cursisten", "enkele cursisten"], reponse: "de meeste cursisten", cours: "2026-12-10" },
+      { question: "Iedereen ___ iets in als hij hoofdpijn heeft.", options: ["neemt", "nemen"], reponse: "neemt", explication: "iedereen = singulier, comme niemand.", cours: "2026-12-10" }
     ],
     grammaire: [
       {
@@ -375,6 +375,7 @@ window.LESSONS = [
     titre: "3 · De huisapotheek · Naar de apotheek",
     chapitre: "Zo gezegd 2.2 — p. 76-79",
     date: "2026-12-10",
+    cours: "2026-12-10",   // vu au cours de ce jeudi-là (sert à « Prépare ton cours »)
     vocab: [
       { nl: "huisapotheek", fr: "pharmacie de la maison (armoire à pharmacie)", article: "de", ex: "Onze huisapotheek hangt in de keuken." },
       { nl: "medicijn", fr: "médicament (= het geneesmiddel)", article: "het", ex: "Ik neem geen medicijnen zonder de dokter te vragen." },

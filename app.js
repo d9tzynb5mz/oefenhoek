@@ -1863,7 +1863,7 @@ function runSession(queue, pool, again, back, opts = {}) {
   const bindQuit = () => document.getElementById("quit").onclick = () => finish();
   const next = () => { i++; step(); };
   const addXp = n => { xpGained += n; state.xp += n; };
-  const finish = () => done({ ok, asked, best, mistakes, again, back, before, exam: opts.exam, quest: opts.quest,
+  const finish = () => done({ ok, asked, best, mistakes, again, back, before, exam: opts.exam, quest: opts.quest, prep: opts.prep,
     vine: { leaves, total: queue.length, done: i, completed: i >= queue.length } });
 
   function step() {
@@ -1905,7 +1905,7 @@ function runSession(queue, pool, again, back, opts = {}) {
       showQuestion(makeQuestion(it, pool), top(), onAnswer, next, ask);
       bindQuit(); vineNow();
       setBuddy("awake", "", opts.exam ? (asked === 0 ? ["Het examen begint. Veel succes!", "L'examen commence. Bonne chance !"] : [`${ok} op ${asked} tot nu toe.`, `${ok} sur ${asked} jusqu'ici.`])
-        : asked === 0 ? SAY.start : SAY.think[i % SAY.think.length]);
+        : asked === 0 ? (opts.prep ? ["We frissen de vorige les op. Allee!", "On révise le dernier cours. C'est parti !"] : SAY.start) : SAY.think[i % SAY.think.length]);
     };
     ask();
   }
@@ -2091,11 +2091,13 @@ function describe(it) {
   return `${esc(it.question)} → <b>${esc(it.reponse)}</b>${it.explication ? ` <span class="muted">· ${esc(it.explication)}</span>` : ""}`;
 }
 
-function done({ ok, asked, best, mistakes, again, back, before, vine, exam, quest }) {
+function done({ ok, asked, best, mistakes, again, back, before, vine, exam, quest, prep }) {
   stopLiveVoice();
   inSession = false; keyHandler = null; sessPlant = null;
   const k = todayKey(), pot = quest ? state.pots.find(p => p.id === quest) : null;
   if (exam && !asked) delete state.exams[k];   // quitté avant la première question : la tentative ne compte pas
+  const prepDone = !!(prep && asked && vine?.completed), lesToday = prep === k;   // séance finie jusqu'au bout
+  if (prepDone) state.prep = { key: prep, ok, asked };
   const completed = !!(vine && vine.completed && asked);
   let qres = null, seed = null;
   if (pot && completed && potState(pot).asking) qres = finishQuest(pot, "water");
@@ -2119,19 +2121,20 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
       : ["Net niet… Morgen mag je opnieuw!", `Il fallait ${EXAM_PASS} bonnes réponses. Demain, nouvelle tentative !`, "oops"])
     : bloomed ? ["Kijk, ik bloei!", "Regarde, je fleuris !", "happy"]
     : bud ? ["Kijk, een knopje!", "Regarde, un bouton de fleur !", "happy"]
+    : prepDone ? (lesToday ? ["Tot straks in de les!", "À tout à l'heure au cours !", "happy"] : ["Tot morgen in de les!", "À demain au cours !", "happy"])
     : together ? [`Amai, we hebben ${newly.length === 2 ? "allebei" : "allemaal"} genoeg water!`, `Waouh, nous avons ${newly.length === 2 ? "toutes les deux" : "toutes"} assez d'eau !`, "happy"]
     : watered && leaf ? ["Amai, ik heb genoeg water! Kijk, een nieuw blaadje!", "Waouh, j'ai assez d'eau ! Regarde, une nouvelle feuille !", "happy"]
     : watered ? ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui, je grandis.", "happy"]
     : F && !F.wet && !F.dried ? ["Merci! Nog een beetje water en ik groei.", `Merci ! Encore ${nog} et je grandis.`]
     : pct >= 85 ? ["Proficiat! Dat was straf.", "Bravo ! C'était impressionnant.", "happy"]
     : pct >= 60 ? ["Goed bezig!", "Bien joué !", "happy"] : ["Niet opgeven! Zo leer je het.", "On ne lâche rien ! C'est comme ça qu'on apprend."];
-  const title = exam ? `${ok}/${EXAM_N}` : !asked ? "Tot straks!" : pot ? (qres ? "Dankjewel!" : "Tot straks!") : pct >= 85 ? "Proficiat!" : pct >= 60 ? "Goed bezig!" : "Niet opgeven!";
+  const title = exam ? `${ok}/${EXAM_N}` : !asked ? "Tot straks!" : prepDone ? "Klaar voor de les!" : pot ? (qres ? "Dankjewel!" : "Tot straks!") : pct >= 85 ? "Proficiat!" : pct >= 60 ? "Goed bezig!" : "Niet opgeven!";
   const sub = exam ? (passed ? "Examen réussi : +1 jour de réserve." : `Examen : ${EXAM_PASS} bonnes réponses pour réussir.`)
     : !asked ? "Séance interrompue avant la première question."
     : pot && qres ? `${pot.name} est arrosée : ${ok} bonne(s) réponse(s) sur ${asked}.${qres.grew ? ` Sa fleur est maintenant ${SIZE_FR[potState(pot).size]}.` : ""}`
     : pot ? `${pot.name} attend toujours : termine les ${QUEST_N} questions pour l'arroser.`
     : `${ok} bonne(s) réponse(s) sur ${asked}.`;
-  const backLabel = back === "plant" ? `Retour à ${nmOf(mainOf())}` : back === "kaart" ? "Retour à la carte" : `Retour : ${PLACES[back].nl}`;
+  const backLabel = back === "plant" ? `Retour à ${nmOf(mainOf())}` : back === "kaart" ? "Retour à la carte" : back === "kalender" ? "Retour au calendrier" : `Retour : ${PLACES[back].nl}`;
   const bloom = !!(vine && vine.completed && asked) && !exam;
   const eng = asked && L.foundToday && L.stock > 0 && state.engSeen !== k && !L.dried;
   const toTower = !exam && !pot && L.wet && examState(L) === "ready";
@@ -2149,9 +2152,11 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
       <div><span class="num">${pct}%</span><span>de réussite</span></div>
       <div><span class="num">×${best}</span><span>meilleure série</span></div>
     </div>
+    ${prep && asked ? (mistakes.length ? `<h3>À relire avant le cours</h3><ul class="mistakes prep-list">${mistakes.map(m => `<li><span>${describe(m)}</span>${speakBtn(sayOf(m))}</li>`).join("")}</ul>`
+      : `<p class="prep-ok">Tout est juste : rien à relire avant le cours.</p>`) : ""}
     ${seedC ? seedCard(seedC, L) : ""}
     ${eng ? engCard(L) : ""}
-    ${mistakes.length ? `<h3>À retenir</h3><ul class="mistakes">${mistakes.slice(0, 8).map(m => `<li>${describe(m)}</li>`).join("")}</ul>
+    ${mistakes.length && !prep ? `<h3>À retenir</h3><ul class="mistakes">${mistakes.slice(0, 8).map(m => `<li>${describe(m)}</li>`).join("")}</ul>
       ${mistakes.length > 8 ? `<details class="more"><summary>Voir les ${mistakes.length - 8} autres</summary><ul class="mistakes">${mistakes.slice(8).map(m => `<li>${describe(m)}</li>`).join("")}</ul></details>` : ""}` : ""}
     <div class="row" style="justify-content:center"><button class="cta" id="home">${esc(backLabel)}</button>${toTower ? `<button class="ghost" id="to-tower">De watertoren</button>` : ""}${again ? `<button class="ghost" id="again">Encore une série</button>` : ""}</div></div>`;
   renderMe();
@@ -2175,6 +2180,52 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   document.getElementById("home").focus();
   keyHandler = e => { if (e.key === "Enter" && e.target.tagName !== "BUTTON") { e.preventDefault(); go(back); } };
 }
+
+// ═════════════════════════ Prépare ton cours : la veille, 12 questions sur le dernier cours ═════════════════════════
+// Chaque leçon (ou chaque mot, phrase, exercice) porte « cours: "AAAA-MM-JJ" », le jeudi où on l'a vu en classe.
+// On reprend ce qui a été vu au dernier cours ; s'il n'est pas encore dans l'app, le dernier cours qui y est.
+// Les plus fragiles d'abord ; s'il en manque, celles pas encore vues dans l'app (avec présentation).
+const PREP_N = 12;
+const BOOK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.3 4.5 4 4.8v13.4c3.3-.3 6 .2 8 1.8 2-1.6 4.7-2.1 8-1.8V4.8c-3.3-.3-6 .2-8 1.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6.5V20" stroke="currentColor" stroke-width="1.8"/></svg>`;
+const coursOf = it => it.cours || it.lesson.cours || "";
+function prevLes(t = nu()) {
+  for (let n = 0; n < 400; n++) { const d = addDays(t, -n); if (isLesDay(d) && atTime(d, LES.end) <= t) return d; }
+  return null;
+}
+function prepPlan() {
+  const I = lesInfo();
+  if (!I) return null;
+  const prev = prevLes(I.t), since = prev ? dayKey(prev) : LES_START;
+  const tagged = items().filter(it => coursOf(it) && coursOf(it) <= dayKey(I.t));
+  if (!tagged.length) return null;
+  const last = tagged.map(coursOf).sort().pop(), from = last >= since ? since : last;
+  const pool = tagged.filter(it => coursOf(it) >= from);
+  const fragile = (a, b) => srsOf(a).box - srsOf(b).box || (srsOf(b).lapses || 0) - (srsOf(a).lapses || 0) || (srsOf(a).last || 0) - (srsOf(b).last || 0);
+  const seen = pool.filter(it => !isNew(it)).sort(fragile).slice(0, PREP_N);
+  const fresh = pool.filter(isNew).slice(0, PREP_N - seen.length);
+  return { I, key: dayKey(I.L.day), seen, fresh, n: seen.length + fresh.length, what: `le cours du ${dateFr(fromKey(last))}` };
+}
+// La carte de l'accueil : la veille du cours, et le jeudi jusqu'au début du cours
+function prepCard() {
+  const P = prepPlan();
+  if (!P || P.I.during || P.I.dd > 1) return "";
+  const kicker = P.I.dd === 1 ? "Morgen les!" : `Vandaag les om ${hm(LES.start)}!`;
+  const done = state.prep?.key === P.key ? state.prep : null;
+  return `<section class="card prep${done ? " is-done" : ""}">
+    <span class="prep-ico">${done ? ICON.ok : BOOK}</span>
+    <div class="prep-txt"><b>${done ? "Klaar voor de les!" : esc(kicker)}</b>
+      <span>${done ? `${done.ok} sur ${done.asked} · tu peux recommencer` : `Prépare ton cours : ${P.n} questions sur ${esc(P.what)}`}</span></div>
+    <button class="${done ? "ghost" : "cta"}" data-prep="plant">${done ? "Encore" : "Préparer"}</button></section>`;
+}
+function startPrep(back = "plant") {
+  const P = prepPlan();
+  if (!P) return;
+  runSession(buildQueue(P.fresh, shuffle(P.seen)), items(), () => startPrep(back), back, { prep: P.key });
+}
+const bindPrep = () => $app.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => startPrep(b.dataset.prep));
+// Ce que la voix lit pour un élément (pour réécouter les erreurs)
+const sayOf = m => m.kind === "vocab" ? withArt(m) : m.kind === "phrase" ? m.nl : m.kind === "verbe" ? verbSpeech(m)
+  : m.kind === "trou" ? m.phrase.replace("___", m.reponse) : m.question.includes("___") ? m.question.replace("___", m.reponse) : m.reponse;
 
 // ═════════════════════════ La carte (accueil) ═════════════════════════
 function home() {
@@ -2210,6 +2261,7 @@ function home() {
       ${cta && state.talkMode !== "never" ? `<label class="talk-row"><span class="talk-q"><b>Kunnen we praten?</b><small>Des exercices à voix haute</small></span>
         <input type="checkbox" role="switch" id="talk" ${state.talk ? "checked" : ""}><span class="switch" aria-hidden="true"></span></label>` : ""}
     </section>
+    ${prepCard()}
     ${askCard(L)}
     <div class="quick q3">
         <button data-go="thuis" class="q-icon"><span class="num">${BAG}${L.stock}</span><span>engrais${state.seeds.length ? ` · ${state.seeds.length} graine${state.seeds.length > 1 ? "s" : ""}` : ""}</span></button>
@@ -2225,7 +2277,7 @@ function home() {
     const [nl, fr] = state.talk ? ["Fijn! Dan oefenen we ook je uitspraak.", "Chouette ! Alors on travaille aussi ta prononciation."] : ["Oké, dan oefenen we in stilte.", "D'accord, on s'exerce en silence."];
     if (b) b.innerHTML = `${esc(nl)}<small>${frNb(fr)}</small>`;
   });
-  bindMap(); bindTickle(); bindAsk(render);
+  bindMap(); bindTickle(); bindAsk(render); bindPrep();
   keyHandler = e => { if (e.key === "Enter" && !L.allWet && !L.dried && e.target === document.body) { e.preventDefault(); startDaily(); } };
 }
 
@@ -2285,6 +2337,7 @@ function kalender() {
       <button class="kal-res" data-go="watertoren">${towerSVG(L.reserve)}<span><b>${L.reserve}/${RESERVE_MAX}</b>jour${L.reserve > 1 ? "s" : ""} de réserve<small>De watertoren ›</small></span></button>
     </section>
     ${lesCard(I, false)}
+    ${I && prepPlan() ? `<p class="row prep-row"><button class="ghost" data-prep="kalender">${BOOK}Prépare le cours du ${dateFr(I.L.day)}</button></p>` : ""}
     <section class="panel kal-month">
       <div class="kal-nav">
         <button class="kal-arrow" id="kal-prev" aria-label="Mois précédent"${kalOff <= minOff ? " disabled" : ""}>${ICON.back}</button>
@@ -2302,7 +2355,7 @@ function kalender() {
   document.getElementById("kal-prev").onclick = () => move(-1);
   document.getElementById("kal-next").onclick = () => move(1);
   document.getElementById("kal-now")?.addEventListener("click", () => move(-kalOff));
-  bindMap();
+  bindMap(); bindPrep();
   keyHandler = e => { if (e.key === "ArrowLeft" && kalOff > minOff) move(-1); else if (e.key === "ArrowRight" && kalOff < maxOff) move(1); };
 }
 
