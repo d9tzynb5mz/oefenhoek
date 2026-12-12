@@ -26,7 +26,11 @@ state.seenLessons ??= state.seen || []; delete state.seen;
 state.selected ??= [];
 state.les ??= {};            // jeudi -> présent au cours (true / false)
 state.exams ??= {};          // date -> score à l'examen du watertoren
-state.gifts ??= [];          // dates où un engrais a été donné
+state.gifts ??= [];          // « jour|plante » : engrais donnés
+state.pots ??= [];           // les tulipes rempotées (Mijn tuin)
+state.seeds ??= [];          // les graines de couleur en réserve
+state.quests ??= [];         // les demandes des tulipes de la maison, faites : { p, d, kind, r }
+state.later ??= {};          // plante -> jour où le rempotage a été remis à plus tard
 state.updated ??= 0;
 delete state.quizFilter;
 function addNewLessons() {
@@ -38,7 +42,7 @@ addNewLessons();
 // Synchronisation avec le compte Claude (une copie par personne), sinon ce navigateur uniquement
 let cloud = null, syncState = "local", flushing = false, flushTimer = 0;
 const dirty = new Set();
-const PROFILE = ["selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plant", "since", "les", "exams", "gifts", "engSeen", "itemCount", "news"];
+const PROFILE = ["selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plants", "since", "les", "exams", "gifts", "engSeen", "itemCount", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"];
 const lessonOfKey = k => k.split(":")[1];
 function docData(name) {
   if (name === "profil") {
@@ -51,7 +55,7 @@ function docData(name) {
   return { _id: name, items: Object.entries(state.srs).filter(([k]) => lessonOfKey(k) === lid).map(([k, s]) => [k, s.box, s.due, s.lapses || 0, s.last || 0]) };
 }
 function save(...names) {
-  state.updated = Date.now();
+  state.updated = Math.max(Date.now(), (state.updated || 0) + 1);   // toujours croissant : deux sauvegardes dans la même milliseconde restent distinctes
   try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
   if (!cloud) return;
   names.forEach(n => dirty.add(n));
@@ -89,7 +93,7 @@ function mergeDoc(d, localUpdated) {
     for (const [k, v] of Object.entries(d.exams || {})) state.exams[k] = Math.max(state.exams[k] ?? 0, v);
     if ((d.gifts || []).length > state.gifts.length) state.gifts = d.gifts;
     if ((d.updated || 0) > localUpdated)
-      for (const f of ["selected", "seenLessons", "newPerDay", "goal", "mode", "plant", "since", "engSeen", "itemCount", "news"]) if (d[f] !== undefined) state[f] = d[f];
+      for (const f of ["selected", "seenLessons", "newPerDay", "goal", "mode", "plants", "since", "engSeen", "itemCount", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"]) if (d[f] !== undefined) state[f] = d[f];
   } else if (d._id.startsWith("srs-")) {
     for (const [k, box, due, lapses, last] of d.items || []) {
       const s = state.srs[k];
@@ -308,6 +312,7 @@ applyMode();
 const TULIP = "M12 3C10.4 4.6 9.6 6 9.4 7.4C8.4 6.2 7 5.4 5.5 5C5.5 9.6 7.1 13 12 13C16.9 13 18.5 9.6 18.5 5C17 5.4 15.6 6.2 14.6 7.4C14.4 6 13.6 4.6 12 3Z";
 const LEAF = "M0 0C3-6 8.5-9.5 14-9.5C13.5-3.5 8 1 0 0Z", VEIN = "M1.5-.8Q7.5-4.5 12-8";
 const FLOWER_SIZE = [1.9, 2.4, 3], SIZE_NL = ["klein", "mooi", "prachtig"], SIZE_FR = ["petite", "belle", "magnifique"];
+const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return (.299 * r + .587 * g + .114 * b) / 255; };
 const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 const f2 = n => Math.round(n * 100) / 100;
 let uid = 0;
@@ -342,20 +347,24 @@ function plantSVG(o = {}) {
       }
     }
     const headRot = dried ? 115 : d * 38;
+    // Une tulipe blanche garde un fin contour pour rester visible sur le fond clair
+    const edge = !dried && lum(o.color || "#f28b9b") > .85 ? ` stroke="#d3c3ad" stroke-width=".7"` : "";
     if (g >= 11 && g < 14) {
-      const k = g - 11, rx = [3.4, 4.3, 5.2][k], ry = [4.8, 6, 7.2][k], col = dried ? "#b8905f" : ["#f6d3d8", "#f3c1c9", "#f2a3b3"][k];
-      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1])}) rotate(${f2(headRot)})"><ellipse cx="0" cy="${f2(-ry + .8)}" rx="${rx}" ry="${ry}" fill="${col}"/><path d="M${-rx - .4} -.6q${rx + .4} 2.8 ${2 * rx + .8} 0" fill="${la}"/></g>`;
+      const k = g - 11, rx = [3.4, 4.3, 5.2][k], ry = [4.8, 6, 7.2][k], col = dried ? "#b8905f" : mixHex("#ffffff", o.color || "#f28b9b", [.35, .55, .8][k]);
+      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1])}) rotate(${f2(headRot)})"><ellipse cx="0" cy="${f2(-ry + .8)}" rx="${rx}" ry="${ry}" fill="${col}"${edge}/><path d="M${-rx - .4} -.6q${rx + .4} 2.8 ${2 * rx + .8} 0" fill="${la}"/></g>`;
     }
     if (g >= 14) {
       const col = dried ? "#b98b5e" : mixHex(o.color || "#f28b9b", "#d9b7a0", tt * .6);
-      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1] + 1)}) rotate(${f2(headRot)}) scale(${FLOWER_SIZE[eng]})"><g class="${o.bloom ? "fl-bloom" : ""}"><path d="${TULIP}" transform="translate(-12 -13)" fill="${col}"/><path d="M12 5.2C11 7 10.6 9 10.8 12.4c.4.3.8.4 1.2.4s.8-.1 1.2-.4c.2-3.4-.2-5.4-1.2-7.2z" transform="translate(-12 -13)" fill="#fff" opacity=".3"/></g></g>`;
+      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1] + 1)}) rotate(${f2(headRot)}) scale(${FLOWER_SIZE[eng]})"><g class="${o.bloom ? "fl-bloom" : ""}"><path d="${TULIP}" transform="translate(-12 -13)" fill="${col}"${edge}/><path d="M12 5.2C11 7 10.6 9 10.8 12.4c.4.3.8.4 1.2.4s.8-.1 1.2-.4c.2-3.4-.2-5.4-1.2-7.2z" transform="translate(-12 -13)" fill="#fff" opacity=".3"/></g></g>`;
       if (eng >= 2 && !dried && !thirst) {
         const y = tip[1] - 16;
         s += `<g fill="#f6d36b"><path class="spark" d="M${f2(tip[0] - 22)} ${f2(y)}l1.3 2.8 2.8 1.3-2.8 1.3-1.3 2.8-1.3-2.8-2.8-1.3 2.8-1.3z"/><path class="spark" d="M${f2(tip[0] + 20)} ${f2(y - 6)}l1 2.1 2.1 1-2.1 1-1 2.1-1-2.1-2.1-1 2.1-1z"/><path class="spark" d="M${f2(tip[0] + 18)} ${f2(y + 16)}l.9 1.8 1.8.9-1.8.9-.9 1.8-.9-1.8-1.8-.9 1.8-.9z"/></g>`;
       }
     }
   }
-  const pot = `<rect x="13" y="28" width="38" height="8" rx="4" fill="#e7b9a0"/><path d="M16 35h32l-4 23H20z" fill="#f2cdb6"/>`;
+  // Le petit pot du jardin, ou le grand pot de la maison (Mijn tuin)
+  const pot = o.pot === "big" ? `<path d="M10 34h44l-5 26H15z" fill="#f4ead8"/><rect x="8" y="27" width="48" height="9" rx="4.5" fill="#e3d3b6"/><path d="M13.6 54.4h36.8" stroke="#7aa6c9" stroke-width="2.4"/><path d="M14.2 57.4h35.6" stroke="#7aa6c9" stroke-width="1" opacity=".6"/>`
+    : `<rect x="13" y="28" width="38" height="8" rx="4" fill="#e7b9a0"/><path d="M16 35h32l-4 23H20z" fill="#f2cdb6"/>`;
   const eyes = {
     sleepy: `<path d="M23.5 44q2.5 2.2 5 0M35.5 44q2.5 2.2 5 0" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`,
     happy: `<path d="M23.5 45q2.5-3.2 5 0M35.5 45q2.5-3.2 5 0" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>`,
@@ -389,14 +398,6 @@ function plantSVG(o = {}) {
   if (g >= 14) top = Math.min(top, tip[1] - 13 * FLOWER_SIZE[eng] - 6, eng >= 2 ? tip[1] - 26 : 0);
   top = Math.floor(Math.max(-78, top));
   return `<svg class="mascot ${o.cls || ""}" viewBox="-12 ${top} 88 ${60 - top}" style="--vr:${f2((60 - top) / 134)}" aria-hidden="true">${s}${pot}${face}${acc}${extra}</svg>`;
-}
-// Ta plante telle qu'elle est maintenant, avec l'humeur du moment et l'accessoire de saison
-function mascot(mood, cls = "", extra = {}) {
-  const P = state.plant ? plantNow() : { g: 2, eng: 0, thirst: 0, dried: false };
-  const S = seasonOf(), night = isNight();
-  mood ||= P.dried ? "dried" : P.thirst ? "thirsty" : night ? "sleepy" : "awake";
-  const acc = S.name === "winter" ? "scarf" : S.name === "zomer" && !night && !["sleepy", "dried", "thirsty", "oops"].includes(mood) ? "shades" : "";
-  return plantSVG({ ...P, mood, cls, acc, ...extra });
 }
 const frNb = s => esc(s).replace(/ ([!?:;»])/g, "&nbsp;$1").replace(/« /g, "«&nbsp;");
 const buddy = (nl, fr, mood) => `<div class="buddy">${mascot(mood)}<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>`;
@@ -504,7 +505,9 @@ const BLOOM = 14, PARTIAL = 5, DRY_DAYS = 21, RESERVE_MAX = 3, EXAM_N = 20, EXAM
 const todayKey = () => dayKey(nu());
 const fromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const hash01 = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
-const pName = () => state.plant?.name || "ta plante";
+// Même idée, avec un mélange final : deux jours qui se suivent donnent des tirages vraiment différents (graines, demandes)
+const mix01 = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 const PLANT_NAMES = {
   "Plantjes": ["Spruitje", "Bloemeke", "Knopke", "Pitteke", "Stekske", "Kiemke", "Zonneke", "Sterreke", "Pluimke", "Blaadje", "Tulpje", "Groentje"],
   "Vlaamse namen": ["Fientje", "Jefke", "Tuurke", "Lowieke", "Mieke", "Wannes", "Stafke", "Rikske", "Fonske", "Polleke", "Lieske", "Nelleke", "Pierke", "Warreke", "Trientje", "Gusteke", "Lotteke"],
@@ -514,12 +517,29 @@ const PLANT_NAMES = {
 const suggestNames = () => shuffle(Object.keys(PLANT_NAMES)).slice(0, 3).map(c => PLANT_NAMES[c][Math.floor(Math.random() * PLANT_NAMES[c].length)]);
 const allCount = () => items(LESSONS.map(l => l.id)).length;
 
+// Les graines de tulipe : rose (la graine ordinaire, toujours offerte) et les couleurs à gagner
+const SEEDS = [
+  { c: "#f28b9b", nl: "roze", fr: "rose" }, { c: "#f6c945", nl: "gele", fr: "jaune" }, { c: "#e5534b", nl: "rode", fr: "rouge" },
+  { c: "#a98be0", nl: "paarse", fr: "violette" }, { c: "#f6f0e4", nl: "witte", fr: "blanche" }, { c: "#f39a4a", nl: "oranje", fr: "orange" }
+];
+const SEED0 = SEEDS[0].c, MAX_PLANTS = 3, QUEST_N = 10;
+const seedOf = c => SEEDS.find(s => s.c === c) || SEEDS[0];
+const newId = () => "p" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+const cleanName = n => String(n || "").replace(/[<>&"]/g, "").trim().slice(0, 16);
+
 // Au premier lancement, la plante démarre au stade qui correspond au niveau déjà atteint
 function initPlant() {
-  const t = todayKey();
-  if (!state.plant) {
+  const t = todayKey(), was = JSON.stringify([state.plants, state.gifts, state.itemCount, state.news]);
+  // Étape 2 : une seule plante → une liste de plantes (le passé reste identique)
+  if (state.plant && !state.plants) {
+    const P = state.plant;
+    state.plants = [{ id: "p1", ...P, start: P.born }];
+    state.gifts = state.gifts.map(g => g.includes("|") ? g : g + (g >= P.born ? "|p1" : "|old"));
+  }
+  delete state.plant;
+  if (!state.plants) {
     const lvl = levelOf(state.xp).lvl;
-    state.plant = { name: "", born: t, g0: !state.xp ? 0 : lvl >= 10 ? 12 : lvl >= 6 ? 9 : lvl >= 3 ? 5 : 2, eng0: 0, color: "#f28b9b" };
+    state.plants = [{ id: newId(), name: "", born: t, start: t, g0: !state.xp ? 0 : lvl >= 10 ? 12 : lvl >= 6 ? 9 : lvl >= 3 ? 5 : 2, eng0: 0, color: SEED0 }];
     state.since ??= t;
     if (state.goal === 30) state.goal = 20;
   }
@@ -527,26 +547,25 @@ function initPlant() {
   // Nouveaux exercices depuis la dernière visite : Maxime a mis l'app à jour
   const n = allCount();
   if (state.itemCount && n > state.itemCount) state.news = { date: t, n: n - state.itemCount + (state.news?.date === t ? state.news.n : 0) };
-  if (state.itemCount !== n) { state.itemCount = n; save("profil"); }
+  if (state.itemCount !== n) state.itemCount = n;
+  if (JSON.stringify([state.plants, state.gifts, state.itemCount, state.news]) !== was) save("profil");
 }
 
-// Toute l'histoire de la plante, recalculée jour après jour depuis l'historique (rien ne peut se désynchroniser)
+// Toute l'histoire du jardin, recalculée jour après jour depuis l'historique (rien ne peut se désynchroniser)
 // Codes du jour : w arrosée · c cours du jeudi · p un peu d'eau · t protégée par la réserve · m ratée · ? cours sans réponse · "" aujourd'hui, pas encore
-let lifeMemo = null;
-function life() {
-  const now = nu(), tk = dayKey(now), key = `${state.updated}|${tk}|${state.goal}`;
-  if (lifeMemo && lifeMemo.key === key) return lifeMemo.v;
-  const P = state.plant, H = {}, gifts = {}, codes = {}, found = [];
+// Les réponses remplissent les plantes l'une après l'autre : la 1re reçoit les 20 premières, la 2e les 20 suivantes…
+function simulate(until, now = nu()) {
+  const tk = dayKey(now), PS = state.plants || [], H = {}, gifts = {}, codes = {}, found = [];
   for (const h of state.history) H[h.date] = h;
-  for (const k of state.gifts) gifts[k] = (gifts[k] || 0) + 1;
+  for (const s of state.gifts) { const g = s.includes("|") ? s : `${s}|${PS[0]?.id}`; gifts[g] = (gifts[g] || 0) + 1; }
   const since = state.since || tk;
   const pending = k => state.les[k] === undefined && k >= since && isLesDay(fromKey(k)) && daysBetween(fromKey(k), now) <= 3;
   const firstH = state.history.reduce((m, h) => h.total > 0 && (!m || h.date < m) ? h.date : m, null);
-  const first = [firstH, since, P?.born].filter(Boolean).sort()[0] || tk;
-  let reserve = 0, run = 0, best = 0, sinceEng = 0, dry = 0, thirst = 0, dried = false;
-  let g = P ? P.g0 : 0, eng = P ? P.eng0 || 0 : 0;
-  for (let d = fromKey(first), guard = 0; guard < 4000; d = addDays(d, 1), guard++) {
-    const k = dayKey(d), isToday = k === tk, h = H[k], t = h ? h.total : 0, goal = h?.goal || state.goal;
+  const first = [firstH, since, ...PS.map(p => p.born)].filter(Boolean).sort()[0] || tk;
+  const S = PS.map(P => ({ P, id: P.id, g: P.g0 || 0, eng: P.eng0 || 0, thirst: P.t0 || 0, dry: P.dry0 || 0, dried: !!P.dried0, bloomed: P.b0 || null, today: "" }));
+  let reserve = 0, run = 0, best = 0, sinceEng = 0;
+  for (let d = fromKey(first), k = first, guard = 0; k <= until && guard < 4000; d = addDays(d, 1), k = dayKey(d), guard++) {
+    const isToday = k === tk, h = H[k], t = h ? h.total : 0, goal = h?.goal || state.goal;
     let c;
     if (state.les[k] === true) c = "c";
     else if (t >= goal) c = "w";
@@ -560,24 +579,43 @@ function life() {
     if (wet) best = Math.max(best, ++run); else if (c === "m") run = 0;
     // L'engrais : au hasard (mais toujours le même pour un jour donné), environ une fois par semaine
     if (wet && k >= since && (++sinceEng >= 8 || (run >= 3 && hash01(k + since) < .08))) { found.push(k); sinceEng = 0; }
-    if (P && k >= P.born && !dried) {
-      if (wet) { g = Math.min(BLOOM, g + 1); thirst = 0; dry = 0; }
-      else if (c === "p") { thirst = isToday ? Math.max(0, thirst - 1) : 0; dry = 0; }
-      else if (c === "m") { g = Math.max(Math.min(g, 1), g - 2); thirst = Math.min(3, thirst + 1); if (++dry >= DRY_DAYS) dried = true; }
-      for (let n = gifts[k] || 0; n > 0; n--) { eng = Math.min(2, eng + 1); g = Math.min(BLOOM, g + 1); }
+    let slot = 0;
+    for (const s of S) {
+      if (k < s.P.born || s.dried) continue;
+      const need = goal * slot++;
+      const mine = c === "c" ? "w" : t >= need + goal ? "w" : t >= need + PARTIAL ? "p" : isToday ? "" : c === "?" || c === "t" ? "t" : "m";
+      if (isToday) s.today = c === "c" ? "c" : mine;
+      if (mine === "w") { s.g = Math.min(BLOOM, s.g + 1); s.thirst = 0; s.dry = 0; }
+      else if (mine === "p") { s.thirst = isToday ? Math.max(0, s.thirst - 1) : 0; s.dry = 0; }
+      else if (mine === "m") { s.g = Math.max(Math.min(s.g, 1), s.g - 2); s.thirst = Math.min(3, s.thirst + 1); if (++s.dry >= DRY_DAYS) s.dried = true; }
+      for (let n = gifts[`${k}|${s.id}`] || 0; n > 0; n--) { s.eng = Math.min(2, s.eng + 1); s.g = Math.min(BLOOM, s.g + 1); }
+      if (s.g >= BLOOM && !s.bloomed) s.bloomed = k;
     }
     // L'examen du watertoren, passé après l'arrosage du jour
     if (k >= since && (state.exams[k] || 0) >= EXAM_PASS) reserve = Math.min(RESERVE_MAX, reserve + 1);
-    if (k >= tk) break;
   }
+  return { codes, found, reserve, run, best, S };
+}
+let lifeMemo = null;
+function life() {
+  const now = nu(), tk = dayKey(now), key = `${state.updated}|${tk}|${state.goal}`;
+  if (lifeMemo && lifeMemo.key === key) return lifeMemo.v;
+  const { codes, found, reserve, run, best, S } = simulate(tk, now);
+  const plants = S.map(s => ({ ...s, name: s.P.name, color: s.P.color, wet: s.today === "w" || s.today === "c" }));
+  const alive = plants.filter(p => !p.dried), M = alive[0] || plants[0] || null;
   const today = codes[tk] || "";
-  const v = { g, eng, thirst, dried, reserve, codes, streak: run, best, found, today, wet: today === "w" || today === "c",
-    stock: Math.max(0, found.length - state.gifts.length), foundToday: found.includes(tk),
+  const bonus = state.quests.filter(q => q.r === "eng").length;
+  const v = { plants, alive, main: M, g: M ? M.g : 0, eng: M ? M.eng : 0, thirst: M ? M.thirst : 0,
+    dried: !alive.length, none: !plants.length, reserve, codes, streak: run, best, found, today, wet: today === "w" || today === "c",
+    allWet: alive.length > 0 && alive.every(p => p.wet), next: alive.find(p => !p.wet) || null,
+    stock: Math.max(0, found.length + bonus - state.gifts.length), foundToday: found.includes(tk),
     pendingLes: Object.keys(codes).filter(k => codes[k] === "?").pop() || null };
   lifeMemo = { key, v };
   return v;
 }
-const plantNow = () => { const L = life(); return { g: L.g, eng: L.eng, thirst: L.thirst, dried: L.dried, color: state.plant?.color }; };
+const mainOf = () => life().main;
+const pName = () => mainOf()?.name || "ta plante";
+const plantNow = (p = mainOf()) => p ? { g: p.g, eng: p.eng, thirst: p.thirst, dried: p.dried, color: p.color } : { g: 0, eng: 0, thirst: 0, dried: false, color: SEED0 };
 const streak = () => life().streak;
 // Jeudi, à partir de 17u45 : « Was je in de les vandaag? »
 const askLesToday = () => { const t = nu(), k = dayKey(t); return isLesDay(t) && t >= atTime(t, LES.start) && state.les[k] === undefined && k >= (state.since || k); };
@@ -587,13 +625,118 @@ function examState(L = life()) {
   if (items().filter(it => !isNew(it)).length < EXAM_N) return "few";
   return L.reserve >= RESERVE_MAX ? "full" : "ready";
 }
-function plantStage(L = life()) {
-  if (L.dried) return ["verdroogd", "toute sèche"];
-  if (L.g === 0) return ["een zaadje", "une graine"];
-  if (L.g === 1) return ["een kiemplantje", "une petite pousse"];
-  if (L.g < 11) { const n = 2 + Math.min(6, Math.floor(L.g / 2)); return [`een jong plantje met ${n} blaadjes`, `une jeune plante, ${n} feuilles`]; }
-  if (L.g < BLOOM) return ["een knopje", "un bouton de fleur"];
-  return [`een ${SIZE_NL[L.eng]}e tulp`, `une ${SIZE_FR[L.eng]} tulipe`];
+function plantStage(p = mainOf()) {
+  if (!p) return ["geen plantje", "pas de plante"];
+  if (p.dried) return ["verdroogd", "toute sèche"];
+  if (p.g === 0) return ["een zaadje", "une graine"];
+  if (p.g === 1) return ["een kiemplantje", "une petite pousse"];
+  if (p.g < 11) { const n = 2 + Math.min(6, Math.floor(p.g / 2)); return [`een jong plantje met ${n} blaadjes`, `une jeune plante, ${n} feuilles`]; }
+  if (p.g < BLOOM) return ["een knopje", "un bouton de fleur"];
+  return [`een ${SIZE_NL[p.eng]}e tulp`, `une ${SIZE_FR[p.eng]} tulipe`];
+}
+
+// ── Planter, rempoter, composter ──
+function plantSeed(color = SEED0, fromStock = false) {
+  const L = life(), t = todayKey();
+  if (fromStock) { const i = state.seeds.indexOf(color); if (i < 0 || L.alive.length >= MAX_PLANTS) return false; state.seeds.splice(i, 1); }
+  // Une graine ordinaire remplace les plantes séchées quand il n'en reste aucune en vie
+  const first = !L.alive.length;
+  if (first) state.plants = [];
+  state.plants.push({ id: newId(), name: "", born: t, start: t, g0: 0, eng0: 0, color });
+  save("profil");
+  plantFlash = first ? ["Hallo! Ik ben een nieuw zaadje. Hoe heet ik?", "Coucou ! Je suis une nouvelle graine. Comment je m'appelle ?", "happy", "bounce"]
+    : ["Joepie, een nieuw zaadje! Hoe zullen we het noemen?", "Youpi, une nouvelle graine ! Comment on l'appelle ?", "happy", "bounce"];
+  return true;
+}
+// Retirer une plante sans changer le passé des autres : on « fige » leur état au début de la journée
+function removePlant(id) {
+  const t = todayKey(), y = dayKey(addDays(nu(), -1)), { S } = simulate(y);
+  state.plants = state.plants.filter(p => p.id !== id).map(p => {
+    const s = S.find(x => x.id === p.id);
+    return !s || p.born > y ? p : { ...p, born: t, g0: s.g, eng0: s.eng, t0: s.thirst, dry0: s.dry, dried0: s.dried, b0: s.bloomed };
+  });
+}
+function repot(id) {
+  const p = life().plants.find(x => x.id === id);
+  if (!p || p.dried || p.g < BLOOM) return false;
+  const start = p.P.start || p.P.born, t0 = fromKey(start).getTime();
+  // Les leçons que tu étudiais pendant qu'elle grandissait : ses futures quêtes porteront dessus
+  const les = [...new Set(Object.entries(state.srs).filter(([, v]) => (v.last || 0) >= t0).map(([k]) => lessonOfKey(k)))].filter(l => LESSONS.some(x => x.id === l));
+  state.pots.push({ id, name: p.name || "Tulpje", color: p.color, start, bloomed: p.bloomed || todayKey(), potted: todayKey(), size: p.eng, les });
+  removePlant(id);
+  delete state.later[id];
+  save("profil");
+  // Plus rien ne pousse : une graine ordinaire, offerte
+  if (!life().alive.length) { plantSeed(SEED0); return "seed"; }
+  return true;
+}
+function compost(id) { removePlant(id); save("profil"); }
+function renamePlant(id, n) {
+  n = cleanName(n); if (!n) return false;
+  const P = state.plants.find(p => p.id === id) || state.pots.find(p => p.id === id);
+  if (!P) return false;
+  P.name = n; save("profil"); return true;
+}
+
+// ── La maison : les plantes rempotées demandent parfois de l'eau ou de l'engrais ──
+function potState(pot, tk = todayKey()) {
+  const done = state.quests.filter(q => q.p === pot.id);
+  const waters = done.filter(q => q.kind === "water").length;
+  const engs = done.filter(q => q.kind === "eng").length;   // les engrais demandés à la maison (ceux de la pousse sont déjà dans pot.size)
+  const size = Math.min(2, (pot.size || 0) + Math.floor(waters / 3) + engs);
+  const last = done.reduce((m, q) => q.d > m ? q.d : m, pot.potted);
+  const ask = dayKey(addDays(fromKey(last), 4 + Math.floor(mix01(pot.id + last) * 3)));   // tous les 4 à 6 jours
+  const asking = tk >= ask;
+  const kind = size < 2 && mix01(pot.id + ask + "k") < .35 ? "eng" : "water";
+  return { size, waters, asking, kind, ask, wait: asking ? daysBetween(fromKey(ask), fromKey(tk)) : 0, toGrow: size >= 2 ? 0 : 3 - waters % 3 };
+}
+const potsAsking = () => state.pots.filter(p => potState(p).asking);
+// La récompense d'une quête : une graine, un engrais, ou simplement un merci (toujours la même pour un jour donné)
+function questReward(pot, k) {
+  const h = mix01(pot.id + k + "r");
+  return h < .35 ? "seed:" + SEEDS[1 + Math.floor(mix01(pot.id + k + "c") * (SEEDS.length - 1))].c : h < .55 ? "eng" : "";
+}
+function finishQuest(pot, kind) {
+  const k = todayKey(), before = potState(pot);
+  const r = kind === "water" ? questReward(pot, k) : "";
+  state.quests.push({ p: pot.id, d: k, kind, r });
+  if (r.startsWith("seed:")) state.seeds.push(r.slice(5));
+  save("profil");
+  return { r, grew: potState(pot).size > before.size };
+}
+function startQuest(id) {
+  const pot = state.pots.find(p => p.id === id);
+  if (!pot || !potState(pot).asking) return;
+  const seen = items(LESSONS.map(l => l.id)).filter(it => !isNew(it));
+  const own = seen.filter(it => (pot.les || []).includes(it.lesson.id));
+  const picked = shuffle(own).slice(0, QUEST_N);
+  if (picked.length < QUEST_N) picked.push(...shuffle(seen.filter(it => !picked.includes(it))).slice(0, QUEST_N - picked.length));
+  if (!picked.length) return;
+  sessPlant = pot;
+  runSession(picked.map(it => ({ it })), items(), null, "thuis", { quest: id });
+}
+function giveEngrais(id) {
+  const L = life(), p = L.plants.find(x => x.id === id), pot = !p && state.pots.find(x => x.id === id);
+  if (L.stock < 1) return false;
+  if (p && (p.dried || (p.g >= BLOOM && p.eng >= 2))) return false;
+  if (pot && !(potState(pot).asking && potState(pot).kind === "eng" && potState(pot).size < 2)) return false;
+  if (!p && !pot) return false;
+  state.gifts.push(`${todayKey()}|${id}`); state.engSeen = todayKey();
+  if (pot && potState(pot).asking && potState(pot).kind === "eng") state.quests.push({ p: id, d: todayKey(), kind: "eng", r: "" });
+  save("profil");
+  const N = life(), q = N.plants.find(x => x.id === id), nm = (q || pot).name;
+  plantFlash = pot ? [`Mmm, plantenvoeding! Mijn bloem is nu ${SIZE_NL[potState(pot).size]}.`, `Miam, de l'engrais ! Ma fleur est maintenant ${SIZE_FR[potState(pot).size]}.`, "happy", "bounce", id]
+    : q.g >= BLOOM ? [`Mmm, plantenvoeding! Mijn bloem is nu ${SIZE_NL[q.eng]}.`, `Miam, de l'engrais ! Ma fleur est maintenant ${q.eng >= 2 ? "magnifique" : "plus belle"}.`, "happy", "bounce", id]
+    : [`Mmm, plantenvoeding! ${q === N.main ? "Ik groei" : nm + " groeit"} een beetje sneller.`, `Miam, de l'engrais ! ${q === N.main ? "Je grandis" : nm + " grandit"} un peu plus vite.`, "happy", "bounce", id];
+  return true;
+}
+// Une graine trouvée en fin de séance : environ une toutes les 10 séances terminées (la première arrive vite)
+function maybeSeed() {
+  state.seedN = (state.seedN || 0) + 1;
+  if (!(state.seedN >= 12 || (!state.seedEver && state.seedN >= 3) || Math.random() < .1)) return null;
+  const s = SEEDS[1 + Math.floor(Math.random() * (SEEDS.length - 1))];
+  state.seeds.push(s.c); state.seedN = 0; state.seedEver = true;
+  return s;
 }
 
 // Gouttes, château d'eau, étoile, sac d'engrais
@@ -637,24 +780,31 @@ const streakLine = L => `<p class="streak"><span><b>${L.streak} jour${L.streak >
 let plantFlash = null;
 function plantSays(L, I) {
   if (plantFlash) { const f = plantFlash; plantFlash = null; return f; }
-  const t = nu(), h = t.getHours(), night = isNight(), k = dayKey(t), S = seasonOf(t), yest = L.codes[dayKey(addDays(t, -1))];
+  const t = nu(), h = t.getHours(), night = isNight(), k = dayKey(t), S = seasonOf(t), yest = L.codes[dayKey(addDays(t, -1))], M = L.main;
+  if (L.none) return ["Hallo! Zullen we een zaadje planten?", "Coucou ! On plante une graine ?", "happy"];
   if (L.dried) return ["Oei… ik ben helemaal verdroogd. Zullen we opnieuw beginnen?", "Oh non… je suis toute sèche. On recommence ?"];
-  if (!state.plant.name) return ["Hallo! Hoe heet ik?", "Coucou ! Comment je m'appelle ?", "happy"];
+  const nameless = L.alive.find(p => !p.name);
+  if (nameless === M) return ["Hallo! Hoe heet ik?", "Coucou ! Comment je m'appelle ?", "happy"];
+  if (nameless) return ["Psst… het nieuwe zaadje heeft nog geen naam!", "Psst… la nouvelle graine n'a pas encore de nom !", "happy"];
   if (I?.during) return ["Veel plezier in de les!", "Bon cours !", "happy", "bounce"];
   if (askLesToday()) return ["Dag! Was je in de les vandaag?", "Coucou ! Tu étais au cours aujourd'hui ?"];
   if (L.pendingLes) return ["Was je donderdag in de les?", "Tu étais au cours jeudi ?"];
   if (state.les[k] === true) return ["Amai, wat een dag! Ik kijk er al naar uit om samen te herhalen wat je vandaag geleerd hebt. Allee Maxime, rap die update!",
     "Waouh, quelle journée ! J'ai hâte de réviser avec toi ce que tu as appris aujourd'hui. Allez Maxime, vite la mise à jour !", "happy", "bounce"];
   if (state.news?.date === k) return ["Joepie! Maxime heeft de app bijgewerkt. Nieuwe woordjes!", "Youpi ! Maxime a mis l'app à jour. De nouveaux mots !", "happy", "bounce"];
-  if (L.wet) return night ? ["Slaapwel! Morgen geven we weer water.", "Bonne nuit ! Demain, on arrose à nouveau.", "sleepy"]
+  if (L.wet && L.next) return [`Ik heb genoeg water. Maar ${L.next.name} heeft nog dorst!`, `J'ai assez d'eau. Mais ${L.next.name} a encore soif !`, "happy"];
+  if (M.g >= BLOOM && !night && state.later[M.id] !== k) return ["Ik ben volgroeid! Zet je me in een grote pot?", "J'ai fini de grandir ! Tu me mets dans un grand pot ?", "happy"];
+  if (L.wet) return night ? [L.alive.length > 1 ? "Slaapwel! We hebben allemaal genoeg water." : "Slaapwel! Morgen geven we weer water.", L.alive.length > 1 ? "Bonne nuit ! Nous avons toutes assez d'eau." : "Bonne nuit ! Demain, on arrose à nouveau.", "sleepy"]
     : ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui.", "happy"];
   if (L.today === "p") return ["Merci! Nog een beetje water en ik groei.", "Merci ! Encore un peu d'eau et je grandis."];
-  if (L.thirst >= 2) return ["Ik hang er maar slapjes bij… Geef je me wat water?", "Je suis toute molle… Tu me donnes un peu d'eau ?"];
-  if (L.thirst === 1) return L.g >= 2 ? ["Oei, gisteren kreeg ik geen water… Ik ben een blaadje kwijt.", "Aïe, hier je n'ai pas eu d'eau… J'ai perdu une feuille."]
+  if (M.thirst >= 2) return ["Ik hang er maar slapjes bij… Geef je me wat water?", "Je suis toute molle… Tu me donnes un peu d'eau ?"];
+  if (M.thirst === 1) return M.g >= 2 ? ["Oei, gisteren kreeg ik geen water… Ik ben een blaadje kwijt.", "Aïe, hier je n'ai pas eu d'eau… J'ai perdu une feuille."]
     : ["Oei, gisteren kreeg ik geen water… Geef je me wat?", "Aïe, hier je n'ai pas eu d'eau… Tu m'en donnes un peu ?"];
   if (yest === "t") return ["Je was er gisteren niet, maar ik heb uit de watertoren gedronken. Slim, hè!", "Tu n'étais pas là hier, mais j'ai bu dans le château d'eau. Malin, hein !", "happy"];
   if (I && I.dd === 0) return ["Vandaag les! Doe de groetjes aan de klas!", "Cours aujourd'hui ! Passe le bonjour à la classe !", "happy", "bounce"];
   if (I && I.dd === 1) return ["Morgen les! Nog een laatste herhaling?", "Cours demain ! Une dernière révision ?"];
+  const pot = potsAsking()[0];
+  if (pot && !night) return [`Psst… ${pot.name} vraagt iets, thuis.`, `Psst… ${pot.name} te demande quelque chose, à la maison.`];
   if (I?.vakNow && t.getDate() % 3 === 0) return ["Ik mis de klas een beetje… Gelukkig ben jij er om voor mij te zorgen.", "La classe me manque un peu… Heureusement que tu es là pour t'occuper de moi."];
   if (S.name === "winter" && t.getDate() % 4 === 1) return ["Brrr! Gelukkig heb ik mijn sjaal.", "Brrr ! Heureusement, j'ai mon écharpe."];
   if (S.name === "zomer" && !night && t.getDate() % 4 === 1) return ["Zalig, die zon!", "Le soleil, quel bonheur !", "happy"];
@@ -675,36 +825,60 @@ function bindTickle(scope = $app) {
   });
 }
 
-// Les cartes qui demandent quelque chose : nom, cours du jeudi, nouvelle graine, engrais
+// Le sachet de graines, à la couleur de la tulipe
+function seedPacket(c, cls = "") {
+  return `<svg class="packet ${cls}" viewBox="0 0 40 50" aria-hidden="true"><path d="M5 6h30l-1.5 40H6.5z" fill="#efe3cc"/><path d="M5 6l3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4z" fill="#dccaa8"/>
+    <rect x="8" y="11" width="24" height="27" rx="5" fill="#fffaf0"/><path d="M20 36V24" stroke="#5f9e6e" stroke-width="2" stroke-linecap="round"/><path d="M20 32q-5-.6-6.6-4.8 4.8.4 6.6 4.8z" fill="#7fbf8f"/>
+    <g transform="translate(20 20.5) scale(.92)"><path d="${TULIP}" transform="translate(-12 -8)" fill="${c}" stroke="${mixHex(c, "#000000", .2)}" stroke-width=".7"/></g><path d="M10 41h20" stroke="#dccaa8" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+const seedGroups = () => SEEDS.map(s => ({ ...s, n: state.seeds.filter(c => c === s.c).length })).filter(s => s.n);
+const seedPicker = () => state.seeds.length ? `<p class="fr" style="margin-top:12px">Ou une graine de ta réserve :</p><div class="seed-pick">${seedGroups().map(s =>
+  `<button class="ghost" data-plant-seed="${s.c}" data-stock="1">${seedPacket(s.c)}<span>Tulipe ${esc(s.fr)}${s.n > 1 ? ` ×${s.n}` : ""}</span></button>`).join("")}</div>` : "";
+
+// Les cartes qui demandent quelque chose : graine, nom, cours du jeudi, rempotage, engrais
 function askCard(L) {
   const k = todayKey();
-  if (L.dried) return `<section class="card ask"><p class="big">Een nieuw zaadje?</p><p class="fr">${frNb(`${pName()} a séché après trois semaines sans eau. Une nouvelle graine t'attend, gratuite.`)}</p>
-    <div class="row"><button class="cta" id="replant">Planter une graine</button></div></section>`;
-  if (!state.plant.name) return `<section class="card ask" id="name-card"><p class="big">Hoe heet je plantje?</p><p class="fr">Comment s'appelle ta plante ?</p>
+  if (!L.alive.length) {
+    const dead = L.plants.find(p => p.dried);
+    return `<section class="card ask"><p class="big">Een nieuw zaadje?</p><p class="fr">${frNb(dead ? `${dead.name || "Ta plante"} a séché après trois semaines sans eau. Une nouvelle graine t'attend, gratuite.` : "Une graine de tulipe t'attend, gratuite.")}</p>
+      <div class="row"><button class="cta" data-plant-seed="${SEED0}">Planter une graine</button></div>${seedPicker()}</section>`;
+  }
+  const nameless = L.alive.find(p => !p.name);
+  if (nameless) return `<section class="card ask" id="name-card" data-id="${nameless.id}"><p class="big">Hoe heet je plantje?</p><p class="fr">${nameless === L.main ? "Comment s'appelle ta plante ?" : `Comment s'appelle ta nouvelle tulipe ${esc(seedOf(nameless.color).fr)} ?`}</p>
     <div class="names" id="names"></div><button class="reshuffle" id="shuffle">↻ Andere voorstellen</button>
     <div class="own" id="own"><input id="own-name" maxlength="16" autocomplete="off" placeholder="Typ een naam…" aria-label="Nom de la plante"><button class="cta" id="own-ok">Oké</button></div></section>`;
   const lesQ = askLesToday() ? [k, "Was je in de les vandaag?", "Tu étais au cours aujourd'hui ? (sur l'honneur)"]
     : L.pendingLes ? [L.pendingLes, "Was je donderdag in de les?", `Tu étais au cours le jeudi ${dateFr(fromKey(L.pendingLes))} ? (sur l'honneur)`] : null;
   if (lesQ) return `<section class="card ask"><p class="big">${esc(lesQ[1])}</p><p class="fr">${frNb(lesQ[2])}</p>
     <div class="row"><button class="cta" data-les="${lesQ[0]}" data-yes="1">Ja!</button><button class="ghost" data-les="${lesQ[0]}" data-yes="">Nee</button></div></section>`;
+  const ripe = L.alive.find(p => p.g >= BLOOM && state.later[p.id] !== k);
+  if (ripe) { const nm = esc(ripe.name);
+    return `<section class="card ask repot-card">${potSVG({ color: ripe.color, size: ripe.eng }, "happy", "mini")}<div><p class="big">${nm} is volgroeid!</p>
+      <p class="fr">${frNb(`${ripe.name} a fleuri. Rempote-la dans un grand pot, à la maison : elle rejoindra Mijn tuin et ne séchera jamais${ripe.eng < 2 ? ", et sa fleur pourra encore grandir" : ""}. Sa place sera libre pour une nouvelle graine.`)}</p>
+      <div class="row"><button class="cta" data-repot="${ripe.id}">Rempoter ${nm}</button><button class="ghost" data-later="${ripe.id}">Plus tard</button></div></div></section>`; }
   if (L.foundToday && L.stock > 0 && state.engSeen !== k) return engCard(L);
   return "";
 }
-const engCard = L => `<section class="card ask eng-card" id="eng-card">${BAG}<p class="big">Een zakje plantenvoeding!</p>
-  <p class="fr">${frNb(`Un sachet d'engrais : un jour de pousse en plus, et une fleur plus grosse.${L.stock > 1 ? ` Tu en as ${L.stock}.` : ""}`)}</p>
-  <div class="row"><button class="cta" id="eng-give">Donner à ${esc(pName())}</button><button class="ghost" id="eng-keep">Garder</button></div></section>`;
+// Les plantes qui peuvent encore profiter d'un engrais
+const engTargets = L => L.alive.filter(p => !(p.g >= BLOOM && p.eng >= 2));
+function engCard(L) {
+  const T = engTargets(L);
+  return `<section class="card ask eng-card" id="eng-card">${BAG}<p class="big">Een zakje plantenvoeding!</p>
+  <p class="fr">${frNb(`Un sachet d'engrais : un jour de pousse en plus, et une fleur plus grosse.${L.stock > 1 ? ` Tu en as ${L.stock}.` : ""}${T.length ? "" : " Tes plantes sont déjà au maximum : garde-le pour la maison."}`)}</p>
+  <div class="row">${T.map(p => `<button class="cta" data-eng="${p.id}">Donner à ${esc(p.name || "ta plante")}</button>`).join("")}<button class="ghost" id="eng-keep">Garder</button></div></section>`;
+}
 function bindAsk(after) {
   const k = todayKey();
-  document.getElementById("replant")?.addEventListener("click", () => {
-    state.plant = { name: "", born: k, g0: 0, eng0: 0, color: state.plant.color || "#f28b9b" };
-    save("profil"); plantFlash = ["Hallo! Ik ben een nieuw zaadje. Hoe heet ik?", "Coucou ! Je suis une nouvelle graine. Comment je m'appelle ?", "happy", "bounce"]; after();
-  });
+  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, !!b.dataset.stock)) after(); });
   const names = document.getElementById("names");
   if (names) {
+    const id = document.getElementById("name-card").dataset.id;
     const setName = n => {
-      n = n.replace(/[<>&"]/g, "").trim().slice(0, 16); if (!n) return;
-      state.plant.name = n; save("profil");
-      plantFlash = [`Hallo! Ik ben ${n}. Zorg je goed voor mij?`, `Coucou ! Je suis ${n}. Tu prendras bien soin de moi ?`, "happy", "bounce"]; after();
+      if (!renamePlant(id, n)) return;
+      n = cleanName(n);
+      plantFlash = id === mainOf()?.id ? [`Hallo! Ik ben ${n}. Zorg je goed voor mij?`, `Coucou ! Je suis ${n}. Tu prendras bien soin de moi ?`, "happy", "bounce"]
+        : [`Welkom, ${n}! Nu zijn we met ${life().alive.length}.`, `Bienvenue, ${n} ! Maintenant, nous sommes ${life().alive.length}. Les réponses arrosent les plantes l'une après l'autre.`, "happy", "bounce"];
+      after();
     };
     const draw = () => {
       names.innerHTML = suggestNames().map(n => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("") + `<button class="other" id="other">Andere naam…</button>`;
@@ -723,23 +897,158 @@ function bindAsk(after) {
     else plantFlash = ["Geen erg! Dan geven we gewoon water met een paar oefeningen.", "Pas grave ! Alors on arrose avec quelques exercices."];
     after();
   });
+  $app.querySelectorAll("[data-repot]").forEach(b => b.onclick = () => {
+    const p = life().plants.find(x => x.id === b.dataset.repot);
+    const r = p && repot(p.id);
+    if (!r) return;
+    plantFlash = r === "seed" ? [`Joepie! ${p.name} woont nu thuis, in een grote pot. En ik ben een nieuw zaadje. Hoe heet ik?`, `Youpi ! ${p.name} habite maintenant à la maison, dans un grand pot. Et moi, je suis une nouvelle graine. Comment je m'appelle ?`, "happy", "bounce"]
+      : [`Joepie! ${p.name} woont nu thuis, in een grote pot.`, `Youpi ! ${p.name} habite maintenant à la maison, dans un grand pot. Tu la retrouves à Thuis.`, "happy", "bounce"];
+    confetti(); after();
+  });
+  $app.querySelectorAll("[data-later]").forEach(b => b.onclick = () => {
+    state.later[b.dataset.later] = k; save("profil");
+    plantFlash = ["Goed, dan blijf ik nog even in de tuin.", "D'accord, je reste encore un peu au jardin. Mais n'oublie pas de m'arroser !"]; after();
+  });
   bindEng(after);
 }
-function giveEngrais() {
-  const L = life();
-  if (L.stock < 1 || L.dried) return false;
-  state.gifts.push(todayKey()); state.engSeen = todayKey(); save("profil");
-  const N = life();
-  plantFlash = N.g >= BLOOM ? [`Mmm, plantenvoeding! Mijn bloem is nu ${SIZE_NL[N.eng]}.`, `Miam, de l'engrais ! Ma fleur est maintenant ${N.eng >= 2 ? "magnifique" : "plus belle"}.`, "happy", "bounce"]
-    : ["Mmm, plantenvoeding! Ik groei een beetje sneller.", "Miam, de l'engrais ! Je grandis un peu plus vite.", "happy", "bounce"];
-  return true;
-}
 function bindEng(after) {
-  document.getElementById("eng-give")?.addEventListener("click", () => { if (giveEngrais()) after(); });
+  $app.querySelectorAll("[data-eng]").forEach(b => b.onclick = () => { if (giveEngrais(b.dataset.eng)) after(b.dataset.eng); });
   document.getElementById("eng-keep")?.addEventListener("click", () => {
     state.engSeen = todayKey(); save("profil");
     plantFlash = ["Goed, ik bewaar het voor later.", "D'accord, je le garde pour plus tard. Tu le retrouves à Thuis."]; after();
   });
+}
+
+// ── Les dessins : une plante du jardin, une plante en grand pot ──
+function mascotOf(p, mood, cls = "", extra = {}) {
+  const P = plantNow(p ?? null), S = seasonOf(), night = isNight();
+  mood ||= P.dried ? "dried" : P.thirst ? "thirsty" : night ? "sleepy" : "awake";
+  const acc = S.name === "winter" ? "scarf" : S.name === "zomer" && !night && !["sleepy", "dried", "thirsty", "oops"].includes(mood) ? "shades" : "";
+  return plantSVG({ ...P, mood, cls, acc, ...extra });
+}
+function mascot(mood, cls = "", extra = {}) { return mascotOf(mainOf(), mood, cls, extra); }
+function potSVG(pot, mood, cls = "") {
+  const s = state.pots.includes(pot) ? potState(pot).size : pot.size ?? 0, S = seasonOf(), night = isNight();
+  mood ||= night ? "sleepy" : "awake";
+  // À la maison, il fait bon : pas d'écharpe, mais les lunettes de soleil en été
+  const acc = S.name === "zomer" && !night && !["sleepy", "thirsty", "oops"].includes(mood) ? "shades" : "";
+  return plantSVG({ g: BLOOM, eng: s, color: pot.color, mood, cls, acc, pot: "big" });
+}
+
+// ── Petits outils pour parler de plusieurs plantes ──
+const et = a => a.length < 2 ? (a[0] ?? "") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1];
+const nmOf = p => p?.name || "ta graine";
+const pnameTag = p => p?.name ? `<span class="pname">${esc(p.name)}</span>` : "";
+function questLine(pot, { r, grew }) {
+  const s = potState(pot).size;
+  if (r.startsWith("seed:")) { const S = seedOf(r.slice(5)); return [`Dankjewel! Kijk, een zakje zaadjes voor jou: een ${S.nl} tulp!`, `Merci ! Regarde, une graine pour toi : une tulipe ${S.fr} !`, "happy"]; }
+  if (r === "eng") return ["Dankjewel! Kijk, een zakje plantenvoeding voor jou!", "Merci ! Regarde, un sachet d'engrais pour toi !", "happy"];
+  if (grew) return [`Dankjewel! Kijk, mijn bloem is gegroeid: ze is nu ${SIZE_NL[s]}!`, `Merci ! Regarde, ma fleur a grandi : elle est maintenant ${SIZE_FR[s]} !`, "happy"];
+  return ["Dankjewel! Dat deed deugd.", "Merci ! Ça m'a fait du bien.", "happy"];
+}
+function seedCard(c, L) {
+  const S = seedOf(c), room = L.alive.length < MAX_PLANTS;
+  return `<section class="card ask seed-card" id="seed-card">${seedPacket(c, "big")}<p class="big">Een zakje zaadjes!</p>
+    <p class="fr">${frNb(`Une graine de tulipe ${S.fr}. ${room ? "Plante-la tout de suite, ou garde-la : tu la retrouves à Thuis." : "Tu as déjà 3 plantes qui poussent : elle t'attend à Thuis."}`)}</p>
+    <div class="row">${room ? `<button class="cta" data-plant-seed="${c}" data-stock="1">Planter</button>` : ""}<button class="ghost" id="seed-keep">${room ? "Garder" : "Oké"}</button></div></section>`;
+}
+
+// ── Thuis : une plante qui pousse, une tulipe de Mijn tuin ──
+function gardenPanel(p, L) {
+  const nm = esc(p.name || "Nouvelle graine"), [stNl, stFr] = plantStage(p), idx = L.alive.indexOf(p), j = BLOOM - p.g, s = j > 1 ? "s" : "";
+  const note = p.dried ? `Elle a séché après trois semaines sans eau.${L.alive.length ? " Tu peux la retirer pour faire de la place." : " Une graine gratuite t'attend."}`
+    : p.g < BLOOM ? `Encore ${j} jour${s} arrosé${s} avant la fleur.${p.thirst ? " Elle a soif !" : ""}${idx > 0 ? ` Elle boit après ${et(L.alive.slice(0, idx).map(nmOf))} : ${state.goal * (idx + 1)} réponses par jour pour l'arroser.` : ""}`
+    : `Elle a fleuri !${p.eng < 2 ? " Un engrais rendrait sa fleur encore plus belle." : ""} Rempote-la pour qu'elle rejoigne Mijn tuin.`;
+  const canGive = L.stock > 0 && !p.dried && !(p.g >= BLOOM && p.eng >= 2);
+  return `<section class="panel plant-panel" data-plant data-id="${p.id}">
+    <button class="ph-plant" data-tap aria-label="Chatouiller ${nm}">${mascotOf(p)}${pnameTag(p)}</button>
+    <div>
+      <h2 class="sec">${nm} <small>· ${esc(stNl)}</small></h2>
+      <p class="sec-sub">${esc(cap(stFr))}. ${frNb(note)}</p>
+      <div class="row">
+        ${p.g >= BLOOM && !p.dried ? `<button class="cta" data-repot="${p.id}">Rempoter à la maison</button>` : ""}
+        ${canGive ? `<button class="${p.g >= BLOOM ? "ghost" : "cta"} eng-btn" data-eng="${p.id}">${BAG}Donner un engrais <small>(${L.stock})</small></button>` : ""}
+        ${p.dried && L.alive.length ? `<button class="ghost" data-compost="${p.id}">Retirer cette plante</button>` : ""}
+        ${!p.dried ? `<button class="ghost" data-rename>${p.name ? "Changer de nom" : "Lui donner un nom"}</button>` : ""}
+      </div>
+      <div class="own"><input maxlength="16" autocomplete="off" value="${esc(p.name || "")}" aria-label="Nom de la plante"><button class="cta">Oké</button></div>
+    </div></section>`;
+}
+function potCard(pot, L) {
+  const st = potState(pot), nm = esc(pot.name), sulk = st.asking && st.wait >= 3;
+  const req = !st.asking ? null : st.kind === "eng" ? ["Heb je een zakje plantenvoeding voor mij?", "Tu as un sachet d'engrais pour moi ? Ma fleur grandirait tout de suite."]
+    : ["Geef je me wat water? Tien vraagjes over wat we samen geleerd hebben!", "Tu me donnes un peu d'eau ? Dix questions sur ce qu'on a appris ensemble."];
+  if (sulk) { req[0] = "Hmpf… Ik wacht al een paar dagen. " + req[0]; req[1] = "Hmpf… J'attends depuis quelques jours. " + req[1]; }
+  const btns = !st.asking ? "" : st.kind === "eng" && L.stock > 0
+    ? `<button class="cta eng-btn" data-eng="${pot.id}">${BAG}Donner un engrais <small>(${L.stock})</small></button><button class="ghost" data-quest="${pot.id}">Ou ${QUEST_N} questions</button>`
+    : `<button class="cta" data-quest="${pot.id}">Arroser · ${QUEST_N} questions</button>`;
+  return `<div class="pot-card${st.asking ? " asking" : ""}">
+    ${req ? `<div class="bubble"><b class="bang">!</b>${esc(req[0])}<small>${frNb(req[1])}</small></div>` : ""}
+    <button class="ph-plant" data-tap aria-label="Chatouiller ${nm}">${potSVG(pot, sulk ? "thirsty" : "")}<span class="pname">${st.size >= 2 ? STAR : ""}${nm}</span></button>
+    <p class="pot-info"><b>${esc(cap(SIZE_FR[st.size]))} tulipe ${esc(seedOf(pot.color).fr)}</b><br>fleurie le ${esc(dateFr(fromKey(pot.bloomed)))}</p>
+    <p class="note">${st.size >= 2 ? "Fleur magnifique !" : frNb(`Encore ${st.toGrow} demande${st.toGrow > 1 ? "s" : ""} d'eau pour une fleur plus grosse.`)}</p>
+    ${btns ? `<div class="row">${btns}</div>` : ""}${st.asking && st.kind === "eng" && !L.stock ? `<p class="note">${frNb(`Pas d'engrais en réserve : ${QUEST_N} questions lui feront plaisir aussi.`)}</p>` : ""}
+  </div>`;
+}
+
+// ── « Partager mon jardin » : une image dessinée ici même, sans serveur ──
+function gardenImage() {
+  const L = life(), W = 1080, u = 2.8, cols = 3, cw = W / cols, top = 210;
+  const cells = [...state.pots.map(p => { const s = potState(p).size;
+      return { svg: potSVG(p, "happy"), name: p.name, l1: `${cap(SIZE_FR[s])} tulipe ${seedOf(p.color).fr}`, l2: `fleurie le ${dateFr(fromKey(p.bloomed))}`, star: s >= 2 }; }),
+    ...L.alive.map(p => ({ svg: mascotOf(p, "happy"), name: p.name || "Nouvelle graine", l1: cap(plantStage(p)[1]), l2: p.g >= BLOOM ? "en fleur" : "en train de pousser", star: false }))];
+  for (const c of cells) { const vb = /viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/.exec(c.svg); c.h = (vb ? +vb[4] : 134) * u; }
+  const font = `font-family="Fredoka, Nunito, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif"`;
+  let body = "", y = top;
+  // Une étagère par rangée de 3, aussi haute que sa plus grande plante
+  for (let r = 0; r * cols < cells.length; r++) {
+    const row = cells.slice(r * cols, r * cols + cols), base = y + Math.max(...row.map(c => c.h)) + 20;
+    body += `<rect x="60" y="${f2(base - 2)}" width="${W - 120}" height="14" rx="7" fill="#dcc39a"/>`;
+    row.forEach((c, i) => {
+      const cx = (W - row.length * cw) / 2 + i * cw + cw / 2, w = 88 * u;
+      body += c.svg.replace(/^<svg class="[^"]*"/, `<svg x="${f2(cx - w / 2)}" y="${f2(base - c.h)}" width="${f2(w)}" height="${f2(c.h)}"`).replace(/ style="[^"]*"/, "");
+      if (c.star) body += STAR.replace(/^<svg class="drop"/, `<svg x="${f2(cx + w / 2 - 50)}" y="${f2(base - 80)}" width="46" height="46"`);
+      body += `<text x="${f2(cx)}" y="${f2(base + 62)}" text-anchor="middle" ${font} font-size="46" font-weight="700" fill="#2f4a3a">${esc(c.name)}</text>
+        <text x="${f2(cx)}" y="${f2(base + 106)}" text-anchor="middle" ${font} font-size="30" font-weight="600" fill="#6b6457">${esc(c.l1)}</text>
+        <text x="${f2(cx)}" y="${f2(base + 144)}" text-anchor="middle" ${font} font-size="27" fill="#8a8273">${esc(c.l2)}</text>`;
+    });
+    y = base + 190;
+  }
+  const t = nu(), mastered = items(LESSONS.map(l => l.id)).filter(isMastered).length, best = Math.max(L.best, L.streak), H = Math.round(y + 110);
+  return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <rect width="${W}" height="${H}" fill="#fbf4e6"/><rect x="24" y="24" width="${W - 48}" height="${H - 48}" rx="44" fill="none" stroke="#efd9b8" stroke-width="4"/>
+    <text x="${W / 2}" y="122" text-anchor="middle" ${font} font-size="76" font-weight="700" fill="#2f6b4f">Mijn tuin</text>
+    <text x="${W / 2}" y="174" text-anchor="middle" ${font} font-size="28" fill="#8a8273">Oefenhoek · ${esc(dateFr(t))} ${t.getFullYear()}</text>
+    ${body}
+    <text x="${W / 2}" y="${H - 80}" text-anchor="middle" ${font} font-size="34" font-weight="700" fill="#2f4a3a">Record : ${best} jour${best > 1 ? "s" : ""} d'affilée${mastered ? ` · ${mastered} mots et règles maîtrisés` : ""}</text></svg>` };
+}
+function gardenPNG() {
+  const { W, H, svg } = gardenImage();
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; c.getContext("2d").drawImage(img, 0, 0); c.toBlob(b => b ? res(b) : rej(new Error("png")), "image/png"); };
+    img.onerror = () => rej(new Error("svg"));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
+// Deux temps : on prépare l'image (aperçu), puis « Envoyer » ouvre le partage du téléphone (WhatsApp, Messages…)
+async function shareGarden() {
+  const box = document.getElementById("share-box");
+  if (!box) return;
+  box.innerHTML = `<p class="note">Je prépare l'image…</p>`;
+  let blob;
+  try { blob = await gardenPNG(); } catch { box.innerHTML = `<p class="note">Oups, l'image n'a pas pu être créée sur cet appareil.</p>`; return; }
+  const file = new File([blob], "mijn-tuin.png", { type: "image/png" }), url = URL.createObjectURL(blob);
+  const canShare = !!navigator.canShare?.({ files: [file] });
+  box.innerHTML = `<img src="${url}" alt="Mijn tuin : l'image à partager">
+    <div class="row"><button class="cta" id="share-send">${canShare ? "Envoyer" : "Télécharger l'image"}</button><button class="ghost" id="share-close">Fermer</button></div>
+    <p class="note">${canShare ? "Choisis WhatsApp (ou une autre app) dans la fenêtre de partage." : "Ensuite, envoie l'image depuis WhatsApp ou ta messagerie."}</p>`;
+  document.getElementById("share-send").onclick = async () => {
+    if (canShare) { try { await navigator.share({ files: [file], title: "Mijn tuin" }); } catch {} return; }
+    const a = document.createElement("a"); a.href = url; a.download = "mijn-tuin.png"; document.body.append(a); a.click(); a.remove();
+  };
+  document.getElementById("share-close").onclick = () => { box.innerHTML = ""; URL.revokeObjectURL(url); };
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 // ═════════════════════════ Le village ═════════════════════════
@@ -931,7 +1240,8 @@ const canalY = x => canalPts.reduce((best, pt) => Math.abs(pt[0] - x) < Math.abs
 function badgeFor(id) {
   if (id === "watertoren") return examState() === "ready" ? "!" : 0;
   if (id === "sporthal") return poolFor.weak().length;
-  if (id === "thuis" || id === "park") return 0;
+  if (id === "thuis") return potsAsking().length ? "!" : 0;
+  if (id === "park") return 0;
   return poolFor[id]().filter(isDue).length;
 }
 function mapSVG() {
@@ -1163,9 +1473,10 @@ const SAY = {
   again: ["Geen erg, we zien dat straks nog eens.", "Pas grave, on le revoit tout à l'heure."],
   oops: [["Oei! Volgende keer beter.", "Oups ! Ce sera pour la prochaine fois."], ["Niet erg, zo leer je het!", "Pas grave, c'est comme ça qu'on apprend !"]]
 };
+let sessPlant = null;   // pendant une demande de Mijn tuin, c'est cette tulipe qui t'accompagne
 function setBuddy(mood, cls, [nl, fr]) {
   const sb = document.getElementById("sb");
-  if (sb) sb.innerHTML = `${mascot(mood, cls)}<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div>`;
+  if (sb) sb.innerHTML = `${sessPlant ? potSVG(sessPlant, mood, cls) : mascot(mood, cls)}<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div>`;
 }
 
 // ═════════════════════════ Déroulement d'une séance ═════════════════════════
@@ -1182,7 +1493,7 @@ function runSession(queue, pool, again, back, opts = {}) {
   const bindQuit = () => document.getElementById("quit").onclick = () => finish();
   const next = () => { i++; step(); };
   const addXp = n => { xpGained += n; state.xp += n; };
-  const finish = () => done({ ok, asked, best, mistakes, again, back, before, exam: opts.exam,
+  const finish = () => done({ ok, asked, best, mistakes, again, back, before, exam: opts.exam, quest: opts.quest,
     vine: { leaves, total: queue.length, done: i, completed: i >= queue.length } });
 
   function step() {
@@ -1326,37 +1637,54 @@ function describe(it) {
   return `${esc(it.question)} → <b>${esc(it.reponse)}</b>${it.explication ? ` <span class="muted">· ${esc(it.explication)}</span>` : ""}`;
 }
 
-function done({ ok, asked, best, mistakes, again, back, before, vine, exam }) {
-  inSession = false; keyHandler = null;
-  const k = todayKey();
+function done({ ok, asked, best, mistakes, again, back, before, vine, exam, quest }) {
+  inSession = false; keyHandler = null; sessPlant = null;
+  const k = todayKey(), pot = quest ? state.pots.find(p => p.id === quest) : null;
   if (exam && !asked) delete state.exams[k];   // quitté avant la première question : la tentative ne compte pas
+  const completed = !!(vine && vine.completed && asked);
+  let qres = null, seed = null;
+  if (pot && completed && potState(pot).asking) qres = finishQuest(pot, "water");
+  else if (!exam && !pot && completed) seed = maybeSeed();
   save("profil");
-  const L = life(), name = esc(pName()), pct = asked ? Math.round(ok / asked * 100) : 0;
-  const watered = !before.wet && L.wet, passed = exam && ok >= EXAM_PASS;
-  const leaf = L.g > before.g && L.g < 11 && Math.floor(L.g / 2) > Math.floor(before.g / 2);
-  const bud = before.g < 11 && L.g >= 11 && L.g < BLOOM, bloomed = before.g < BLOOM && L.g >= BLOOM;
-  const left = Math.max(0, state.goal - todayH().total), nog = `${left} réponse${left > 1 ? "s" : ""}`;
+  const L = life(), pct = asked ? Math.round(ok / asked * 100) : 0, goal = state.goal, th = todayH();
+  const was = id => before.plants.find(b => b.id === id);
+  // Les plantes arrosées pendant cette séance ; c'est la dernière qui parle (ou celle qui attend encore de l'eau)
+  const newly = L.alive.filter(p => p.wet && !was(p.id)?.wet);
+  const F = newly[newly.length - 1] || L.next || L.main, fb = (F && was(F.id)) || F || { g: 0 }, fg = F?.g ?? 0;
+  const watered = newly.length > 0, passed = exam && ok >= EXAM_PASS;
+  const leaf = fg > fb.g && fg < 11 && Math.floor(fg / 2) > Math.floor(fb.g / 2);
+  const bud = fb.g < 11 && fg >= 11 && fg < BLOOM, bloomed = fb.g < BLOOM && fg >= BLOOM;
+  const fi = L.alive.indexOf(F), left = Math.max(0, goal * (fi + 1) - th.total), nog = `${left} réponse${left > 1 ? "s" : ""}`;
+  const together = newly.length > 1;
   const [nl, fr, mood] = !asked ? ["Tot straks!", "À tout à l'heure !"]
+    : pot ? (qres ? questLine(pot, qres) : ["Tot straks! Ik wacht op je.", "À tout à l'heure ! Je t'attends."])
     : exam ? (passed ? ["Geslaagd! Er zit extra water in de watertoren.", `Réussi ! Un jour de réserve en plus : ${L.reserve}/${RESERVE_MAX}.`, "happy"]
       : ["Net niet… Morgen mag je opnieuw!", `Il fallait ${EXAM_PASS} bonnes réponses. Demain, nouvelle tentative !`, "oops"])
     : bloomed ? ["Kijk, ik bloei!", "Regarde, je fleuris !", "happy"]
     : bud ? ["Kijk, een knopje!", "Regarde, un bouton de fleur !", "happy"]
+    : together ? [`Amai, we hebben ${newly.length === 2 ? "allebei" : "allemaal"} genoeg water!`, `Waouh, nous avons ${newly.length === 2 ? "toutes les deux" : "toutes"} assez d'eau !`, "happy"]
     : watered && leaf ? ["Amai, ik heb genoeg water! Kijk, een nieuw blaadje!", "Waouh, j'ai assez d'eau ! Regarde, une nouvelle feuille !", "happy"]
     : watered ? ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui, je grandis.", "happy"]
-    : !L.wet && !L.dried ? ["Merci! Nog een beetje water en ik groei.", `Merci ! Encore ${nog} et je grandis.`]
+    : F && !F.wet && !F.dried ? ["Merci! Nog een beetje water en ik groei.", `Merci ! Encore ${nog} et je grandis.`]
     : pct >= 85 ? ["Proficiat! Dat was straf.", "Bravo ! C'était impressionnant.", "happy"]
     : pct >= 60 ? ["Goed bezig!", "Bien joué !", "happy"] : ["Niet opgeven! Zo leer je het.", "On ne lâche rien ! C'est comme ça qu'on apprend."];
-  const title = exam ? `${ok}/${EXAM_N}` : !asked ? "Tot straks!" : pct >= 85 ? "Proficiat!" : pct >= 60 ? "Goed bezig!" : "Niet opgeven!";
+  const title = exam ? `${ok}/${EXAM_N}` : !asked ? "Tot straks!" : pot ? (qres ? "Dankjewel!" : "Tot straks!") : pct >= 85 ? "Proficiat!" : pct >= 60 ? "Goed bezig!" : "Niet opgeven!";
   const sub = exam ? (passed ? "Examen réussi : +1 jour de réserve." : `Examen : ${EXAM_PASS} bonnes réponses pour réussir.`)
-    : !asked ? "Séance interrompue avant la première question." : `${ok} bonne(s) réponse(s) sur ${asked}.`;
+    : !asked ? "Séance interrompue avant la première question."
+    : pot && qres ? `${pot.name} est arrosée : ${ok} bonne(s) réponse(s) sur ${asked}.${qres.grew ? ` Sa fleur est maintenant ${SIZE_FR[potState(pot).size]}.` : ""}`
+    : pot ? `${pot.name} attend toujours : termine les ${QUEST_N} questions pour l'arroser.`
+    : `${ok} bonne(s) réponse(s) sur ${asked}.`;
   const backLabel = back === "kaart" ? "Retour à la carte" : `Retour : ${PLACES[back].nl}`;
   const bloom = !!(vine && vine.completed && asked) && !exam;
   const eng = asked && L.foundToday && L.stock > 0 && state.engSeen !== k && !L.dried;
-  const toTower = !exam && L.wet && examState(L) === "ready";
+  const toTower = !exam && !pot && L.wet && examState(L) === "ready";
+  const seedC = seed ? seed.c : qres?.r.startsWith("seed:") ? qres.r.slice(5) : null;
+  const who = pot ? { name: pot.name } : F;
+  const pic = pot ? potSVG(pot, mood, "bounce") : mascotOf(F, mood, watered || bloomed || passed ? "bounce" : "", { newLeaf: leaf, bloom: bloomed });
   $app.innerHTML = `${vine ? `<div class="sess-top done-top">${vineBox(vine.done, vine.total)}</div>` : ""}<div class="qcard done">
-    <div class="done-plant" data-plant><button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascot(mood, watered || bloomed || passed ? "bounce" : "", { newLeaf: leaf, bloom: bloomed })}${state.plant.name ? `<span class="pname">${name}</span>` : ""}</button>
+    <div class="done-plant" data-plant><button class="ph-plant" data-tap aria-label="Chatouiller ${esc(nmOf(who))}">${pic}${pnameTag(who)}</button>
       <div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>
-    ${watered ? `<span class="badge-goal">${drop("full")} ${name} est arrosée !</span>` : ""}${exam ? `<div class="done-tower">${towerSVG(L.reserve)}<small>${L.reserve}/${RESERVE_MAX} jour${L.reserve > 1 ? "s" : ""} de réserve</small></div>` : ""}
+    ${watered ? `<span class="badge-goal">${drop("full")} ${esc(et(newly.map(nmOf)))} ${newly.length > 1 ? "sont arrosées" : "est arrosée"} !</span>` : ""}${exam ? `<div class="done-tower">${towerSVG(L.reserve)}<small>${L.reserve}/${RESERVE_MAX} jour${L.reserve > 1 ? "s" : ""} de réserve</small></div>` : ""}
     <div class="big">${esc(title)}</div>
     <p class="muted">${esc(sub)}</p>
     <div class="done-stats">
@@ -1364,6 +1692,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam }) {
       <div><span class="num">${pct}%</span><span>de réussite</span></div>
       <div><span class="num">×${best}</span><span>meilleure série</span></div>
     </div>
+    ${seedC ? seedCard(seedC, L) : ""}
     ${eng ? engCard(L) : ""}
     ${mistakes.length ? `<h3>À retenir</h3><ul class="mistakes">${mistakes.slice(0, 8).map(m => `<li>${describe(m)}</li>`).join("")}</ul>
       ${mistakes.length > 8 ? `<details class="more"><summary>Voir les ${mistakes.length - 8} autres</summary><ul class="mistakes">${mistakes.slice(8).map(m => `<li>${describe(m)}</li>`).join("")}</ul></details>` : ""}` : ""}
@@ -1371,12 +1700,14 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam }) {
   renderMe();
   if (vine) paintVine(document.getElementById("vine"), bloom ? vine.total : vine.done, vine.total, vine.leaves, { bloom });
   window.scrollTo(0, 0);
-  if (asked && (pct >= 60 || watered || passed || bloomed)) confetti();
+  if (asked && (pct >= 60 || watered || passed || bloomed || qres)) confetti();
   bindTickle();
-  bindEng(() => {
+  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, true)) go("kaart"); });
+  document.getElementById("seed-keep")?.addEventListener("click", () => document.getElementById("seed-card")?.remove());
+  bindEng(id => {
     const f = plantFlash || ["", ""]; plantFlash = null;
-    const box = $app.querySelector(".done-plant");
-    box.querySelector(".mascot").outerHTML = mascot("happy", "bounce", { bloom: life().g >= BLOOM });
+    const box = $app.querySelector(".done-plant"), p = id && life().plants.find(x => x.id === id);
+    if (p) box.querySelector(".ph-plant").innerHTML = mascotOf(p, "happy", "bounce", { bloom: p.g >= BLOOM }) + pnameTag(p);
     box.querySelector(".bubble").innerHTML = `${esc(f[0])}<small>${frNb(f[1])}</small>`;
     document.getElementById("eng-card")?.remove();
     renderMe();
@@ -1392,34 +1723,39 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam }) {
 function home() {
   const { due, fresh } = dailyPlan();
   const L = life(), I = lesInfo(), th = todayH(), n = due.length + fresh.length, night = isNight(), hour = nu().getHours();
-  const name = esc(pName()), left = Math.max(0, state.goal - th.total), minutes = Math.max(1, Math.round(left * .25));
+  const M = L.main, A = L.alive, goal = state.goal, name = esc(pName());
+  const left = Math.max(0, goal * A.length - th.total), minutes = Math.max(1, Math.round(left * .25));
+  const nx = L.next, ni = A.indexOf(nx), thirsty = A.filter(p => !p.wet);
   const [say, sayFr, mood, cls] = plantSays(L, I);
   const ex = examState(L);
-  const sub = L.today === "c" ? `Le cours compte comme arrosage : <b>${name}</b> est arrosée`
-    : L.wet ? `<b>${th.total}/${state.goal}</b> · ${name} est arrosée pour aujourd'hui`
-    : `<b>${th.total}/${state.goal}</b> réponses · encore ${left} pour arroser ${name}`;
+  // Les réponses remplissent les plantes l'une après l'autre : la jauge montre celle qu'on arrose maintenant
+  const sub = L.today === "c" ? `Le cours compte comme arrosage : <b>${esc(et(A.map(nmOf)))}</b> ${A.length > 1 ? "sont arrosées" : "est arrosée"}`
+    : L.allWet ? `<b>${th.total}</b> réponses · ${A.length > 1 ? "toutes tes plantes sont arrosées" : `${name} est arrosée`} pour aujourd'hui`
+    : `<b>${Math.max(0, th.total - goal * ni)}/${goal}</b> réponses · encore ${goal * (ni + 1) - th.total} pour arroser ${esc(nmOf(nx))}${ni > 0 ? ` (${esc(et(A.slice(0, ni).map(nmOf)))} : arrosée${ni > 1 ? "s" : ""})` : ""}`;
   const more = n ? "Continuer la séance" : "Encore une série";
-  const cta = L.dried ? "" : !L.wet ? `<button class="cta" id="go-water">Arroser ${name} · ${minutes} min</button>`
+  const cta = L.dried ? "" : !L.allWet ? `<button class="cta" id="go-water">Arroser ${esc(et(thirsty.map(nmOf)))} · ${minutes} min</button>${L.wet && ex === "ready" ? `<button class="ghost" data-go="watertoren">De watertoren</button>` : ""}`
     : ex === "ready" ? `<button class="cta" data-go="watertoren">Passer à De watertoren</button><button class="ghost" id="go-water">${more}</button>`
     : `<button class="ghost" id="go-water">${more}</button>`;
   const lead = n ? `<b>${due.length}</b> à revoir · <b>${fresh.length}</b> nouveauté${fresh.length > 1 ? "s" : ""}` : "Rien de prévu aujourd'hui : une série dans tout ce que tu as vu.";
   const where = night && (hour >= 21 || hour < 5) ? ["Nog even oefenen voor het slapengaan?", "Un dernier petit entraînement avant de dormir ?"] : ["Waar gaan we vandaag naartoe?", "Où va-t-on aujourd'hui ?"];
+  const others = L.plants.filter(p => p !== M);
+  const row = others.length ? `<div class="garden-row">${others.map(p => `<button class="gr-plant" data-tap data-who="${esc(nmOf(p))}" aria-label="Chatouiller ${esc(nmOf(p))}">${mascotOf(p)}${pnameTag(p)}${p.dried ? "" : `<i class="gr-w" title="${esc(DAY_FR[p.today] ?? "")}">${drop(p.wet ? "full" : p.today === "p" ? "half" : "empty")}</i>`}</button>`).join("")}</div>` : "";
   $app.innerHTML = `<div class="home">
     <section class="hero plant-hero" data-plant>
       <h1 class="sr-only">Oefenhoek</h1>
       <div class="ph-row">
-        <button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascot(mood, cls || "")}${state.plant.name ? `<span class="pname">${name}</span>` : ""}</button>
-        <div class="bubble" aria-live="polite">${esc(say)}<small>${frNb(sayFr)}</small></div>
+        <button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascotOf(M, mood, cls || "")}${pnameTag(M)}</button>
+        <div class="ph-side${row ? " with-row" : ""}"><div class="bubble" aria-live="polite">${esc(say)}<small>${frNb(sayFr)}</small></div>${row}</div>
       </div>
-      ${L.dried ? "" : `<div class="water">${gauge(L.wet ? state.goal : th.total)}<p>${sub}</p></div>`}
+      ${L.dried ? "" : `<div class="water">${gauge(L.allWet ? goal : Math.max(0, th.total - goal * ni))}<p>${sub}</p></div>`}
       ${cta ? `<div class="row cta-row">${cta}</div>` : ""}
-      ${!L.wet && !L.dried ? `<p class="lead">${lead}</p>` : ""}
+      ${!L.allWet && !L.dried ? `<p class="lead">${lead}</p>` : ""}
     </section>
     ${askCard(L)}
     ${lesCard(I)}
     <div class="quick">
         <button data-go="watertoren" class="q-icon"><span class="num">${TOWER_I}${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve</span></button>
-        <button data-go="thuis" class="q-icon"><span class="num">${BAG}${L.stock}</span><span>engrais</span></button>
+        <button data-go="thuis" class="q-icon"><span class="num">${BAG}${L.stock}</span><span>engrais${state.seeds.length ? ` · ${state.seeds.length} graine${state.seeds.length > 1 ? "s" : ""}` : ""}</span></button>
         <button data-go="thuis"><span class="num">${items(LESSONS.map(l => l.id)).filter(isMastered).length}</span><span>mots et règles maîtrisés</span></button>
         <button data-go="verbes" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
     </div>
@@ -1430,7 +1766,7 @@ function home() {
   </div>`;
   document.getElementById("go-water")?.addEventListener("click", startDaily);
   bindMap(); bindTickle(); bindAsk(render);
-  keyHandler = e => { if (e.key === "Enter" && !L.wet && !L.dried && e.target === document.body) { e.preventDefault(); startDaily(); } };
+  keyHandler = e => { if (e.key === "Enter" && !L.allWet && !L.dried && e.target === document.body) { e.preventDefault(); startDaily(); } };
 }
 
 // ═════════════════════════ De watertoren : l'examen du jour et la réserve ═════════════════════════
@@ -1670,14 +2006,18 @@ const RULES = [
   ["Arroser", "Chaque réponse est une goutte d'eau, juste ou fausse. Avec l'objectif du jour (20 réponses, réglable plus bas), ta plante est arrosée."],
   ["Grandir", "Chaque jour arrosé, elle grandit un peu : une feuille tous les 2 jours, un bouton au 11e jour, la fleur au 14e."],
   ["Un peu d'eau", "5 à 19 réponses : ni perte ni croissance, et ta série est en pause."],
-  ["Jour sans exercices", "Moins de 5 réponses : elle perd une feuille et a soif. Après trois semaines sans rien, elle sèche et une nouvelle graine t'attend."],
-  ["Jeudi de cours", "À partir de 17 h 45, elle te demande si tu étais au cours. « Ja! » compte comme un arrosage (sur l'honneur). Pas de question pendant les vacances."],
+  ["Jour sans exercices", "Moins de 5 réponses : elle perd une feuille et a soif. Après trois semaines sans rien, elle sèche. S'il ne reste aucune plante, une graine t'attend, gratuite."],
+  ["Jeudi de cours", "À partir de 17 h 45, elle te demande si tu étais au cours. « Ja! » compte comme un arrosage pour toutes tes plantes (sur l'honneur). Pas de question pendant les vacances."],
   ["De watertoren", "Un examen par jour, une seule tentative, ouvert après l'arrosage. 16/20 = +1 jour de réserve (3 au maximum). La réserve protège un jour raté."],
-  ["Engrais", "Trouvé au hasard, environ une fois par semaine si tu arroses chaque jour. Un jour de pousse en plus et une fleur plus grosse (klein, mooi, prachtig)."],
-  ["Série", "Les jours arrosés d'affilée, avec ton record. Les jours « un peu d'eau » et ceux protégés par la réserve ne la cassent pas."]
+  ["Engrais", "Trouvé au hasard, environ une fois par semaine si tu arroses chaque jour. Un jour de pousse en plus et une fleur plus grosse (petite, belle, magnifique)."],
+  ["Série", "Les jours arrosés d'affilée, avec ton record. Les jours « un peu d'eau » et ceux protégés par la réserve ne la cassent pas."],
+  ["Graines", "Une graine de couleur environ toutes les dix séances terminées, et parfois en cadeau d'une tulipe de Mijn tuin. Jusqu'à 3 plantes poussent en même temps."],
+  ["Plusieurs plantes", "Les réponses arrosent les plantes l'une après l'autre : avec 2 plantes, 20 réponses pour la première, puis 20 de plus pour la deuxième. La série suit la première."],
+  ["Rempoter", "Une plante en fleur peut aller dans un grand pot, à la maison : elle rejoint Mijn tuin et ne sèche plus jamais. Sa place est libre pour une nouvelle graine."],
+  ["Demandes", "Tous les 4 à 6 jours, une tulipe de Mijn tuin demande de l'eau (10 questions sur les leçons de l'époque où elle poussait) ou de l'engrais : un « ! » apparaît sur Thuis. Parfois, elle t'offre une graine ou un engrais. Toutes les 3 demandes d'eau, ou avec l'engrais demandé, sa fleur grossit. Si tu l'oublies, elle boude un peu, rien de plus."]
 ];
 function thuis() {
-  const all = items(LESSONS.map(l => l.id)), L = life(), name = esc(pName()), [stNl, stFr] = plantStage(L);
+  const all = items(LESSONS.map(l => l.id)), L = life();
   const last7 = state.history.filter(h => daysBetween(fromKey(h.date), nu()) < 7);
   const tot7 = last7.reduce((s, h) => s + h.total, 0), ok7 = last7.reduce((s, h) => s + h.ok, 0);
   // Les 4 dernières semaines, du lundi au dimanche
@@ -1686,30 +2026,27 @@ function thuis() {
     const d = addDays(start, j), rel = daysBetween(t0, d), c = L.codes[dayKey(d)];
     cells.push(`<i class="${rel === 0 ? "today" : ""}${rel > 0 ? " future" : ""}" title="${dateFr(d)} : ${rel > 0 ? "à venir" : DAY_FR[c] ?? "—"}">${rel > 0 ? "" : c === undefined ? drop("empty") : dayIcon(c)}<span>${d.getDate()}</span></i>`);
   }
-  const growNote = L.dried ? "Elle a séché : une nouvelle graine t'attend sur la carte."
-    : L.g < BLOOM ? `Encore ${BLOOM - L.g} jour${BLOOM - L.g > 1 ? "s" : ""} arrosé${BLOOM - L.g > 1 ? "s" : ""} avant la fleur.${L.thirst ? " Elle a soif !" : ""}`
-    : L.eng < 2 ? "Elle a fleuri ! Un engrais rendrait sa fleur encore plus belle." : "Elle est au maximum. Amai!";
-  const canGive = L.stock > 0 && !L.dried && !(L.g >= BLOOM && L.eng >= 2);
+  const full = L.alive.length >= MAX_PLANTS, groups = seedGroups(), pots = state.pots, rec = Math.max(L.best, L.streak);
+  const tuin = `<section class="panel tuin-panel" id="tuin"><h2 class="sec">Mijn tuin${pots.length ? ` <small>· ${pots.length} tulp${pots.length > 1 ? "en" : ""}</small>` : ""}</h2>
+      <p class="sec-sub">${frNb(pots.length ? "Tes tulipes rempotées vivent ici, sans jamais sécher. De temps en temps, l'une d'elles te demande de l'eau ou de l'engrais." : "Quand une plante a fleuri, rempote-la : elle viendra vivre ici, dans un grand pot, sans jamais sécher.")}</p>
+      ${pots.length ? `<div class="pots">${pots.map(p => potCard(p, L)).join("")}</div>` : ""}
+      <div class="tuin-foot"><span>Record : <b>${rec}</b> jour${rec > 1 ? "s" : ""} arrosé${rec > 1 ? "s" : ""} d'affilée</span><button class="ghost" id="share">Partager mon jardin</button></div>
+      <div id="share-box" class="share-box"></div></section>`;
+  const plants = `<h2 class="sec plants-h">Mijn plantjes <small>· ${L.alive.length}/${MAX_PLANTS}</small></h2>
+    ${L.plants.map(p => gardenPanel(p, L)).join("")}
+    ${!L.alive.length ? `<div class="row"><button class="cta" data-plant-seed="${SEED0}">Planter une graine gratuite</button></div>` : ""}
+    ${!L.stock ? `<p class="note">Pas d'engrais pour l'instant : tu en trouves en arrosant chaque jour.</p>` : ""}`;
+  const seeds = `<section class="panel seeds-panel"><h2 class="sec">Mijn zaadjes</h2>
+      <p class="sec-sub">${frNb(`${groups.length ? "Touche une graine pour la planter. " : "Pas encore de graine de couleur. "}Tu en gagnes en terminant des séances (environ une sur dix) et grâce aux tulipes de Mijn tuin.${full ? " Tu as déjà 3 plantes qui poussent : rempote une fleur pour faire de la place." : ""}`)}</p>
+      ${groups.length ? `<div class="seed-pick">${groups.map(s => `<button class="ghost" data-plant-seed="${s.c}" data-stock="1"${full ? " disabled" : ""}>${seedPacket(s.c)}<span>Tulipe ${esc(s.fr)}${s.n > 1 ? ` ×${s.n}` : ""}</span></button>`).join("")}</div>` : ""}</section>`;
   placeView("thuis", `
     <section class="stats">
-      <div class="stat"><span class="num">${L.streak}</span><span>jour${L.streak > 1 ? "s" : ""} arrosé${L.streak > 1 ? "s" : ""} d'affilée · record ${Math.max(L.best, L.streak)}</span></div>
+      <div class="stat"><span class="num">${L.streak}</span><span>jour${L.streak > 1 ? "s" : ""} arrosé${L.streak > 1 ? "s" : ""} d'affilée · record ${rec}</span></div>
       <div class="stat"><span class="num">${all.filter(isMastered).length}</span><span>maîtrisés sur ${all.length}</span></div>
       <div class="stat"><span class="num">${tot7 ? Math.round(ok7 / tot7 * 100) + "%" : "—"}</span><span>réussite sur 7 jours</span></div>
       <div class="stat"><span class="num">${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve au watertoren</span></div>
     </section>
-    <section class="panel plant-panel" data-plant>
-      <button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascot()}${state.plant.name ? `<span class="pname">${name}</span>` : ""}</button>
-      <div>
-        <h2 class="sec">${state.plant.name ? name : "Ta plante"} <small>· ${esc(stNl)}</small></h2>
-        <p class="sec-sub">${esc(cap(stFr))}. ${frNb(growNote)}</p>
-        <div class="row">
-          ${canGive ? `<button class="cta eng-btn" id="eng-give-t">${BAG}Donner un engrais <small>(${L.stock})</small></button>`
-            : `<span class="note">${L.stock ? "Sa fleur est déjà au maximum : garde ton engrais." : "Pas d'engrais pour l'instant : tu en trouves en arrosant chaque jour."}</span>`}
-          ${state.plant.name ? `<button class="ghost" id="rename">Changer de nom</button>` : ""}
-        </div>
-        <div class="own" id="own"><input id="own-name" maxlength="16" autocomplete="off" value="${esc(state.plant.name || "")}" aria-label="Nouveau nom de la plante"><button class="cta" id="own-ok">Oké</button></div>
-      </div>
-    </section>
+    ${potsAsking().length ? tuin + plants + seeds : plants + tuin + seeds}
     <section>
       <h2 class="sec">Les 4 dernières semaines</h2>
       <div class="dgrid">${["ma", "di", "wo", "do", "vr", "za", "zo"].map(x => `<b>${x}</b>`).join("")}${cells.join("")}</div>
@@ -1771,11 +2108,18 @@ function thuis() {
     save("profil"); renderMe();
   };
   bindTickle();
-  document.getElementById("eng-give-t")?.addEventListener("click", () => { if (giveEngrais()) { plantFlash = null; renderMe(); thuis(); confetti(); } });
-  const setName = () => { const v = document.getElementById("own-name").value.replace(/[<>&"]/g, "").trim().slice(0, 16); if (v) { state.plant.name = v; save("profil"); thuis(); } };
-  document.getElementById("rename")?.addEventListener("click", () => { document.getElementById("own").classList.add("show"); document.getElementById("own-name").select(); });
-  document.getElementById("own-ok").onclick = setName;
-  document.getElementById("own-name").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); setName(); } };
+  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, !!b.dataset.stock)) go("kaart"); });
+  $app.querySelectorAll("[data-repot]").forEach(b => b.onclick = () => { if (repot(b.dataset.repot)) { plantFlash = null; confetti(); renderMe(); thuis(); } });
+  $app.querySelectorAll("[data-compost]").forEach(b => b.onclick = () => { compost(b.dataset.compost); renderMe(); thuis(); });
+  $app.querySelectorAll("[data-eng]").forEach(b => b.onclick = () => { if (giveEngrais(b.dataset.eng)) { plantFlash = null; renderMe(); thuis(); confetti(); } });
+  $app.querySelectorAll("[data-quest]").forEach(b => b.onclick = () => startQuest(b.dataset.quest));
+  $app.querySelectorAll(".plant-panel").forEach(pp => {
+    const own = pp.querySelector(".own"), inp = own.querySelector("input"), ok = () => { if (renamePlant(pp.dataset.id, inp.value)) thuis(); };
+    pp.querySelector("[data-rename]")?.addEventListener("click", () => { own.classList.add("show"); inp.select(); });
+    own.querySelector("button").onclick = ok;
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); ok(); } };
+  });
+  document.getElementById("share").onclick = shareGarden;
   document.getElementById("mode").onchange = e => { state.mode = e.target.value; save("profil"); modeChanged(); };
   fillVoiceSelect();
   document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
