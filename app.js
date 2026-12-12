@@ -1427,7 +1427,7 @@ const PLACES = {
               say: ["Een tas koffie en een babbeltje?", "Une tasse de café et un brin de causette ?"] },
   bib:      { nl: "De bib", tag: "grammaire", fr: "Grammaire", bg: ["#ebe5fb", "#28263f"],
               say: ["Sst… in de bib is het stil.", "Chut… à la bibliothèque, c'est calme."] },
-  station:  { nl: "Het station", tag: "verbes", fr: "Verbes irréguliers", bg: ["#e1eaf8", "#222d3e"],
+  station:  { nl: "Het station", tag: "verbes irréguliers", fr: "Verbes irréguliers", bg: ["#e1eaf8", "#222d3e"],
               say: ["Opgepast, de trein vertrekt! Klaar voor je werkwoorden?", "Attention, le train part ! C'est parti pour tes verbes ?"] },
   park:     { nl: "Het park", tag: "cartes", fr: "Cartes, en mode tranquille", bg: ["#dcefe2", "#1c3328"],
               say: ["Even wandelen en rustig je kaartjes omdraaien.", "Une petite balade en retournant tranquillement tes cartes."] },
@@ -1650,10 +1650,11 @@ function mapSVG(fest = null) {
   for (const [id, [x, y, bo]] of Object.entries(SPOTS)) {
     const P = PLACES[id], n = badgeFor(id), gr = growth(id);
     const badge = bo && n ? `<circle cx="${bo[0]}" cy="${bo[1]}" r="10.5" fill="${p.badge}"/><text x="${bo[0]}" y="${bo[1] + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${p.badgeInk}">${n > 99 ? "99+" : n}</text>` : "";
+    const pw = Math.max(96, Math.round(P.tag.length * 6) + 14);   // l'étiquette s'élargit pour « verbes irréguliers »
     const label = id === "sporthal" ? "à travailler" : id === "watertoren" ? "examen disponible" : id === "thuis" ? "une tulipe te demande quelque chose" : "à revoir";
     m += `<g class="place" data-go="${id}" tabindex="0" role="link" aria-label="${esc(P.nl)} : ${esc(P.fr)}${n && bo ? `, ${n === "!" ? "" : n + " "}${label}` : ""}" transform="translate(${x} ${y})">
       <g>${drawPlace(id, p, S, gr ? gr.st : 0)}${badge}</g>
-      <rect class="pill" x="-48" y="8" width="96" height="34" rx="12" fill="${p.lbl}"/>
+      <rect class="pill" x="${-pw / 2}" y="8" width="${pw}" height="34" rx="12" fill="${p.lbl}"/>
       <text x="0" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="${p.lblInk}">${esc(P.nl)}</text>
       <text x="0" y="35" text-anchor="middle" font-size="10.5" font-weight="600" fill="${p.lblMuted}">${esc(P.tag)}</text></g>`;
   }
@@ -1675,7 +1676,7 @@ function renderMe() {
   const L = life();
   const me = document.getElementById("me");
   me.innerHTML = `<button class="chip drop-chip ${L.wet ? "" : "cold"}" id="streak-chip" title="Jours arrosés d'affilée (record : ${Math.max(L.best, L.streak)})" aria-label="${L.streak} jours arrosés d'affilée">${drop("full")}${L.streak}</button>
-     <button class="mode-btn" id="verbs-btn" title="Verbes irréguliers" aria-label="Liste des verbes irréguliers">${ICON.book}</button>`;
+     <button class="mode-btn" id="verbs-btn" title="Verbes irréguliers" aria-label="Liste des verbes irréguliers (Het station)">${ICON.book}</button>`;
   document.getElementById("verbs-btn").onclick = () => go("verbes");
   document.getElementById("streak-chip").onclick = () => { if (!inSession) go("kalender"); };
   renderTabs();
@@ -1706,23 +1707,25 @@ function renderTabs() {
     else go(b.dataset.tab);
   });
 }
-const VIEWS = { plant: home, kalender, kaart: village, thuis, markt, cafe, bib, station, park, sporthal, verbes, watertoren };
-const ALIAS = { accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", werkwoorden: "verbes", lijst: "verbes" };
+const VIEWS = { plant: home, kalender, kaart: village, thuis, markt, cafe, bib, station, park, sporthal, watertoren };
+const ALIAS = { accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", verbes: "station", werkwoorden: "station", lijst: "station" };
+const TO_VERBS_LIST = new Set(["verbes", "werkwoorden", "lijst"]);   // ces adresses ouvrent Het station directement sur la liste
 let view = "plant";
 function go(v, push = true) {
   stopLiveVoice();
+  const toList = TO_VERBS_LIST.has(v);
   v = ALIAS[v] || v;
   if (!VIEWS[v]) v = "plant";
-  if (v === "verbes" && view !== "verbes") verbsFrom = view;
   if (v === "kalender" && view !== "kalender") kalOff = 0;
   view = v; inSession = false; keyHandler = null; hush();
   if (push && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
   render();
   window.scrollTo(0, 0);
+  if (toList) document.getElementById("verbs-list")?.scrollIntoView();
 }
 function render() { renderMe(); VIEWS[view](); }
 document.getElementById("home-link").onclick = () => go("plant");
-addEventListener("hashchange", () => { const v = ALIAS[location.hash.slice(1)] || location.hash.slice(1); if (v !== view && VIEWS[v]) go(v, false); });
+addEventListener("hashchange", () => { const h = location.hash.slice(1), v = ALIAS[h] || h; if ((v !== view || TO_VERBS_LIST.has(h)) && VIEWS[v]) go(h, false); });
 
 // ═════════════════════════ Séances ═════════════════════════
 // Nouveautés : chaque leçon cochée à tour de rôle, en alternant les types
@@ -2540,7 +2543,7 @@ function village() {
     </section>
     <div class="quick q2">
       <button data-go="thuis"><span class="num">${items(LESSONS.map(l => l.id)).filter(isMastered).length}</span><span>mots et règles maîtrisés</span></button>
-      <button data-go="verbes" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
+      <button data-go="station" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
     </div>
   </div>`;
   bindMap(); bindMoeke(mk);
@@ -2849,15 +2852,16 @@ function bib() {
     + `<section><h2 class="sec">Fiches de grammaire</h2><p class="sec-sub">Des résumés courts, à relire avant de t'entraîner.</p>${fiches(ls)}</section>`);
   document.getElementById("practice").onclick = () => practice("bib");
 }
+// Het station, la seule page des verbes irréguliers : l'entraînement en haut, les fiches, puis la liste complète.
+// L'icône livre (en haut de l'écran) y mène aussi, directement à la liste, pour chercher un verbe en plein cours.
 function station() {
   const pool = poolFor.station();
   const vl = LESSONS.filter(l => l.id === VERBES);
   placeView("station", practicePanel("station", pool, "S'entraîner · 15 verbes")
-    + `<section class="panel verbs-link"><div><b>La liste complète</b><span>Les ${allVerbs().length} verbes irréguliers, avec recherche et prononciation.</span></div>
-       <button class="ghost" data-go="verbes">${ICON.book}Ouvrir la liste</button></section>`
-    + `<section>${fiches(vl)}</section>`);
+    + (vl.some(l => (l.grammaire || []).length) ? `<section><h2 class="sec">Fiches</h2>${fiches(vl)}</section>` : "")
+    + verbsPanel());
   document.getElementById("practice").onclick = () => practice("station");
-  $app.querySelector("[data-go=verbes]").onclick = () => go("verbes");
+  bindVerbs();
 }
 
 // ═════════════════════════ La liste des verbes irréguliers ═════════════════════════
@@ -2868,15 +2872,11 @@ function allVerbs() {
     .sort((a, b) => a.inf.localeCompare(b.inf, "nl"));
 }
 const verbSay = v => `${bare(v)}, ${v.sg[0]}, ${v.pl[0]}${noPP(v) ? "" : `, ${v.aux === "z" ? "is" : "heeft"} ${v.pp}`}`;
-let verbsFrom = "kaart", verbFilter = "";
-function verbes() {
-  const all = allVerbs(), fromStation = verbsFrom === "station";
-  $app.innerHTML = `<section class="place-head verbs-head" style="--place:${PLACES.station.bg[isNight() ? 1 : 0]}">
-      <button class="back" id="back">${ICON.back}${fromStation ? "Het station" : "Kaart"}</button>
-      <h1><span>Onregelmatige werkwoorden</span>${speakBtn("onregelmatige werkwoorden")}</h1>
-      <p class="sub">Les ${all.length} verbes irréguliers</p>
-    </section>
-    <section class="panel verbs">
+let verbFilter = "";
+function verbsPanel() {
+  return `<section class="panel verbs" id="verbs-list">
+      <h2 class="sec">Onregelmatige werkwoorden ${speakBtn("onregelmatige werkwoorden")}</h2>
+      <p class="sec-sub">Les ${allVerbs().length} verbes irréguliers, avec recherche et prononciation.</p>
       <div class="verbs-tools">
         <input type="search" id="vq" placeholder="Chercher : gaan, partir, ging…" aria-label="Chercher un verbe en néerlandais ou en français">
         <div class="seg" role="group" aria-label="Filtrer la liste">
@@ -2887,7 +2887,9 @@ function verbes() {
       <div id="vlist" class="vlist"></div>
       <div class="row"><button class="cta" id="vpractice">S'entraîner sur les verbes</button></div>
     </section>`;
-  const list = document.getElementById("vlist"), q = document.getElementById("vq");
+}
+function bindVerbs() {
+  const all = allVerbs(), list = document.getElementById("vlist"), q = document.getElementById("vq");
   const draw = () => {
     const nf = norm(q.value);
     const vs = all.filter(v => (!verbFilter || (verbFilter === "z" ? v.aux !== "h" : !isMastered(v)))
@@ -2907,9 +2909,7 @@ function verbes() {
   q.oninput = draw;
   $app.querySelectorAll(".seg button").forEach(b => b.onclick = () => { verbFilter = b.dataset.f; draw(); });
   draw();
-  document.getElementById("back").onclick = () => go(fromStation ? "station" : "kaart");
   document.getElementById("vpractice").onclick = () => practice("station");
-  keyHandler = e => { if (e.key === "Escape") go(fromStation ? "station" : "kaart"); };
 }
 function park() {
   const pool = poolFor.park();
