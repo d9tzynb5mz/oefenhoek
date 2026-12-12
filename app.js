@@ -417,6 +417,8 @@ function seasonOf(d = nu()) {
 
 // Le cours : chaque jeudi de 17u45 à 20u45, sauf pendant les congés scolaires
 const LES = { weekday: 4, start: [17, 45], end: [20, 45] };
+// Premier cours de l'année (daté dans le carnet de notes). Ensuite, chaque jeudi hors congés compte, même en cas d'absence.
+const LES_START = "2026-09-17";
 // Congés de la Fédération Wallonie-Bruxelles (enseignement.be), du lundi au dimanche inclus
 const VAKANTIES = [
   ["2026-10-19", "2026-11-01", "herfstvakantie", "congé d'automne", "le"],
@@ -495,7 +497,7 @@ function lesCard(I, withStreak = true) {
   return `<section class="les-card" aria-label="Prochain cours et jours arrosés">
     <div class="les-top"><div class="tear ${I.vakNow ? "off" : ""}" aria-hidden="true"><span class="m">${MAAND_KORT[d.getMonth()]}</span><b>${d.getDate()}</b><span class="d">${I.during ? "nu bezig" : `do · ${hm(LES.start)}`}</span></div>
       <div><p class="les-kicker">${esc(kicker)}</p><p class="les-big">${esc(big)}</p><p class="les-fr">${frNb(fr)}</p></div></div>
-    ${note}${dropsRow(days)}${withStreak ? streakLine(L) : ""}</section>`;
+    ${note}${dropsRow(days)}${withStreak ? streakLine(L) : lessonsLine(I)}</section>`;
 }
 // ═════════════════════════ Le jeu de la plante : arroser, grandir, se protéger ═════════════════════════
 // Chaque réponse est une goutte d'eau. 20 réponses (réglable) = plante arrosée : elle pousse d'un jour.
@@ -774,6 +776,19 @@ function dropsRow(days, now = nu()) {
     return `<div class="dd${rel === 0 ? " today" : ""}${rel > 0 ? " future" : ""}" title="${dateFr(x)} : ${les ? "cours" : rel > 0 ? "à venir" : DAY_FR[c] ?? "—"}">${les ? `<i class="les-dot">les</i>` : rel > 0 || c === undefined ? drop("empty") : dayIcon(c)}<span>${DAGEN[x.getDay()]}</span></div>`;
   }).join("")}</div>`;
 }
+// Numéro du cours de ce jour-là (0 avant le premier cours) et nombre de cours déjà terminés
+function lessonNo(d) {
+  const k = dayKey(d);
+  if (k < LES_START) return 0;
+  let n = 0;
+  for (let x = fromKey(LES_START); dayKey(x) <= k; x = addDays(x, 1)) if (isLesDay(x)) n++;
+  return n;
+}
+const lessonsDone = (t = nu()) => lessonNo(t) - (isLesDay(t) && t < atTime(t, LES.end) ? 1 : 0);
+const lessonsLine = I => {
+  const n = lessonsDone(I.t), next = lessonNo(I.L.day);
+  return `<p class="streak les-count"><span class="lc-main">${STAR}<span><b>${n} cours</b> depuis le ${dateFr(fromKey(LES_START))}</span></span><span class="lc-next">${I.during ? "en ce moment" : "prochain"} : le ${next}<sup>e</sup></span></p>`;
+};
 const streakLine = L => `<p class="streak"><span><b>${L.streak} jour${L.streak > 1 ? "s" : ""} d'affilée</b></span><span>record : ${Math.max(L.best, L.streak)}</span></p>`;
 
 // Ce que dit la plante à l'accueil : [nl, fr, humeur, animation]
@@ -1824,16 +1839,18 @@ function kalender() {
   const first = new Date(t0.getFullYear(), t0.getMonth() + kalOff, 1), y = first.getFullYear(), m = first.getMonth();
   const n = new Date(y, m + 1, 0).getDate(), k0 = dayKey(first), k1 = dayKey(new Date(y, m, n));
   const cells = Array.from({ length: (first.getDay() + 6) % 7 }, () => `<i class="pad" aria-hidden="true"></i>`);
-  let wet = 0, lessons = 0, past = 0;
+  let wet = 0, past = 0;
+  const nos = [];
   for (let dn = 1; dn <= n; dn++) {
     const d = new Date(y, m, dn), k = dayKey(d), rel = daysBetween(t0, d), c = rel > 0 ? undefined : L.codes[k];
     const v = vakantieOf(d), f = FEESTDAGEN[k];
     // Un jeudi de cours à venir (ou aujourd'hui, tant qu'il n'est pas noté) porte la pastille « les »
     const les = isLesDay(d) && (rel > 0 || (rel === 0 && c !== "w" && c !== "c"));
     if (c === "w" || c === "c") wet++;
-    if (isLesDay(d)) lessons++;
+    const no = isLesDay(d) ? lessonNo(d) : 0;
+    if (no) nos.push(no);
     if (rel <= 0) past++;
-    const what = les ? "cours" : c !== undefined ? DAY_FR[c] ?? "—" : v ? v[3] : f ? f[1] : rel > 0 ? "à venir" : "—";
+    const what = (no ? `cours n° ${no} · ` : "") + (les ? (rel > 0 ? "à venir" : "aujourd'hui") : c !== undefined ? DAY_FR[c] ?? "—" : v ? v[3] : f ? f[1] : rel > 0 ? "à venir" : "—");
     const cls = [rel === 0 && "today", rel > 0 && "future", (v || f) && "off", les && "les"].filter(Boolean).join(" ");
     cells.push(`<i class="${cls}" title="${dateFr(d)} : ${esc(what)}">${les ? `<b class="les-dot">les</b>` : c !== undefined ? dayIcon(c) : ""}<span>${dn}</span></i>`);
   }
@@ -1841,7 +1858,8 @@ function kalender() {
     ...VAKANTIES.filter(([a, b]) => a <= k1 && b >= k0).map(([a, b, nl, fr]) => `<li><b>${esc(cap(nl))}</b> · ${frNb(`${cap(fr)}, du ${dateFr(fromKey(a))} au ${dateFr(fromKey(b))} : pas de cours.`)}</li>`),
     ...Object.entries(FEESTDAGEN).filter(([k]) => k >= k0 && k <= k1).map(([k, [nl, fr]]) => `<li><b>${esc(nl)}</b> · ${frNb(`${fr}, le jeudi ${dateFr(fromKey(k))} : pas de cours.`)}</li>`)
   ];
-  const sum = [past ? `${wet} jour${wet > 1 ? "s" : ""} arrosé${wet > 1 ? "s" : ""}` : "", `${lessons || "pas de"} cours`].filter(Boolean).join(" · ");
+  const sum = [past ? `${wet} jour${wet > 1 ? "s" : ""} arrosé${wet > 1 ? "s" : ""}` : "",
+    nos.length ? `${nos.length} cours (n° ${nos[0]}${nos.length > 1 ? ` à ${nos[nos.length - 1]}` : ""})` : "pas de cours"].filter(Boolean).join(" · ");
   $app.innerHTML = `<div class="kal">
     <h1 class="sr-only">Kalender</h1>
     <section class="kal-hero">

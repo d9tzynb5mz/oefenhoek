@@ -603,3 +603,8 @@ body:has(.sess-top:not(.done-top)) .tabbar { display: none; }
   .dgrid > i .les-dot { width: 22px; height: 19px; font-size: 8.5px; }
   .dgrid > i > svg { width: 17px; height: 20px; }
 }
+.les-count { flex-wrap: wrap; align-items: center; row-gap: 2px; }
+.les-count .lc-main { display: flex; align-items: center; gap: 6px; }
+.les-count .lc-next { white-space: nowrap; }
+.les-count .drop { width: 16px; height: 16px; flex: none; }
+.les-count sup { font-size: .7em; }

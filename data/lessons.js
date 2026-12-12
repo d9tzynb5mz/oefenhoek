@@ -272,8 +272,8 @@ window.LESSONS = [
   // ───────────────────────────── Chapitre 3 (début) ─────────────────────────────
   {
     id: "zg22-h3",
-    titre: "3 · Ik voel me niet goed! (début)",
-    chapitre: "Zo gezegd 2.2 — p. 71-73",
+    titre: "3 · Ik voel me niet goed! · Klachten",
+    chapitre: "Zo gezegd 2.2 — p. 71-75",
     date: "2026-12-11",
     vocab: [
       { nl: "klacht", fr: "plainte, symptôme", article: "de" },
@@ -297,7 +297,14 @@ window.LESSONS = [
       { nl: "duizelig", fr: "pris de vertige" },
       { nl: "misselijk", fr: "nauséeux, avoir mal au cœur" },
       { nl: "verkouden", fr: "enrhumé" },
-      { nl: "moe", fr: "fatigué" }
+      { nl: "moe", fr: "fatigué" },
+      { nl: "krampen", fr: "crampes", article: "de", ex: "Ik heb buikpijn en krampen." },
+      { nl: "helft", fr: "moitié", article: "de", ex: "De helft van de cursisten zoekt eerst online informatie." },
+      { nl: "enkele", fr: "quelques", ex: "Enkele cursisten gaan meteen naar de dokter." },
+      { nl: "de meeste", fr: "la plupart (des)", ex: "De meeste mensen nemen iets in tegen hoofdpijn." },
+      { nl: "niemand", fr: "personne (ne…)", ex: "Niemand gaat naar de dokter voor een beetje jeuk." },
+      { nl: "iedereen", fr: "tout le monde", ex: "Iedereen heeft wel eens last van zijn rug." },
+      { nl: "conclusie", fr: "conclusion", article: "de", ex: "Wat is jouw conclusie?" }
     ],
     phrases: [
       { nl: "Wat scheelt er?", fr: "Qu'est-ce qui ne va pas ?" },
@@ -306,18 +313,33 @@ window.LESSONS = [
       { nl: "Ik heb pijn aan mijn knie.", fr: "J'ai mal au genou." },
       { nl: "Ik ben verkouden.", fr: "Je suis enrhumé." },
       { nl: "Ik kan niet slapen.", fr: "Je n'arrive pas à dormir." },
-      { nl: "Ik moet de hele tijd niezen.", fr: "Je n'arrête pas d'éternuer." }
+      { nl: "Ik moet de hele tijd niezen.", fr: "Je n'arrête pas d'éternuer." },
+      { nl: "Als ik koorts heb, blijf ik in bed.", fr: "Quand j'ai de la fièvre, je reste au lit." },
+      { nl: "Wat doe jij als je keelpijn hebt?", fr: "Que fais-tu quand tu as mal à la gorge ?" },
+      { nl: "Als ik last heb van mijn rug, ga ik naar de kine.", fr: "Quand j'ai mal au dos, je vais chez le kiné." },
+      { nl: "Bijna niemand gaat naar de dokter als hij moet niezen.", fr: "Presque personne ne va chez le médecin quand il éternue." },
+      { nl: "Je zou iets kunnen innemen.", fr: "Tu pourrais prendre quelque chose (un médicament)." }
     ],
     trous: [
       { phrase: "Ik heb ___ van een allergie.", reponse: "last", indice: "last hebben van", explication: "last hebben van = souffrir de, être gêné par." },
       { phrase: "Ik heb pijn ___ mijn rug.", reponse: "aan", alt: ["in"], indice: "préposition", explication: "pijn hebben aan (ou in) + partie du corps." },
       { phrase: "Ik heb een verkoudheid. Ik ben ___.", reponse: "verkouden", indice: "adjectif" },
-      { phrase: "Ik heb last van misselijkheid. Ik ben ___.", reponse: "misselijk", indice: "adjectif" }
+      { phrase: "Ik heb last van misselijkheid. Ik ben ___.", reponse: "misselijk", indice: "adjectif" },
+      { phrase: "Als ik hoofdpijn heb, ___ ik een pijnstiller.", reponse: "neem", indice: "nemen · après « als … , »", explication: "Après la partie avec als, la phrase principale commence par le verbe : … neem ik." },
+      { phrase: "Als ik niet kan slapen, ___ ik online informatie.", reponse: "zoek", indice: "zoeken · inversion", explication: "Als ik niet kan slapen, zoek ik… (verbe d'abord, puis le sujet)." },
+      { phrase: "Als ik koorts ___, ga ik naar de dokter.", reponse: "heb", indice: "hebben · dans la partie avec als", explication: "Dans la partie avec als, le verbe va à la fin : als ik koorts heb." },
+      { phrase: "Niemand ___ naar de dokter voor een beetje jeuk.", reponse: "gaat", indice: "gaan · niemand", explication: "niemand et iedereen se conjuguent au singulier." },
+      { phrase: "De meeste cursisten ___ iets in tegen hoofdpijn.", reponse: "nemen", indice: "innemen · de meeste", explication: "de meeste cursisten = pluriel : ze nemen iets in." },
+      { phrase: "Je ___ naar de dokter kunnen gaan.", reponse: "zou", indice: "conseil poli", explication: "Je zou … kunnen + infinitif = tu pourrais…" }
     ],
     qcm: [
       { question: "« Ik heb last van duizeligheid » =", options: ["Ik ben duizelig.", "Ik ben misselijk.", "Ik ben moe."], reponse: "Ik ben duizelig." },
       { question: "Tu n'arrives pas à dormir. Tu as …", options: ["slapeloosheid", "vermoeidheid", "verstopping"], reponse: "slapeloosheid" },
-      { question: "Ik moet ___ : j'ai envie de vomir.", options: ["overgeven", "hoesten", "niezen"], reponse: "overgeven" }
+      { question: "Ik moet ___ : j'ai envie de vomir.", options: ["overgeven", "hoesten", "niezen"], reponse: "overgeven" },
+      { question: "« Als ik moe ben, … »", options: ["ga ik vroeg slapen.", "ik ga vroeg slapen.", "ik vroeg ga slapen."], reponse: "ga ik vroeg slapen.", explication: "Après une partie avec als, le verbe vient tout de suite : ga ik." },
+      { question: "« Tout le monde » :", options: ["iedereen", "niemand", "enkele"], reponse: "iedereen" },
+      { question: "« La plupart des participants » :", options: ["de meeste cursisten", "de helft van de cursisten", "enkele cursisten"], reponse: "de meeste cursisten" },
+      { question: "Iedereen ___ iets in als hij hoofdpijn heeft.", options: ["neemt", "nemen"], reponse: "neemt", explication: "iedereen = singulier, comme niemand." }
     ],
     grammaire: [
       {
@@ -328,6 +350,98 @@ window.LESSONS = [
         • <b>Ik heb pijn aan</b> + partie du corps : Ik heb pijn aan mijn rug.<br>
         • <b>Ik heb last van</b> + nom : Ik heb last van mijn maag / van een allergie.<br>
         • Nom → adjectif : duizeligheid → <b>Ik ben duizelig</b> · misselijkheid → misselijk · verkoudheid → verkouden · vermoeidheid → vermoeid (= moe).`
+      },
+      {
+        titre: "Als … , (dan) + verbe : « quand / si »",
+        texte: `Dans la partie avec <b>als</b>, le verbe va <b>à la fin</b>. La phrase principale qui suit commence par le <b>verbe</b>, puis le sujet :<br>
+        • Als ik hoofdpijn <b>heb</b>, <b>neem ik</b> iets in.<br>
+        • Als ik last heb van jeuk, (dan) <b>zoek ik</b> online informatie.<br>
+        • <b>dan</b> est facultatif : Als ik moet overgeven, (dan) ga ik naar de dokter.<br>
+        • Dans l'autre ordre, rien ne bouge : Ik ga naar de dokter <b>als ik moet overgeven</b>.`
+      },
+      {
+        titre: "Combien de personnes ? niemand … iedereen",
+        texte: `Du moins au plus : <b>niemand</b> (personne) · <b>enkele</b> cursisten (quelques) · <b>bijna de helft</b> (presque la moitié) · <b>de helft</b> (la moitié) · <b>meer dan de helft</b> (plus de la moitié) · <b>de meeste</b> cursisten (la plupart) · <b>iedereen</b> (tout le monde).<br>
+        • <b>niemand</b>, <b>iedereen</b>, <b>de helft van</b> … → verbe au <b>singulier</b> : Iedereen neemt iets in. · De helft van de cursisten zoekt online informatie.<br>
+        • <b>enkele</b>, <b>de meeste</b> + nom pluriel → verbe au <b>pluriel</b> : De meeste cursisten nemen iets in.<br>
+        • Conseiller : <b>Neem</b> iets in! · Je <b>kan</b> iets innemen. · Je <b>zou</b> iets <b>kunnen</b> innemen (plus poli).`
+      }
+    ]
+  },
+
+  // ───────────────────────────── Chapitre 3 (suite) ─────────────────────────────
+  {
+    id: "zg22-h3b",
+    titre: "3 · De huisapotheek · Naar de apotheek",
+    chapitre: "Zo gezegd 2.2 — p. 76-79",
+    date: "2026-12-10",
+    vocab: [
+      { nl: "huisapotheek", fr: "pharmacie de la maison (armoire à pharmacie)", article: "de", ex: "Onze huisapotheek hangt in de keuken." },
+      { nl: "medicijn", fr: "médicament (= het geneesmiddel)", article: "het", ex: "Ik neem geen medicijnen zonder de dokter te vragen." },
+      { nl: "apotheker", fr: "pharmacien", article: "de", ex: "Vraag het maar aan de apotheker." },
+      { nl: "opruimen", fr: "ranger", ex: "Ik ruim de kast met medicijnen op." },
+      { nl: "weggooien", fr: "jeter (à la poubelle)", ex: "Gooi oude medicijnen niet zomaar weg." },
+      { nl: "bewaren", fr: "conserver, garder", ex: "Bewaar je medicijnen niet in de badkamer: het is daar te vochtig." },
+      { nl: "vervallen", fr: "périmé", ex: "Deze siroop is al lang vervallen." },
+      { nl: "vuilnisbak", fr: "poubelle", article: "de", ex: "Lege doosjes mogen in de vuilnisbak." },
+      { nl: "koelkast", fr: "frigo", article: "de", ex: "Sommige oogdruppels bewaar je in de koelkast." },
+      { nl: "volhouden", fr: "tenir (dans la durée), persévérer", ex: "Ik hoop dat ik dat nieuwe systeem kan volhouden." },
+      { nl: "tablet", fr: "comprimé", article: "de", ex: "Neem één tablet met een glas water." },
+      { nl: "smelttablet", fr: "comprimé qui fond sur la langue", article: "de" },
+      { nl: "bruistablet", fr: "comprimé effervescent", article: "de", ex: "Los de bruistablet op in een glas water." },
+      { nl: "zuigtablet", fr: "pastille (à sucer)", article: "de", ex: "Tegen keelpijn neem ik een zuigtablet." },
+      { nl: "zetpil", fr: "suppositoire", article: "de", ex: "Voor kleine kinderen is een zetpil soms gemakkelijker." },
+      { nl: "siroop", fr: "sirop", article: "de", ex: "Neem drie keer per dag een eetlepel siroop." },
+      { nl: "oogdruppels", fr: "gouttes pour les yeux", article: "de", ex: "Doe 's avonds een druppel in elk oog." },
+      { nl: "neusspray", fr: "spray nasal", article: "de" },
+      { nl: "spray", fr: "spray", article: "de" },
+      { nl: "gel", fr: "gel", article: "de" },
+      { nl: "eetlepel", fr: "cuillère à soupe", article: "de" },
+      { nl: "etiket", fr: "étiquette", article: "het", ex: "Op het etiket staat hoeveel je mag innemen." },
+      { nl: "kleven", fr: "coller", ex: "De apotheker kleeft een etiket op de doos." },
+      { nl: "neusgat", fr: "narine", article: "het", ex: "Spuit één keer in elk neusgat." },
+      { nl: "gemakkelijk", fr: "facile, pratique", ex: "Een spray is gemakkelijker dan een zalf." },
+      { nl: "gepast", fr: "adapté, approprié", ex: "De apotheker geeft je een gepast medicijn." }
+    ],
+    phrases: [
+      { nl: "Hebt u iets tegen keelpijn?", fr: "Avez-vous quelque chose contre le mal de gorge ?" },
+      { nl: "Hebt u liever een siroop of zuigtabletten?", fr: "Vous préférez un sirop ou des pastilles ?" },
+      { nl: "Geef maar een siroop.", fr: "Donnez-moi plutôt un sirop." },
+      { nl: "Neem om de zes uur een tablet.", fr: "Prends un comprimé toutes les six heures." },
+      { nl: "Twee keer per dag een druppel in elk oog.", fr: "Deux fois par jour, une goutte dans chaque œil." },
+      { nl: "Breng vervallen medicijnen naar de apotheek.", fr: "Rapporte les médicaments périmés à la pharmacie." },
+      { nl: "Mijn zoontje heeft koorts. Wat kan ik hem geven?", fr: "Mon petit garçon a de la fièvre. Que puis-je lui donner ?" }
+    ],
+    trous: [
+      { phrase: "Hebt u iets ___ hoofdpijn?", reponse: "tegen", indice: "contre", explication: "iets tegen hoofdpijn / jeuk / keelpijn = quelque chose contre…" },
+      { phrase: "Neem ___ de vier uur een tablet.", reponse: "om", indice: "toutes les quatre heures", explication: "om de vier uur = toutes les quatre heures." },
+      { phrase: "Je mag drie ___ per dag een eetlepel innemen.", reponse: "keer", alt: ["maal"], indice: "fois", explication: "drie keer per dag = driemaal per dag." },
+      { phrase: "Ze ruimt de kast met medicijnen ___.", reponse: "op", indice: "opruimen · séparable", explication: "opruimen : ik ruim … op." },
+      { phrase: "Gooi vervallen medicijnen niet ___: breng ze naar de apotheek.", reponse: "weg", indice: "weggooien · séparable", explication: "weggooien : gooi … weg." },
+      { phrase: "Een tablet die je in water oplost, is een ___.", reponse: "bruistablet", indice: "effervescent" },
+      { phrase: "Een spray is ___ dan een gel.", reponse: "gemakkelijker", indice: "gemakkelijk · comparatif", explication: "gemakkelijk → gemakkelijker (plus facile)." }
+    ],
+    qcm: [
+      { question: "Une pastille à sucer :", options: ["de zuigtablet", "de zetpil", "de bruistablet"], reponse: "de zuigtablet" },
+      { question: "« Toutes les six heures » :", options: ["om de zes uur", "elke zes uren", "na zes uur"], reponse: "om de zes uur", explication: "om de + nombre + uur. Uur reste au singulier après un nombre." },
+      { question: "Waar bewaar je medicijnen het best?", options: ["Op een koele, droge plaats.", "In de badkamer.", "Naast de oven."], reponse: "Op een koele, droge plaats." },
+      { question: "« vervallen » medicijnen :", options: ["des médicaments périmés", "des médicaments tombés", "des médicaments rangés"], reponse: "des médicaments périmés" },
+      { question: "Que fais-tu des médicaments périmés ?", options: ["Ik breng ze naar de apotheek.", "Ik gooi ze in de vuilnisbak.", "Ik bewaar ze."], reponse: "Ik breng ze naar de apotheek." },
+      { question: "« Hebt u iets tegen jeuk? » : à la fin de la question, la voix…", options: ["monte", "descend", "reste plate"], reponse: "monte", explication: "Vraagintonatie : dans une question, la voix monte à la fin." }
+    ],
+    grammaire: [
+      {
+        titre: "À la pharmacie : demander et lire la dose",
+        texte: `<b>Le client</b> : Hebt u iets <b>tegen</b> hoofdpijn / jeuk? · Mijn dochter heeft koorts. Wat kan ik haar geven?<br>
+        <b>Le pharmacien</b> : Hebt u <b>het liefst</b> (= liever) bruistabletten of gewone tabletten? — <b>Le client</b> : Geef <b>maar</b> gewone tabletten. (<i>maar</i> adoucit : « donnez-moi plutôt… »)<br>
+        <b>La dose</b> : <b>om de</b> vier uur (toutes les 4 h) · drie <b>keer</b> per dag (= <b>driemaal</b>) · <b>eenmaal</b> per dag, 's morgens · een eetlepel · een druppel in elk oog · twee keer in elk neusgat.<br>
+        <b>Vraagintonatie</b> : dans une question, la voix <b>monte</b> à la fin : Hebt u iets tegen jeuk? ↗`
+      },
+      {
+        titre: "Les formes de médicaments (toutes avec de)",
+        texte: `de <b>tablet</b> (comprimé) · de <b>smelttablet</b> (fond sur la langue) · de <b>bruistablet</b> (effervescent, dans l'eau) · de <b>zuigtablet</b> (pastille à sucer) · de <b>zetpil</b> (suppositoire) · de <b>siroop</b> (sirop) · de <b>(oog)druppels</b> (gouttes) · de <b>neusspray</b> (spray nasal) · de <b>spray</b> · de <b>gel</b>.<br>
+        Pluriels : tabletten, zetpillen, siropen, druppels, sprays, gels.<br>
+        À ranger dans la huisapotheek : <b>op een koele, droge plaats</b>, pas dans la salle de bain. Vervallen? → <b>naar de apotheek</b>.`
       }
     ]
   }
