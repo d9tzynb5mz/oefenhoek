@@ -812,14 +812,7 @@ html.story-open, html.story-open body { overflow: hidden; }
 /* Het station : la liste des verbes est dans la page ; l'icône livre y descend directement */
 #verbs-list { scroll-margin-top: 8px; }
 #verbs-list .sec { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-/* La voix : où tu en es (✗ / ~ / ✓), pourquoi, et les réglages dessinés pas à pas */
-.vg-state { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; font-size: 15px; line-height: 1.35;
-  background: color-mix(in srgb, var(--almost) 14%, var(--card)); }
-.vg-state.ok { background: var(--tint); }
-.vg-state.mid { background: color-mix(in srgb, #f2b33d 18%, var(--card)); }
-.vg-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 800 14px Nunito, sans-serif; color: #fff; background: var(--almost); }
-.vg-state.ok .vg-dot { background: var(--accent); color: var(--accent-ink); }
-.vg-state.mid .vg-dot { background: #d9952a; }
+/* La voix : pourquoi, et les réglages dessinés pas à pas */
 .vg-why { margin-bottom: 6px; }
 .vg-h { margin: 14px 0 8px; font: 600 17px Fredoka, sans-serif; }
 .vg-steps li { padding: 6px 0; }
@@ -837,4 +830,4 @@ html.story-open, html.story-open body { overflow: hidden; }
 .vg-say b { color: var(--ink); }
 .vg-details > summary { cursor: pointer; }
 .vg-details[open] > summary { margin-bottom: 8px; }
-.settings .vg-state { margin-top: 2px; }
+.night .vg-app { box-shadow: inset 0 0 0 1px #ffffff2e; }

@@ -517,29 +517,21 @@ const ST_ICON = {
   arrow: `<svg class="st-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 let storyPlat = /Android/i.test(navigator.userAgent) ? "android" : "ios";
-// ── La voix : où tu en es, pourquoi c'est important, et le chemin pas à pas (avec de petits dessins des réglages) ──
-function voiceState() {
-  if (!nlVoice) return ["no", "Pas encore de voix néerlandaise sur ce téléphone."];
-  const nm = esc(nlVoice.name.replace(/\s*\(.*\)$/, "")), lv = voiceLevel(nlVoice);
-  if (!/^nl[-_]BE$/i.test(nlVoice.lang)) return ["no", `Voix des Pays-Bas (${nm}) : ce n'est pas l'accent du cours.`];
-  if (lv === 1) return ["mid", `<b>${nm}</b> (Belgique), en version de base : elle sonne un peu robotique.`];
-  return ["ok", lv >= 2 ? `<b>${nm}</b> (Belgique), version ${lv === 3 ? "Premium" : "améliorée"}. Parfait !` : `Voix belge : <b>${nm}</b>.`];
-}
-const voiceBadge = () => { const [k, t] = voiceState(); return `<p class="vg-state ${k}"><span class="vg-dot" aria-hidden="true">${k === "ok" ? "✓" : k === "mid" ? "~" : "✗"}</span><span>${t}</span></p>`; };
+// ── La voix : pourquoi c'est important, et le chemin pas à pas (avec de petits dessins des réglages) ──
 const voiceWhy = () => `<ul class="st-how vg-why">
     <li><span class="pic">${ICON.speak}</span><p><b>Le bon accent.</b> Sans voix belge, ton téléphone prend une voix des Pays-Bas : ce n'est pas l'accent du cours (en Flandre, le « g » est doux).</p></li>
     <li><span class="pic">${MIC}</span><p><b>Une meilleure prononciation.</b> La version de base sonne robotique. Tu imites ce que tu entends : avec une voix naturelle, c'est ta prononciation qui progresse.</p></li></ul>`;
 const VG = {
   gear: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2l1.8 1.8M6 18l1.8-1.8M16.2 7.8L18 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
   access: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.8" r="2" fill="#fff"/><path d="M6 9.3l6 1.3 6-1.3M12 10.6v4.2l-3 5M12 14.8l3 5" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  bubble: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-8l-4 3.3v-3.3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" fill="#fff"/><path d="M7.5 9.6h9M7.5 12.6h6" stroke="#5e5ce6" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  bubble: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-8l-4 3.3v-3.3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" fill="#fff"/><path d="M7.5 9.6h9M7.5 12.6h6" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/></svg>`,
   dl: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 const vgRow = (label, o = {}) => `<span class="vg-row" aria-hidden="true">${o.ico ? `<i class="vg-app" style="background:${o.bg}">${VG[o.ico]}</i>` : ""}<b>${label}</b>${o.val ? `<span class="vg-val">${o.val}</span>` : ""}${o.dl ? `<span class="vg-dl">${VG.dl}</span>` : `<span class="vg-chev">›</span>`}</span>`;
 const VOICE_STEPS = {
   ios: [["Réglages", { ico: "gear", bg: "#8e8e93" }, "Ouvre l'app <b>Réglages</b> de l'iPhone."],
     ["Accessibilité", { ico: "access", bg: "#1f7aec" }, "Touche <b>Accessibilité</b>."],
-    ["Contenu énoncé", { ico: "bubble", bg: "#5e5ce6" }, "Puis <b>Contenu énoncé</b>."],
+    ["Lire et énoncer", { ico: "bubble", bg: "#1c1c1e" }, "Puis <b>Lire et énoncer</b> (dans la partie Vision)."],
     ["Voix", {}, "Puis <b>Voix</b>."],
     ["Néerlandais", {}, "Choisis <b>Néerlandais</b> (et <b>Belgique</b> s'il y a le choix)."],
     ["Ellen", { val: "Améliorée", dl: true }, "Touche <b>Ellen</b>, puis le nuage à côté de la version <b>améliorée</b> (ou <b>Premium</b>) pour la télécharger."]],
@@ -555,9 +547,9 @@ function voiceSteps(plat) {
     <p class="note"><b>Windows</b> : ouvre l'app dans <b>Edge</b>, qui a des voix belges naturelles (Dena, Arnaud) sans rien installer.</p>
     <p class="note">Ensuite, ferme et rouvre l'app : elle prend toute seule la meilleure voix belge.</p>`;
   return `<ol class="st-steps vg-steps">${VOICE_STEPS[plat].map(([l, o, t]) => `<li><span>${vgRow(l, o)}<span class="vg-say">${t}</span></span></li>`).join("")}</ol>
-    <p class="st-tip">${plat === "ios" ? "<b>Astuce :</b> tape « Contenu énoncé » dans la recherche, en haut des Réglages." : "<b>Les noms changent selon la marque.</b> Astuce : tape « synthèse vocale » dans la recherche des Paramètres."}
+    <p class="st-tip">${plat === "ios" ? "<b>Astuce :</b> tape « Lire et énoncer » dans la recherche, en haut des Réglages." : "<b>Les noms changent selon la marque.</b> Astuce : tape « synthèse vocale » dans la recherche des Paramètres."}
       Le téléchargement est assez gros : mieux vaut être en Wi-Fi.</p>
-    <p class="note">Reviens ensuite ici : je vérifie toute seule. Si rien ne change, ferme et rouvre l'app.</p>`;
+    <p class="note">Ensuite, ferme et rouvre l'app : elle prend toute seule la meilleure voix belge.</p>`;
 }
 // Thuis propose aussi « Ordinateur »
 let vgPlat = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) ? storyPlat : "pc";
@@ -613,12 +605,9 @@ function storyScreens() {
         <li><span class="pic">${ST_ICON.cal}</span><p><b>Kalender</b> : tes jours d'affilée et les cours du jeudi.</p></li></ul>` },
     { id: "voix", mood: "talk",
       nl: "Luister goed! Zo klinkt het Vlaams.", fr: "Écoute bien ! Voilà comment sonne le flamand.",
-      card: () => { const ok = voiceState()[0] === "ok";
-        return `<h2>La voix belge</h2>
+      card: () => `<h2>La voix belge</h2>
         <button class="cta st-listen" data-say="Dag! Ik ben Moeke Tulp. Alles goed met jou?" ${nlVoice ? "" : "disabled"}>${ICON.speak}Écouter Moeke</button>
-        ${voiceBadge()}
-        ${ok ? `<p class="note">Ta voix est prête. Tu peux la changer dans Thuis › Réglages.</p>`
-          : `${voiceWhy()}<h3 class="vg-h">Gratuit, à télécharger une seule fois</h3>${stSeg()}${voiceSteps(storyPlat)}`}`; } },
+        ${voiceWhy()}<h3 class="vg-h">Gratuit, à télécharger une seule fois</h3>${stSeg()}${voiceSteps(storyPlat)}` },
     { id: "sauvegarde", mood: "wink",
       nl: "Ik woon in je telefoon. Maak af en toe een back-up!", fr: "J'habite dans ton téléphone. Fais une sauvegarde de temps en temps !",
       card: () => `<h2>Ta progression</h2>
@@ -714,14 +703,10 @@ document.addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft" && e.target.tagName !== "INPUT") { e.stopImmediatePropagation(); el?.querySelector(".st-back").click(); }
 }, true);
 // La voix belge peut arriver un peu après l'ouverture : on met l'écran de la voix à jour
-function voiceRefresh() {
-  if (storyList[storyAt]?.id === "voix") setTimeout(() => renderStory(false), 0);
-  document.querySelectorAll(".vg-state").forEach(el => { if (!el.closest(".story")) el.outerHTML = voiceBadge(); });
-}
 if ("speechSynthesis" in window) {
-  speechSynthesis.addEventListener?.("voiceschanged", voiceRefresh);
-  // Au retour des Réglages : on relit les voix du téléphone (si l'iPhone le permet sans relancer l'app)
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadVoice(); voiceRefresh(); } });
+  speechSynthesis.addEventListener?.("voiceschanged", () => { if (storyList[storyAt]?.id === "voix") setTimeout(() => renderStory(false), 0); });
+  // Au retour des Réglages : on relit les voix du téléphone, pour prendre la nouvelle si l'iPhone la donne déjà
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadVoice(); });
 }
 
 // ═════════════════════════ Le calendrier : saisons et cours du jeudi ═════════════════════════
@@ -3106,7 +3091,6 @@ function thuis() {
         <select id="rate" aria-label="Vitesse de la voix"><option value="1" ${(state.rate || 1) === 1 ? "selected" : ""}>Vitesse normale</option>
           <option value="0.85" ${state.rate === 0.85 ? "selected" : ""}>Un peu plus lente</option></select>
         <button class="ghost" id="voice-test">${ICON.speak} Écouter</button></p>
-      ${voiceBadge()}
       <details class="vg-details"><summary class="note">Une voix plus naturelle ? Le guide pas à pas</summary>
         ${voiceWhy()}
         <div class="st-seg" role="group" aria-label="Type d'appareil">${[["ios", "iPhone"], ["android", "Android"], ["pc", "Ordinateur"]].map(([k, l]) => `<button data-vg-plat="${k}" class="${vgPlat === k ? "on" : ""}" aria-pressed="${vgPlat === k}">${l}</button>`).join("")}</div>
@@ -3171,7 +3155,7 @@ function thuis() {
     $app.querySelectorAll("[data-vg-plat]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
     document.getElementById("vg-steps").innerHTML = voiceSteps(vgPlat);
   });
-  document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); voiceRefresh(); speak("Goeiemorgen! Zin in een tas koffie?"); };
+  document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("rate").onchange = e => { state.rate = +e.target.value; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("voice-test").onclick = () => speak("Goeiemorgen! Zin in een tas koffie?");
   document.getElementById("talk-mode").onchange = e => { state.talkMode = e.target.value; save(); document.getElementById("talk-note").innerHTML = talkNote(); };
