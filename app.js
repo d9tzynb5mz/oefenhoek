@@ -214,20 +214,36 @@ const ICON = {
   moon: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.5A7 7 0 0 1 15.5 3.5z" fill="#7d8fb3"/></svg>`
 };
 
-let nlVoice = null;
+// Voix : celles de l'appareil. Toujours une voix belge (nl-BE) si l'appareil en a une ;
+// parmi elles, les versions « Premium » / « Enhanced » sonnent beaucoup plus naturel.
+// Le choix de voix et de vitesse reste sur l'appareil (les voix diffèrent d'un appareil à l'autre).
+let nlVoice = null, voiceList = [];
+const voiceScore = v => (/premium/i.test(v.name) ? 30 : /enhanced|verbeterd|amélioré|natural|neural/i.test(v.name) ? 20 : 0) + (v.localService ? 1 : 0);
 function loadVoice() {
   try {
-    const vs = speechSynthesis.getVoices();
-    nlVoice = vs.find(v => v.lang === "nl-BE") || vs.find(v => v.lang && v.lang.startsWith("nl")) || null;
+    const nl = speechSynthesis.getVoices().filter(v => /^nl[-_]/i.test(v.lang));
+    const be = nl.filter(v => /^nl[-_]BE$/i.test(v.lang));
+    voiceList = (be.length ? be : nl).sort((a, b) => voiceScore(b) - voiceScore(a));
+    nlVoice = voiceList.find(v => v.voiceURI === state.voice) || voiceList[0] || null;
+    fillVoiceSelect();
   } catch {}
 }
-if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+function fillVoiceSelect() {
+  const sel = document.getElementById("voice");
+  if (!sel) return;
+  sel.innerHTML = voiceList.length
+    ? voiceList.map(v => `<option value="${esc(v.voiceURI)}" ${v === nlVoice ? "selected" : ""}>${esc(v.name)}${/^nl[-_]BE$/i.test(v.lang) ? " · Belgique" : " · Pays-Bas"}${v.localService ? "" : " (en ligne)"}</option>`).join("")
+    : `<option>Aucune voix néerlandaise sur cet appareil</option>`;
+  sel.disabled = !voiceList.length;
+}
+if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.addEventListener?.("voiceschanged", loadVoice); }
 function speak(text) {
   if (!text || !("speechSynthesis" in window)) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = nlVoice?.lang || "nl-BE"; if (nlVoice) u.voice = nlVoice; u.rate = 0.9;
+    u.lang = nlVoice?.lang || "nl-BE"; if (nlVoice) u.voice = nlVoice;
+    u.rate = state.rate || 1; u.pitch = 1.08;
     speechSynthesis.speak(u);
   } catch {}
 }
@@ -967,6 +983,15 @@ function thuis() {
         <select id="mode"><option value="auto" ${state.mode === "auto" ? "selected" : ""}>Automatique (comme ton appareil)</option>
           <option value="light" ${state.mode === "light" ? "selected" : ""}>Toujours le jour</option>
           <option value="dark" ${state.mode === "dark" ? "selected" : ""}>Toujours la nuit</option></select></p>
+      <p class="row"><label for="voice">Voix</label><select id="voice"></select>
+        <select id="rate" aria-label="Vitesse de la voix"><option value="1" ${(state.rate || 1) === 1 ? "selected" : ""}>Vitesse normale</option>
+          <option value="0.85" ${state.rate === 0.85 ? "selected" : ""}>Un peu plus lente</option></select>
+        <button class="ghost" id="voice-test">${ICON.speak} Écouter</button></p>
+      <details><summary class="note">Une voix plus naturelle ?</summary>
+        <p class="note">La voix vient de ton appareil. Les versions <b>Premium</b> ou <b>améliorées</b> sont bien plus vivantes, et gratuites&nbsp;:<br>
+        <b>Mac</b>&nbsp;: Réglages Système → Accessibilité → Contenu énoncé → Voix du système → Gérer les voix… → Néerlandais (Belgique) → Ellen, la version la plus haute.<br>
+        <b>iPhone</b>&nbsp;: Réglages → Accessibilité → Contenu énoncé → Voix → Néerlandais (Belgique) → Ellen.<br>
+        Ensuite, ferme et rouvre l'app, puis choisis-la ici.</p></details>
       <p>${syncHTML()}</p>
       <p class="note">Chacun a sa propre progression : rien de ce que tu fais n'est visible par les autres.</p>
       <div id="install-slot"></div>
@@ -983,6 +1008,10 @@ function thuis() {
   document.getElementById("npd").onchange = e => { state.newPerDay = +e.target.value; save("profil"); };
   document.getElementById("goal").onchange = e => { state.goal = +e.target.value; save("profil"); };
   document.getElementById("mode").onchange = e => { state.mode = e.target.value; save("profil"); modeChanged(); };
+  fillVoiceSelect();
+  document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
+  document.getElementById("rate").onchange = e => { state.rate = +e.target.value; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
+  document.getElementById("voice-test").onclick = () => speak("Goeiemorgen! Zin in een tas koffie?");
   const msg = t => document.getElementById("bk-msg").textContent = t;
   document.getElementById("copy").onclick = async () => {
     try { await navigator.clipboard.writeText(JSON.stringify(state)); msg("Copié !"); }
