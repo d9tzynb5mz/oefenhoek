@@ -1090,14 +1090,27 @@ function gauge(n, goal = state.goal) {
   for (let k = 0; k < 10; k++) { const v = n / (goal / 10) - k; s += drop(v >= 1 ? "full" : v >= .5 ? "half" : "empty"); }
   return `<div class="gauge" role="img" aria-label="${Math.min(n, goal)} réponses sur ${goal}">${s}</div>`;
 }
-function towerSVG(level, cls = "") {
+// La lumière en haut du château d'eau, dessinée depuis le sommet du toit : éteinte, allumée (l'examen t'attend),
+// ou éteinte avec un petit drapeau vert (examen fait pour aujourd'hui)
+function beacon(st, frame = "#c7ad8a", night = false, sc = 1) {
+  const on = st === "ready" || st === "full", glass = on ? "#ffd54a" : night ? "#3a4752" : "#c9d3da";
+  const halo = st === "ready" ? `<g class="beacon-halo"><circle cy="-3.9" r="6.2" fill="#ffd54a" opacity=".55"/><circle cy="-3.9" r="12" fill="#ffe08a" opacity=".32"/></g>
+      <path class="beacon-ray" d="M-7.8 -3.9h-3.4M7.8 -3.9h3.4M-6 -9.6l-2.4-2.4M6 -9.6l2.4-2.4" stroke="#eea62a" stroke-width="1.5" stroke-linecap="round"/>`
+    : st === "full" ? `<circle cy="-3.9" r="6.5" fill="#ffe08a" opacity=".4"/>` : "";
+  const flag = st === "done" ? `<path d="M0 -9.6V-18" stroke="${frame}" stroke-width="1" stroke-linecap="round"/><path class="beacon-flag" d="M.4 -18L8 -15.4L.4 -12.8z" fill="#5fb87a"/>` : "";
+  return `<g class="beacon ${st}"${sc !== 1 ? ` transform="scale(${sc})"` : ""}>${halo}<rect x="-4" y="-1.4" width="8" height="1.9" rx=".95" fill="${frame}"/>
+    <rect x="-2.8" y="-6.7" width="5.6" height="5.4" rx="1.3" fill="${glass}" stroke="${frame}" stroke-width=".7"/>
+    <path d="M-3.9 -6.5L0 -9.9L3.9 -6.5z" fill="${frame}"/>${flag}</g>`;
+}
+const TW_ARIA = { ready: ", la lumière est allumée : examen disponible", full: ", examen possible", done: ", examen fait aujourd'hui" };
+function towerSVG(level, cls = "", bst = null) {
   const id = "tw" + (++uid), hf = 26 * level / 3;
-  return `<svg class="tower ${cls}" viewBox="0 0 90 130" aria-hidden="true"><ellipse cx="45" cy="125" rx="26" ry="3.5" fill="#000" opacity=".07"/>
+  return `<svg class="tower ${cls}" viewBox="${bst ? "0 -26 90 156" : "0 0 90 130"}" aria-hidden="true"><ellipse cx="45" cy="125" rx="26" ry="3.5" fill="#000" opacity=".07"/>
     <path d="M36 58h18l7 66H29z" fill="#eadfcd"/><rect x="40.5" y="108" width="9" height="16" rx="4.5" fill="#b9a587"/><rect x="41.5" y="77" width="7" height="9" rx="3.5" fill="#cbb99c"/>
-    <path d="M18 24Q45 3 72 24z" fill="#c7ad8a"/><circle cx="45" cy="8.5" r="2.4" fill="#c7ad8a"/><rect x="12" y="22" width="66" height="40" rx="14" fill="#ddcbb0"/>
+    <path d="M18 24Q45 3 72 24z" fill="#c7ad8a"/>${bst ? "" : `<circle cx="45" cy="8.5" r="2.4" fill="#c7ad8a"/>`}<rect x="12" y="22" width="66" height="40" rx="14" fill="#ddcbb0"/>
     <defs><clipPath id="${id}"><rect x="21" y="29" width="48" height="26" rx="9"/></clipPath></defs><rect x="21" y="29" width="48" height="26" rx="9" fill="#f4f8fb"/>
     <g clip-path="url(#${id})"><rect x="21" y="${f2(55 - hf)}" width="48" height="${f2(hf + 1)}" fill="#5aa7e0"/>${level ? `<path class="wave" d="M13 ${f2(55 - hf)}q4-2.4 8 0t8 0 8 0 8 0 8 0 8 0 8 0 8 0v4H13z" fill="#86c2ec"/>` : ""}</g>
-    <path d="M63 37.7h3M63 46.3h3" stroke="#b8c7d3" stroke-width="1.4" stroke-linecap="round"/><rect x="21" y="29" width="48" height="26" rx="9" fill="none" stroke="#c9b597" stroke-width="2"/></svg>`;
+    <path d="M63 37.7h3M63 46.3h3" stroke="#b8c7d3" stroke-width="1.4" stroke-linecap="round"/><rect x="21" y="29" width="48" height="26" rx="9" fill="none" stroke="#c9b597" stroke-width="2"/>${bst ? `<g transform="translate(45 13.5)">${beacon(bst, "#c7ad8a", false, 2)}</g>` : ""}</svg>`;
 }
 // Une ligne de 7 jours en gouttes
 function dropsRow(days, now = nu()) {
@@ -1549,11 +1562,12 @@ const DRAW = {
   thuis: (p, S) => house(p, p.home[0], p.home[1]) + `<path transform="translate(0 -72)" d="M0 0c-8-10-20-4-14 6 4 6 14 12 14 12s10-6 14-12c6-10-6-16-14-6z" fill="${p.heart}"/>`
     + (S.kerst ? `<circle cx="0" cy="-11" r="4.2" fill="none" stroke="#3f7d57" stroke-width="2.4"/><circle cx="0" cy="-6.8" r="1.5" fill="#c8554f"/>` : ""),
   park: (p, S) => seasonTree(p, S, -10, -30, 11, 0) + seasonTree(p, S, 13, -14, 9, 1) + `<rect x="-18" y="-5" width="34" height="5" rx="2" fill="${p.trunk}"/>`,
-  watertoren: p => { const lv = life().reserve, hf = 17 * lv / RESERVE_MAX;
+  watertoren: (p, S, head) => { const lv = life().reserve, hf = 17 * lv / RESERVE_MAX;
     return `<path d="M-8 -42h16l6 42h-28z" fill="${p.tw[1]}"/><rect x="-3.5" y="-12" width="7" height="12" rx="3.5" fill="${p.tw[2]}"/>
-    <path d="M-20 -66Q0 -84 20 -66z" fill="${p.tw[2]}"/><circle cx="0" cy="-77" r="2" fill="${p.tw[2]}"/><rect x="-25" y="-68" width="50" height="30" rx="11" fill="${p.tw[0]}"/>
+    <path d="M-20 -66Q0 -84 20 -66z" fill="${p.tw[2]}"/><rect x="-25" y="-68" width="50" height="30" rx="11" fill="${p.tw[0]}"/>
     <clipPath id="tw-map"><rect x="-18" y="-62" width="36" height="18" rx="6"/></clipPath><rect x="-18" y="-62" width="36" height="18" rx="6" fill="${p.tw[3]}"/>
-    <g clip-path="url(#tw-map)"><rect x="-18" y="${f2(-44 - hf)}" width="36" height="${f2(hf + 1)}" fill="#5aa7e0"/></g>${p.night && lv ? glow(0, -53, 2.5) : ""}`; },
+    <g clip-path="url(#tw-map)"><rect x="-18" y="${f2(-44 - hf)}" width="36" height="${f2(hf + 1)}" fill="#5aa7e0"/></g>${p.night && lv ? glow(0, -53, 2.5) : ""}
+    ${head ? `<circle cx="0" cy="-77" r="2" fill="${p.tw[2]}"/>` : `<g transform="translate(0 -75)">${beacon(examState(), p.tw[2], p.night, 1.6)}</g>`}`; },
   sporthal: p => `<rect x="-28" y="-34" width="56" height="34" rx="3" fill="${p.sport[0]}"/><rect x="-31" y="-41" width="62" height="9" rx="3" fill="${p.sport[1]}"/>
     ${win(p, -8, -18, 16, 18, 4)}<path d="M-17 -26h34M-13 -30v8M13 -30v8" stroke="${p.night ? "#8fd1a3" : "#467d57"}" stroke-width="3" stroke-linecap="round"/>`
 };
@@ -1627,8 +1641,8 @@ function growth(id) {
   const st = !total ? 0 : m >= t2 ? 2 : m >= t1 ? 1 : 0;
   return { st, m, total, next: st === 0 ? t1 : st === 1 ? t2 : null };
 }
-function drawPlace(id, p, S, st = 0) {
-  return DRAW[id](p, S) + (S.name === "winter" ? SNOW[id] || "" : "") + (GROW[id] ? GROW[id](p, st, S) : "");
+function drawPlace(id, p, S, st = 0, head = false) {
+  return DRAW[id](p, S, head) + (S.name === "winter" ? SNOW[id] || "" : "") + (GROW[id] ? GROW[id](p, st, S) : "");
 }
 
 // Position sur la carte : [x, y, décalage du badge]
@@ -1642,7 +1656,7 @@ const canalPts = [[[-10, 250], [60, 222], [120, 270], [190, 246]], [[190, 246], 
 const canalY = x => canalPts.reduce((best, pt) => Math.abs(pt[0] - x) < Math.abs(best[0] - x) ? pt : best)[1];
 
 function badgeFor(id) {
-  if (id === "watertoren") return examState() === "ready" ? "!" : 0;
+  if (id === "watertoren") return 0;   // pas de pastille : c'est la lumière en haut de la tour qui le dit
   if (id === "sporthal") return poolFor.weak().length;
   if (id === "thuis") return potsAsking().length ? "!" : 0;
   if (id === "park") return 0;
@@ -1650,7 +1664,7 @@ function badgeFor(id) {
 }
 function mapSVG(fest = null) {
   const p = pal(), S = seasonOf(), W = S.name === "winter";
-  let m = `<rect y="-98" width="328" height="618" fill="${W ? (p.night ? "#22302b" : "#eef3ef") : p.grass}"/>`;
+  let m = `<rect y="-114" width="328" height="634" fill="${W ? (p.night ? "#22302b" : "#eef3ef") : p.grass}"/>`;
   if (p.night) m += [[30, 40], [120, 18], [210, 60], [300, 30], [70, 190], [280, 200], [160, 290], [20, 400], [40, -62], [282, -50], [250, -76]]
     .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1.2 : 1.6}" fill="#c4e8cd" opacity=".55"/>`).join("");
   // Le sol selon la saison
@@ -1689,8 +1703,8 @@ function mapSVG(fest = null) {
     const P = PLACES[id], n = badgeFor(id), gr = growth(id);
     const badge = bo && n ? `<circle cx="${bo[0]}" cy="${bo[1]}" r="10.5" fill="${p.badge}"/><text x="${bo[0]}" y="${bo[1] + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${p.badgeInk}">${n > 99 ? "99+" : n}</text>` : "";
     const pw = Math.max(96, Math.round(P.tag.length * 6) + 14);   // l'étiquette s'élargit pour « verbes irréguliers »
-    const label = id === "sporthal" ? "à travailler" : id === "watertoren" ? "examen disponible" : id === "thuis" ? "une tulipe te demande quelque chose" : "à revoir";
-    m += `<g class="place" data-go="${id}" tabindex="0" role="link" aria-label="${esc(P.nl)} : ${esc(P.fr)}${n && bo ? `, ${n === "!" ? "" : n + " "}${label}` : ""}" transform="translate(${x} ${y})">
+    const label = id === "sporthal" ? "à travailler" : id === "thuis" ? "une tulipe te demande quelque chose" : "à revoir";
+    m += `<g class="place" data-go="${id}" tabindex="0" role="link" aria-label="${esc(P.nl)} : ${esc(P.fr)}${n && bo ? `, ${n === "!" ? "" : n + " "}${label}` : ""}${id === "watertoren" ? TW_ARIA[examState()] || "" : ""}" transform="translate(${x} ${y})">
       <g>${drawPlace(id, p, S, gr ? gr.st : 0)}${badge}</g>
       <rect class="pill" x="${-pw / 2}" y="8" width="${pw}" height="34" rx="12" fill="${p.lbl}"/>
       <text x="0" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="${p.lblInk}">${esc(P.nl)}</text>
@@ -1698,7 +1712,7 @@ function mapSVG(fest = null) {
   }
   // La neige qui tombe
   if (W) m += `<g class="snow" aria-hidden="true">${Array.from({ length: 46 }, (_, i) => `<circle class="flake" cx="${(i * 71) % 328}" cy="${(i * 37) % 60 - 116}" r="${1 + (i % 3) * .6}" fill="#fff" opacity="${p.night ? .7 : .95}" style="animation-duration:${7 + (i % 5) * 1.6}s;animation-delay:-${(i * 1.3) % 11}s"/>`).join("")}</g>`;
-  return `<svg class="map" viewBox="0 -98 328 618" role="group" aria-label="Le village">${m}</svg>`;
+  return `<svg class="map" viewBox="0 -114 328 634" role="group" aria-label="Le village">${m}</svg>`;
 }
 function bindMap() {
   // Un lieu de la carte a son petit son (seulement en y entrant depuis la carte)
@@ -1735,7 +1749,7 @@ function renderTabs() {
   }
   const cur = tabOf(view);
   // Un « ! » sur Kaart quand une tulipe de Thuis demande quelque chose ou que l'examen du watertoren est ouvert
-  const bang = { kaart: badgeFor("thuis") === "!" || badgeFor("watertoren") === "!" }, fest = lesFeest();
+  const bang = { kaart: badgeFor("thuis") === "!" || examState() === "ready" }, fest = lesFeest();
   bar.innerHTML = [["plant", "Plantje", "ta plante"], ["kaart", "Kaart", "carte du village"], ["kalender", "Kalender", "calendrier"]].map(([id, nl, fr]) =>
     `<button data-tab="${id}" class="${id === cur ? "on" : ""}"${id === cur ? ' aria-current="page"' : ""} aria-label="${nl} : ${fr}${bang[id] ? ", quelque chose t'attend" : ""}"><span class="ic">${TAB_ICON[id]}</span><span>${nl}</span>${id === "kaart" && fest ? `<i class="tab-fest" aria-hidden="true"></i>` : ""}${bang[id] ? `<i class="tab-bang" aria-hidden="true">!</i>` : ""}</button>`).join("");
   bar.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
@@ -2498,11 +2512,19 @@ const moekeHello = n => ({ nl: `Aangenaam, ${n}!`, fr: `Enchantée, ${n} !`, lit
   quand: "Quand on fait connaissance : on se serre la main et on dit « Aangenaam! ». On peut aussi dire « Leuk je te leren kennen! »." });
 const MOEKE_NONAME = { nl: "Geen probleem!", fr: "Pas de problème !", lit: "", mood: "wink",
   quand: "Pour dire que ce n'est pas grave, que ça ne dérange pas. Tu pourras toujours donner ton prénom plus tard, dans Thuis." };
+// La première visite de la carte : Moeke présente le village en 3 bulles (les lieux dont elle parle bougent)
+const MOEKE_TOUR = [
+  { nl: "Welkom in ons dorp!", fr: "Bienvenue dans notre village ! Chaque endroit est un exercice : touche-le pour y entrer.", hl: ["markt", "bib", "station", "cafe", "sporthal", "park", "thuis", "watertoren"] },
+  { nl: "Hoe meer je oefent, hoe groter het dorp wordt!", fr: "Plus tu t'entraînes, plus le village grandit ! Chaque lieu grandit à son rythme, quand tu maîtrises ses mots : de markt, de bib, het station et het café ont chacun 3 tailles.", hl: ["markt", "bib", "station", "cafe"] },
+  { nl: "Zie je het lichtje op de watertoren?", fr: "Tu vois la petite lumière en haut du château d'eau ? Quand elle brille, l'examen du jour t'attend. Et les petits chiffres disent ce que tu peux revoir aujourd'hui.", hl: ["watertoren"] }
+];
+const tourStep = (i, hi = "") => ({ ...MOEKE_TOUR[i], tour: i, mood: i === MOEKE_TOUR.length - 1 ? "happy" : "talk", hi });
 function moekeOnMap(fest) {
   const n = myName();
   if (fest === "voor" && n) return { ...MOEKE_LES.voor, nl: `Vandaag les, ${n}! Ik ben fier op jou!`, fr: `Cours aujourd'hui, ${n} ! Je suis fière de toi !` };
   if (fest) return MOEKE_LES[fest];
   if (!state.nameAsked) return MOEKE_NAAM;
+  if (!state.mapTour) return tourStep(0, n ? greeting(n)[0] : "");
   const k = dayKey(nu()), first = state.moekeDay !== k;
   if (first) { state.moekeDay = k; save(); }   // première visite du jour : elle est toujours là (et te dit bonjour par ton prénom)
   else if (Math.random() >= 1 / 2) return null;
@@ -2512,6 +2534,13 @@ function moekeOnMap(fest) {
 // La bulle de Moeke sur la carte (et Moeke elle-même, qu'on touche pour l'explication)
 function moekeBubble(mk) {
   const say = mk.hi ? `${mk.hi} ${mk.nl}` : mk.nl;
+  if (mk.tour !== undefined) {
+    const last = mk.tour === MOEKE_TOUR.length - 1;
+    return `<div class="mk-bubble">${mk.hi ? `<p class="mk-hi">${esc(mk.hi)}</p>` : ""}<p class="nl">${esc(mk.nl)}${speakBtn(say)}</p><p class="fr">${frNb(mk.fr)}</p>
+      <div class="mk-tour"><span class="mk-dots" role="img" aria-label="Étape ${mk.tour + 1} sur ${MOEKE_TOUR.length}">${MOEKE_TOUR.map((_, i) => `<i class="${i === mk.tour ? "on" : ""}"></i>`).join("")}</span>
+        <button class="cta" id="mk-next">${last ? `Begrepen! <span class="mk-fr">(compris)</span>` : `Verder <span class="mk-fr">(suivant)</span>`}</button></div></div>
+    <button class="mk-btn" aria-label="Moeke Tulp : la suite">${moekeSVG(mk.mood)}</button>`;
+  }
   return `<div class="mk-bubble">${mk.hi ? `<p class="mk-hi">${esc(mk.hi)}</p>` : ""}<p class="nl">${esc(mk.nl)}${speakBtn(say)}</p><p class="fr">${frNb(mk.fr)}</p>
       ${mk.ask ? `<div class="own show mk-name"><input type="text" id="mk-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Je voornaam…" aria-label="Ton prénom"><button class="cta" id="mk-name-ok">Oké</button></div>
         <button class="mk-why" id="mk-noname">Liever niet <span class="mk-fr">(plutôt pas)</span></button>`
@@ -2545,6 +2574,7 @@ function festSVG(fest, p, kerst) {
 const MK_WHY = `Wat betekent dat? <span class="mk-fr">(l'explication)</span>`, MK_OK = `Begrepen! <span class="mk-fr">(compris)</span>`;
 function bindMoeke(mk) {
   if (mk?.ask) return bindMoekeAsk();
+  if (mk?.tour !== undefined) return bindMoekeTour(mk);
   const why = $app.querySelector(".mk-why");
   if (!why) return;
   const box = document.getElementById("mk-uitleg"), moeke = $app.querySelector(".mk-btn");
@@ -2559,6 +2589,19 @@ function bindMoeke(mk) {
 }
 
 // Moeke demande ton prénom : « Oké » (ou Entrée) l'enregistre, « Liever niet » passe ; sa bulle te répond
+// La visite du village : « Verder » passe à la bulle suivante ; à la dernière, c'est vu (même sans toucher « Begrepen! »)
+function bindMoekeTour(mk) {
+  const box = $app.querySelector(".map-moeke"), last = mk.tour === MOEKE_TOUR.length - 1;
+  $app.querySelectorAll(".map .place").forEach(g => g.classList.toggle("tour-hl", MOEKE_TOUR[mk.tour].hl.includes(g.dataset.go)));
+  if (last && !state.mapTour) { state.mapTour = 1; save(); }
+  const next = () => {
+    if (last) return village();
+    const n = tourStep(mk.tour + 1);
+    box.innerHTML = moekeBubble(n); bindMoeke(n);
+  };
+  box.querySelector("#mk-next").onclick = next;
+  box.querySelector(".mk-btn").onclick = next;
+}
 function bindMoekeAsk() {
   const box = $app.querySelector(".map-moeke"), inp = box.querySelector("#mk-name");
   const reply = mk => { box.innerHTML = moekeBubble(mk); bindMoeke(mk); };
@@ -2648,17 +2691,29 @@ function watertoren() {
   const L = life(), st = examState(L), sc = state.exams[todayKey()], th = todayH(), name = esc(pName());
   const res = `${L.reserve}/${RESERVE_MAX} jour${L.reserve > 1 ? "s" : ""} de réserve`;
   const T = {
-    locked: ["Geef eerst je plantje water.", `Le château d'eau ouvre quand ${pName()} est arrosée pour aujourd'hui (${Math.min(th.total, state.goal)}/${state.goal}).`, `<button class="cta" id="tw-water">Arroser ${name}</button>`],
+    locked: ["Geef eerst je plantje water.", `La lumière s'allume quand ${pName()} est arrosée pour aujourd'hui (${Math.min(th.total, state.goal)}/${state.goal}).`, `<button class="cta" id="tw-water">Arroser ${name}</button>`],
     few: ["Nog niet genoeg woordjes gezien", `L'examen pioche dans ce que tu as déjà vu : il faut au moins ${EXAM_N} éléments. Ça vient vite !`, ""],
-    ready: ["Het examen van de dag", `${EXAM_N} questions sur ce que tu as déjà vu, sans deuxième chance. ${EXAM_PASS} bonnes réponses = +1 jour de réserve. Une seule tentative par jour.`, `<button class="cta" id="tw-start">Commencer l'examen</button>`],
+    ready: ["Het examen van de dag", `La lumière est allumée : l'examen t'attend ! ${EXAM_N} questions, ${EXAM_PASS} bonnes réponses pour gagner un jour de réserve.`, `<button class="cta" id="tw-start">Commencer l'examen</button>`],
     full: ["De watertoren zit vol!", `${RESERVE_MAX}/${RESERVE_MAX} : réserve pleine. L'examen reste possible pour le plaisir, sans réserve en plus.`, `<button class="ghost" id="tw-start">Faire l'examen quand même</button>`],
     done: sc >= EXAM_PASS ? [`Geslaagd! ${sc}/${EXAM_N}`, "Bravo ! Reviens demain pour un nouvel examen.", ""]
       : [`Net niet… ${sc}/${EXAM_N}`, `Il fallait ${EXAM_PASS} bonnes réponses. Morgen mag je opnieuw ! (demain, nouvelle tentative)`, ""]
   }[st];
+  const now = st === "done" ? "done" : st === "ready" || st === "full" ? "ready" : "locked", p = pal();
+  const mini = s => `<svg viewBox="-22 -20 44 31" aria-hidden="true"><path d="M-20 9Q0 -9 20 9z" fill="${p.tw[2]}"/><rect x="-25" y="7" width="50" height="16" rx="8" fill="${p.tw[0]}"/>${beacon(s, p.tw[2], p.night)}</svg>`;
+  const legend = [["locked", "Éteinte", "arrose d'abord"], ["ready", "Allumée", "l'examen t'attend"], ["done", "Drapeau", "fait, à demain"]]
+    .map(([s, a, b]) => `<li class="${s === now ? "now" : ""}">${mini(s)}<b>${a}</b><span>${b}</span></li>`).join("");
   placeView("watertoren", `
-    <section class="panel tw-card">${towerSVG(L.reserve)}<div><p class="tw-res">${res}</p><h2 class="sec">${esc(T[0])}</h2><p class="sec-sub">${frNb(T[1])}</p>${T[2] ? `<div class="row">${T[2]}</div>` : ""}</div></section>
-    <section class="panel"><h2 class="sec">À quoi sert la réserve ?</h2>
-      <p class="sec-sub">Un jour sans exercices, ${name} boit dans le château d'eau au lieu d'avoir soif : pas de feuille perdue, et ta série est en pause au lieu de repartir à zéro. ${RESERVE_MAX} jours de réserve au maximum.</p>
+    <section class="panel tw-card">${towerSVG(L.reserve, "", st)}<div><p class="tw-res">${res}</p><h2 class="sec">${esc(T[0])}</h2><p class="sec-sub">${frNb(T[1])}</p>${T[2] ? `<div class="row">${T[2]}</div>` : ""}</div></section>
+    <section class="panel tw-how"><h2 class="sec">Comment ça marche ?</h2>
+      <ul class="tw-legend" aria-label="La lumière en haut de la tour">${legend}</ul>
+      <ol class="st-steps">
+        ${[`Arrose **${pName()}** pour aujourd'hui : la lumière en haut de la tour s'allume.`,
+          `L'examen : **${EXAM_N} questions** sur ce que tu as déjà vu, sans deuxième chance. **Une seule tentative par jour.**`,
+          `**${EXAM_PASS} bonnes réponses** ou plus : +1 jour de réserve dans le château d'eau (${RESERVE_MAX} au maximum).`,
+          `Un jour sans exercices, ${pName()} boit dans la réserve au lieu d'avoir soif : pas de feuille perdue, et ta série est en pause au lieu de repartir à zéro.`]
+          .map(t => `<li><span>${frNb(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</span></li>`).join("")}
+      </ol>
+      <p class="tw-week">Tes 7 derniers jours</p>
       ${dropsRow(Array.from({ length: 7 }, (_, j) => addDays(nu(), j - 6)))}</section>`);
   document.getElementById("tw-start")?.addEventListener("click", startExam);
   document.getElementById("tw-water")?.addEventListener("click", startDaily);
@@ -2677,7 +2732,7 @@ function placeView(id, body) {
       <button class="back" id="back">${ICON.back}Kaart</button>
       <h1>${esc(P.nl)} ${speakBtn(P.nl)}</h1>
       <p class="sub">${esc(P.fr)}</p>${note}
-      <svg class="scene" viewBox="-86 -88 172 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect x="-86" y="2" width="172" height="5" rx="2.5" fill="${p.road}"/>${drawPlace(id, p, seasonOf(), gr ? gr.st : 0)}</svg>
+      <svg class="scene" viewBox="-86 -88 172 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect x="-86" y="2" width="172" height="5" rx="2.5" fill="${p.road}"/>${drawPlace(id, p, seasonOf(), gr ? gr.st : 0, true)}</svg>
     </section>
     ${buddy(P.say[0], P.say[1])}
     ${body}`;
