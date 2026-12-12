@@ -727,3 +727,18 @@ html.story-open, html.story-open body { overflow: hidden; }
 /* Le bouton « Revoir l'histoire » dans Thuis */
 .st-again { display: inline-flex; align-items: center; gap: 8px; }
 .st-again .moeke { width: 26px; height: 36px; flex: none; }
+
+/* ── Kunnen we praten ? À voix haute dans les séances ── */
+.talk-row { display: flex; align-self: stretch; box-sizing: border-box; width: 100%; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent-soft) 35%, var(--card)); cursor: pointer; }
+.night .talk-row { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.talk-row input { position: absolute; opacity: 0; pointer-events: none; }
+.talk-q { display: flex; flex-direction: column; text-align: left; line-height: 1.25; }
+.talk-q b { font-size: 15.5px; }
+.talk-q small { color: var(--muted); font-size: 13px; }
+.talk-row input:checked + .switch { background: var(--accent); }
+.talk-row input:checked + .switch::after { transform: translateX(16px); }
+.talk-row:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.oral-grade { justify-content: center; margin-top: 14px; }
+.oral-grade[hidden] { display: none; }
+.no-talk { text-align: center; margin: 14px 0 0; }
+.linklike { background: none; border: 0; padding: 8px 4px; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

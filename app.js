@@ -1674,6 +1674,7 @@ const VIEWS = { plant: home, kalender, kaart: village, thuis, markt, cafe, bib, 
 const ALIAS = { accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", werkwoorden: "verbes", lijst: "verbes" };
 let view = "plant";
 function go(v, push = true) {
+  stopLiveVoice();
   v = ALIAS[v] || v;
   if (!VIEWS[v]) v = "plant";
   if (v === "verbes" && view !== "verbes") verbsFrom = view;
@@ -1743,8 +1744,15 @@ function practice(placeId, source = placeId) {
 }
 
 // ═════════════════════════ Questions ═════════════════════════
+let oralLeft = 5;   // questions à voix haute encore possibles dans cette séance
 function makeQuestion(it, pool) {
   const box = srsOf(it)?.box || 0;
+  // À voix haute, si tu peux parler : des phrases déjà rencontrées et des mots bien connus, 5 par séance au plus
+  if (talkOn() && oralLeft > 0 && ((it.kind === "phrase" && box >= 1 && Math.random() < 0.35) || (it.kind === "vocab" && box >= 2 && Math.random() < 0.2))) {
+    oralLeft--;
+    const nl = it.kind === "vocab" ? withArt(it) : it.nl;
+    return { type: "oral", it, label: "Dis-le à voix haute", prompt: esc(it.fr) + (it.kind === "vocab" && it.article ? `<span class="hint">avec de / het</span>` : ""), show: nl, say: nl };
+  }
   if (it.kind === "vocab") {
     const others = pool.filter(i => i.kind === "vocab" && i.key !== it.key);
     if (box >= 2 || others.length < 3)
@@ -1841,7 +1849,7 @@ function setBuddy(mood, cls, [nl, fr]) {
 
 // ═════════════════════════ Déroulement d'une séance ═════════════════════════
 function runSession(queue, pool, again, back, opts = {}) {
-  inSession = true;
+  inSession = true; oralLeft = opts.exam ? 0 : 5;   // pas d'autocorrection pendant l'examen
   let i = 0, ok = 0, asked = 0, combo = 0, best = 0, xpGained = 0;
   const before = life();
   const retried = new Set(), mistakes = [], leaves = [];
@@ -1866,7 +1874,7 @@ function runSession(queue, pool, again, back, opts = {}) {
       setBuddy("awake", "", SAY.nieuw[it.kind] || SAY.nieuw.vocab);
       return;
     }
-    showQuestion(makeQuestion(it, pool), top(), result => {
+    const onAnswer = result => {
       asked++;
       let say;
       if (result === true) {
@@ -1889,10 +1897,15 @@ function runSession(queue, pool, again, back, opts = {}) {
       renderMe();
       vineNow(1, result === true ? i : -1);
       setBuddy(...say);
-    }, next);
-    bindQuit(); vineNow();
-    setBuddy("awake", "", opts.exam ? (asked === 0 ? ["Het examen begint. Veel succes!", "L'examen commence. Bonne chance !"] : [`${ok} op ${asked} tot nu toe.`, `${ok} sur ${asked} jusqu'ici.`])
-      : asked === 0 ? SAY.start : SAY.think[i % SAY.think.length]);
+    };
+    // « Je ne peux pas parler maintenant » : la même question revient, en silence
+    const ask = () => {
+      showQuestion(makeQuestion(it, pool), top(), onAnswer, next, ask);
+      bindQuit(); vineNow();
+      setBuddy("awake", "", opts.exam ? (asked === 0 ? ["Het examen begint. Veel succes!", "L'examen commence. Bonne chance !"] : [`${ok} op ${asked} tot nu toe.`, `${ok} sur ${asked} jusqu'ici.`])
+        : asked === 0 ? SAY.start : SAY.think[i % SAY.think.length]);
+    };
+    ask();
   }
   step();
 }
@@ -1943,8 +1956,8 @@ function diffMarks(given, right) {
   return [html(you, "del"), html(fix, "mark")];
 }
 
-function showQuestion(q, top, onAnswer, onNext) {
-  let answered = false; hush();
+function showQuestion(q, top, onAnswer, onNext, redo) {
+  let answered = false; hush(); stopLiveVoice();
   $app.innerHTML = `${top}<div class="qcard">
       <div class="kind">${esc(q.label)}</div>
       <div class="prompt">${q.prompt}${q.sayFirst ? " " + speakBtn(q.say) : ""}</div>
@@ -2009,6 +2022,48 @@ function showQuestion(q, top, onAnswer, onNext) {
       if (e.key === "Escape") return document.getElementById("quit")?.click();
       const b = btns[+e.key - 1]; if (b) pick(b);
     };
+  } else if (q.type === "oral") {
+    // Dis-le à voix haute : tu parles, tu regardes la réponse, tu dis honnêtement si c'était juste
+    const voice = liveVoice = makeRecorder();
+    $app.querySelector(".qcard").classList.add("oral");
+    zone.innerHTML = `<p class="sub-prompt" id="say-hint">Dis-le en néerlandais, à voix haute.</p>
+      <div class="oral-tools">${voice.button()}<button class="cta" id="reveal">Voir la réponse</button></div>
+      <div class="back-side" id="back-side"></div>
+      <div class="row oral-grade" id="grade" hidden><button class="ghost" id="ko">Pas encore <kbd>1</kbd></button><button class="cta" id="ok">Je l'ai bien dit <kbd>2</kbd></button></div>
+      ${redo ? `<p class="no-talk"><button class="linklike" id="no-talk">Je ne peux pas parler maintenant</button></p>` : ""}`;
+    voice.bind();
+    let revealed = false;
+    const reveal = () => {
+      if (revealed || answered) return; revealed = true;
+      voice.stop();
+      ["reveal", "say-hint"].forEach(id => document.getElementById(id)?.remove());
+      document.querySelector(".no-talk")?.remove();
+      document.getElementById("back-side").innerHTML = oralReveal(q.show, q.say);
+      const rb = document.getElementById("rec");
+      if (rb) { document.querySelector(".voice-row").prepend(rb); document.querySelector(".oral-tools")?.remove(); }
+      voice.showVoice();
+      document.getElementById("grade").hidden = false;
+      document.getElementById("ok").focus({ preventScroll: true });
+      speak(q.say);
+    };
+    const judge = good => {
+      if (!revealed || answered) return; answered = true;
+      voice.close(); liveVoice = null;
+      ["ok", "ko"].forEach(id => document.getElementById(id).disabled = true);
+      onAnswer(good);
+      if (good) sfx("ok", sfxRun);
+      setTimeout(onNext, good ? 420 : 250);
+    };
+    document.getElementById("reveal").onclick = reveal;
+    document.getElementById("ok").onclick = () => judge(true);
+    document.getElementById("ko").onclick = () => judge(false);
+    document.getElementById("no-talk")?.addEventListener("click", () => { state.talk = false; save(); redo(); });
+    keyHandler = e => {
+      if (e.key === " ") { e.preventDefault(); reveal(); }
+      else if (revealed && e.key === "1") judge(false);
+      else if (revealed && e.key === "2") judge(true);
+      else if (e.key === "Escape") document.getElementById("quit")?.click();
+    };
   } else {
     const words = q.answer.split(" ");
     zone.innerHTML = `<div class="words" id="built" aria-label="Ta phrase"></div>
@@ -2035,6 +2090,7 @@ function describe(it) {
 }
 
 function done({ ok, asked, best, mistakes, again, back, before, vine, exam, quest }) {
+  stopLiveVoice();
   inSession = false; keyHandler = null; sessPlant = null;
   const k = todayKey(), pot = quest ? state.pots.find(p => p.id === quest) : null;
   if (exam && !asked) delete state.exams[k];   // quitté avant la première question : la tentative ne compte pas
@@ -2149,6 +2205,8 @@ function home() {
       ${L.dried ? "" : `<div class="water">${gauge(L.allWet ? goal : Math.max(0, th.total - goal * ni))}<p>${sub}</p></div>`}
       ${cta ? `<div class="row cta-row">${cta}</div>` : ""}
       ${!L.allWet && !L.dried ? `<p class="lead">${lead}</p>` : ""}
+      ${cta && state.talkMode !== "never" ? `<label class="talk-row"><span class="talk-q"><b>Kunnen we praten?</b><small>Des exercices à voix haute</small></span>
+        <input type="checkbox" role="switch" id="talk" ${state.talk ? "checked" : ""}><span class="switch" aria-hidden="true"></span></label>` : ""}
     </section>
     ${askCard(L)}
     <div class="quick q3">
@@ -2158,6 +2216,13 @@ function home() {
     </div>
   </div>`;
   document.getElementById("go-water")?.addEventListener("click", startDaily);
+  // Kunnen we praten? Ton choix reste d'une séance à l'autre ; la plante te répond
+  document.getElementById("talk")?.addEventListener("change", e => {
+    state.talk = e.target.checked; save();
+    const b = $app.querySelector(".plant-hero .bubble");
+    const [nl, fr] = state.talk ? ["Fijn! Dan oefenen we ook je uitspraak.", "Chouette ! Alors on travaille aussi ta prononciation."] : ["Oké, dan oefenen we in stilte.", "D'accord, on s'exerce en silence."];
+    if (b) b.innerHTML = `${esc(nl)}<small>${frNb(fr)}</small>`;
+  });
   bindMap(); bindTickle(); bindAsk(render);
   keyHandler = e => { if (e.key === "Enter" && !L.allWet && !L.dried && e.target === document.body) { e.preventDefault(); startDaily(); } };
 }
@@ -2322,7 +2387,7 @@ function markt() {
   document.getElementById("practice").onclick = () => practice("markt");
   bindLex(["vocab"]);
 }
-// ═════════════════════════ Dis-le à voix haute (het café) ═════════════════════════
+// ═════════════════════════ Dis-le à voix haute (het café, et dans les séances si tu peux parler) ═════════════════════════
 // Tu lis la phrase en français, tu la dis en néerlandais à voix haute, puis tu écoutes la voix flamande
 // et tu dis honnêtement si c'était juste. Tu peux t'enregistrer pour comparer : l'enregistrement reste sur l'appareil,
 // il est effacé à la phrase suivante.
@@ -2330,21 +2395,21 @@ const MIC = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
 const STOP = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>`;
 const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 const setAudioSession = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
-function oral() {
-  inSession = true;
-  const pool = poolFor.cafe();
-  // D'abord les phrases déjà rencontrées, les plus fragiles en premier ; les nouvelles à la fin
-  const rank = it => srsOf(it) ? srsOf(it).box : 99;
-  const deck = shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, 10);
-  if (!deck.length) { inSession = false; return; }
-  let i = 0, ok = 0, combo = 0, best = 0, popAt = -1;
-  const mistakes = [], leaves = [], before = life();
-  // ── L'enregistrement ──
-  let rec = null, stream = null, voiceUrl = null, player = null, closed = false;
+// Les exercices à voix haute dans les séances : proposés (la plante demande sur la carte « Arroser ») ou jamais (Thuis)
+const talkOn = () => state.talkMode !== "never" && state.talk === true;
+const talkNote = () => state.talkMode === "never"
+  ? "Aucun exercice à voix haute dans les séances. « Dis-le à voix haute » reste dans Het café."
+  : "Sur la carte « Arroser », la plante te demande si tu peux parler. Ton choix reste d'une séance à l'autre.";
+let liveVoice = null;   // l'enregistreur de l'exercice en cours : on coupe le micro dès qu'on le quitte
+function stopLiveVoice() { liveVoice?.close(); liveVoice = null; }
+// S'enregistrer pour comparer : un bouton #rec, et « Écouter ma voix » dans #voice-slot une fois la réponse montrée
+function makeRecorder() {
+  let rec = null, stream = null, voiceUrl = null, player = null, closed = false, card = 0;
   const releaseMic = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; setAudioSession("ambient"); };
   const dropVoice = () => { player?.pause(); player = null; if (voiceUrl) URL.revokeObjectURL(voiceUrl); voiceUrl = null; };
-  const stopRec = () => { if (rec && rec.state === "recording") rec.stop(); else releaseMic(); };
-  const recBtn = on => {
+  const recording = () => rec?.state === "recording";
+  const halt = () => { if (recording()) rec.stop(); else releaseMic(); };
+  const paint = on => {
     const b = document.getElementById("rec");
     if (!b) return;
     b.classList.toggle("on", on);
@@ -2359,68 +2424,89 @@ function oral() {
       player?.pause(); player = new Audio(voiceUrl); player.play().catch(() => {});
     };
   };
-  async function startRec() {
-    const b = document.getElementById("rec"), card = i;   // l'enregistrement appartient à cette phrase-ci
+  async function start() {
+    const b = document.getElementById("rec"), mine = card;   // l'enregistrement appartient à cette phrase-ci
     try {
       setAudioSession("play-and-record");
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (closed || card !== i) return releaseMic();   // le temps d'autoriser le micro, on est passé à autre chose
-      const chunks = [];
-      rec = new MediaRecorder(stream);
-      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-      rec.onstop = () => {
+      if (closed || mine !== card) return releaseMic();   // le temps d'autoriser le micro, on est passé à autre chose
+      const chunks = [], r = new MediaRecorder(stream);
+      rec = r;
+      r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      r.onstop = () => {
         releaseMic();
-        if (closed || card !== i) return;   // séance finie ou phrase suivante : on n'en fait rien
+        if (closed || mine !== card) return;   // séance finie ou phrase suivante : on n'en fait rien
         dropVoice();
-        voiceUrl = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/mp4" }));
-        recBtn(false); showVoice();
+        voiceUrl = URL.createObjectURL(new Blob(chunks, { type: r.mimeType || "audio/mp4" }));
+        paint(false); showVoice();
       };
-      rec.start();
-      recBtn(true);
+      r.start(); paint(true);
     } catch {
       releaseMic();
       if (b) { b.disabled = true; b.innerHTML = `${MIC}Micro non disponible`; }
     }
   }
+  return {
+    button: () => canRecord() ? `<button class="ghost rec" id="rec">${MIC}M'enregistrer</button>` : "",
+    bind: () => document.getElementById("rec")?.addEventListener("click", () => recording() ? halt() : start()),
+    stop: () => { if (recording()) halt(); },
+    next: () => { card++; halt(); dropVoice(); rec = null; },   // nouvelle phrase : on oublie l'enregistrement
+    close: () => { closed = true; halt(); dropVoice(); },
+    showVoice
+  };
+}
+// La réponse montrée : la phrase, la voix (normale, plus lente), et ta voix si tu t'es enregistré
+function oralReveal(nl, say = nl) {
+  return `<p class="sub-prompt oral-answer">${esc(nl)} ${speakBtn(say)}</p>
+    <div class="voice-row"><button class="ghost" data-say="${esc(say)}" data-slow="1">${ICON.speak}Plus lent</button><span id="voice-slot"></span></div>`;
+}
+function oral() {
+  inSession = true;
+  const pool = poolFor.cafe();
+  // D'abord les phrases déjà rencontrées, les plus fragiles en premier ; les nouvelles à la fin
+  const rank = it => srsOf(it) ? srsOf(it).box : 99;
+  const deck = shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, 10);
+  if (!deck.length) { inSession = false; return; }
+  let i = 0, ok = 0, combo = 0, best = 0, popAt = -1;
+  const mistakes = [], leaves = [], before = life(), voice = liveVoice = makeRecorder();
   const finish = () => {
-    closed = true; stopRec(); dropVoice();
+    voice.close();
     done({ ok, asked: i, best, mistakes, again: oral, back: "cafe", before, vine: { leaves, total: deck.length, done: i, completed: i >= deck.length } });
   };
   function show() {
     if (i >= deck.length) return finish();
     const it = deck[i];
-    dropVoice(); rec = null;
+    voice.next();
     $app.innerHTML = `<div class="sess-top"><button class="x" id="quit" aria-label="Quitter">${ICON.close}</button>
       ${vineBox(i, deck.length)}<span class="combo">${combo >= 3 ? "×" + combo : ""}</span></div>
       <div class="qcard oral">
         <div class="kind">Dis-le à voix haute</div>
         <div class="prompt">${esc(it.fr)}</div>
         <p class="sub-prompt" id="say-hint">Dis la phrase en néerlandais, à voix haute.</p>
-        <div class="oral-tools">${canRecord() ? `<button class="ghost rec" id="rec">${MIC}M'enregistrer</button>` : ""}<button class="cta" id="reveal">Voir la réponse</button></div>
+        <div class="oral-tools">${voice.button()}<button class="cta" id="reveal">Voir la réponse</button></div>
         <div class="back-side" id="back-side"></div>
       </div>
       <div class="row" id="grade" style="justify-content:center;margin-top:14px;visibility:hidden">
         <button class="ghost" id="ko">Pas encore <kbd>1</kbd></button><button class="cta" id="ok">Je l'ai bien dit <kbd>2</kbd></button></div>`;
     document.getElementById("quit").onclick = finish;
     paintVine(document.getElementById("vine"), i, deck.length, leaves, { pop: popAt });
-    document.getElementById("rec")?.addEventListener("click", () => rec?.state === "recording" ? stopRec() : startRec());
+    voice.bind();
     let revealed = false;
     const reveal = () => {
       if (revealed) return; revealed = true;
-      if (rec?.state === "recording") stopRec();
+      voice.stop();
       document.getElementById("reveal").remove(); document.getElementById("say-hint").remove();
-      document.getElementById("back-side").innerHTML = `<p class="sub-prompt oral-answer">${esc(it.nl)} ${speakBtn(it.nl)}</p>
-        <div class="voice-row"><button class="ghost" data-say="${esc(it.nl)}" data-slow="1">${ICON.speak}Plus lent</button><span id="voice-slot"></span></div>`;
+      document.getElementById("back-side").innerHTML = oralReveal(it.nl);
       // Le bouton d'enregistrement rejoint les boutons d'écoute : écouter le modèle, se réenregistrer, comparer
       const rb = document.getElementById("rec");
       if (rb) { document.querySelector(".voice-row").prepend(rb); document.querySelector(".oral-tools")?.remove(); }
-      showVoice();
+      voice.showVoice();
       document.getElementById("grade").style.visibility = "visible";
       speak(it.nl);
     };
     const answer = good => {
       if (!revealed) return;
-      if (rec?.state === "recording") stopRec();
+      voice.stop();
       grade(it, good);
       popAt = good ? i : -1;
       if (good) { leaves.push(i); ok++; combo++; best = Math.max(best, combo); state.xp += 6; sfx("ok", combo); }
@@ -2671,6 +2757,9 @@ function thuis() {
         <b>Android</b>&nbsp;: Paramètres → Accessibilité → Synthèse vocale → moteur Google → Installer des données vocales → Néerlandais (Belgique).<br>
         <b>Windows</b>&nbsp;: ouvre l'app dans <b>Edge</b>, qui a des voix belges naturelles (Dena, Arnaud) sans rien installer.<br>
         Ensuite, ferme et rouvre l'app&nbsp;: elle prend toute seule la meilleure voix belge, et tu peux changer ici.</p></details>
+      <p class="row"><label for="talk-mode">À voix haute</label>
+        <select id="talk-mode"><option value="ask" ${state.talkMode !== "never" ? "selected" : ""}>Proposé</option><option value="never" ${state.talkMode === "never" ? "selected" : ""}>Jamais</option></select></p>
+      <p class="note" id="talk-note">${talkNote()}</p>
       <p class="row"><label for="sons">Sons</label>
         <select id="sons"><option value="1" ${state.sons !== false ? "selected" : ""}>Activés</option><option value="0" ${state.sons === false ? "selected" : ""}>Coupés</option></select>
         <button class="ghost" id="sons-test" ${state.sons === false ? "disabled" : ""}>${ICON.speak} Écouter</button></p>
@@ -2723,6 +2812,7 @@ function thuis() {
   document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("rate").onchange = e => { state.rate = +e.target.value; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("voice-test").onclick = () => speak("Goeiemorgen! Zin in een tas koffie?");
+  document.getElementById("talk-mode").onchange = e => { state.talkMode = e.target.value; save(); document.getElementById("talk-note").innerHTML = talkNote(); };
   document.getElementById("sons").onchange = e => {
     state.sons = e.target.value === "1"; save();
     if (window.SFX) SFX.on = state.sons;
