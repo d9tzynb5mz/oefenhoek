@@ -1358,7 +1358,8 @@ function renderTabs() {
     `<button data-tab="${id}" class="${id === cur ? "on" : ""}"${id === cur ? ' aria-current="page"' : ""} aria-label="${nl} : ${fr}${bang[id] ? ", quelque chose t'attend" : ""}"><span class="ic">${TAB_ICON[id]}</span><span>${nl}</span>${bang[id] ? `<i class="tab-bang" aria-hidden="true">!</i>` : ""}</button>`).join("");
   bar.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
     if (inSession) return;
-    if (b.dataset.tab === view) window.scrollTo({ top: 0, behavior: "smooth" });
+    // Sur l'écran de fin de séance, on reste dans la même vue : l'onglet doit quand même y ramener.
+    if (b.dataset.tab === view && !document.querySelector(".sess-top")) window.scrollTo({ top: 0, behavior: "smooth" });
     else go(b.dataset.tab);
   });
 }
