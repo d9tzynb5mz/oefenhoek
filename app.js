@@ -614,7 +614,7 @@ function life() {
   return v;
 }
 const mainOf = () => life().main;
-const pName = () => mainOf()?.name || "ta plante";
+const pName = () => nmOf(mainOf());
 const plantNow = (p = mainOf()) => p ? { g: p.g, eng: p.eng, thirst: p.thirst, dried: p.dried, color: p.color } : { g: 0, eng: 0, thirst: 0, dried: false, color: SEED0 };
 const streak = () => life().streak;
 // Jeudi, à partir de 17u45 : « Was je in de les vandaag? »
@@ -865,7 +865,7 @@ function engCard(L) {
   const T = engTargets(L);
   return `<section class="card ask eng-card" id="eng-card">${BAG}<p class="big">Een zakje plantenvoeding!</p>
   <p class="fr">${frNb(`Un sachet d'engrais : un jour de pousse en plus, et une fleur plus grosse.${L.stock > 1 ? ` Tu en as ${L.stock}.` : ""}${T.length ? "" : " Tes plantes sont déjà au maximum : garde-le pour la maison."}`)}</p>
-  <div class="row">${T.map(p => `<button class="cta" data-eng="${p.id}">Donner à ${esc(p.name || "ta plante")}</button>`).join("")}<button class="ghost" id="eng-keep">Garder</button></div></section>`;
+  <div class="row">${T.map(p => `<button class="cta" data-eng="${p.id}">Donner à ${esc(nmOf(p))}</button>`).join("")}<button class="ghost" id="eng-keep">Garder</button></div></section>`;
 }
 function bindAsk(after) {
   const k = todayKey();
@@ -937,7 +937,13 @@ function potSVG(pot, mood, cls = "") {
 
 // ── Petits outils pour parler de plusieurs plantes ──
 const et = a => a.length < 2 ? (a[0] ?? "") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1];
-const nmOf = p => p?.name || "ta graine";
+// Sans nom, on l'appelle selon ce qu'elle est devenue : ta graine, ta plante, ta tulipe.
+function nmOf(p) {
+  if (p?.name) return p.name;
+  const g = p?.g ?? 0;
+  if (!p || p.dried || (g > 0 && g < BLOOM)) return "ta plante";
+  return g === 0 ? "ta graine" : "ta tulipe";
+}
 const pnameTag = p => p?.name ? `<span class="pname">${esc(p.name)}</span>` : "";
 function questLine(pot, { r, grew }) {
   const s = potState(pot).size;
@@ -955,7 +961,7 @@ function seedCard(c, L) {
 
 // ── Thuis : une plante qui pousse, une tulipe de Mijn tuin ──
 function gardenPanel(p, L) {
-  const nm = esc(p.name || "Nouvelle graine"), [stNl, stFr] = plantStage(p), idx = L.alive.indexOf(p), j = BLOOM - p.g, s = j > 1 ? "s" : "";
+  const nm = esc(cap(nmOf(p))), [stNl, stFr] = plantStage(p), idx = L.alive.indexOf(p), j = BLOOM - p.g, s = j > 1 ? "s" : "";
   const note = p.dried ? `Elle a séché après trois semaines sans eau.${L.alive.length ? " Tu peux la retirer pour faire de la place." : " Une graine gratuite t'attend."}`
     : p.g < BLOOM ? `Encore ${j} jour${s} arrosé${s} avant la fleur.${p.thirst ? " Elle a soif !" : ""}${idx > 0 ? ` Elle boit après ${et(L.alive.slice(0, idx).map(nmOf))} : ${state.goal * (idx + 1)} réponses par jour pour l'arroser.` : ""}`
     : `Elle a fleuri !${p.eng < 2 ? " Un engrais rendrait sa fleur encore plus belle." : ""} Rempote-la pour qu'elle rejoigne Mijn tuin.`;
@@ -996,7 +1002,7 @@ function gardenImage() {
   const L = life(), W = 1080, u = 2.8, cols = 3, cw = W / cols, top = 210;
   const cells = [...state.pots.map(p => { const s = potState(p).size;
       return { svg: potSVG(p, "happy"), name: p.name, l1: `${cap(SIZE_FR[s])} tulipe ${seedOf(p.color).fr}`, l2: `fleurie le ${dateFr(fromKey(p.bloomed))}`, star: s >= 2 }; }),
-    ...L.alive.map(p => ({ svg: mascotOf(p, "happy"), name: p.name || "Nouvelle graine", l1: cap(plantStage(p)[1]), l2: p.g >= BLOOM ? "en fleur" : "en train de pousser", star: false }))];
+    ...L.alive.map(p => ({ svg: mascotOf(p, "happy"), name: p.name || "Sans nom", l1: cap(plantStage(p)[1]), l2: p.g >= BLOOM ? "en fleur" : "en train de pousser", star: false }))];
   for (const c of cells) { const vb = /viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/.exec(c.svg); c.h = (vb ? +vb[4] : 134) * u; }
   const font = `font-family="Fredoka, Nunito, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif"`;
   let body = "", y = top;
