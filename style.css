@@ -786,3 +786,13 @@ html.story-open, html.story-open body { overflow: hidden; }
   transform-origin: left center; animation: fest-wave 2.4s ease-in-out infinite; }
 @keyframes fest-wave { 50% { transform: scaleX(.8) skewY(6deg); } }
 @media (prefers-reduced-motion: reduce) { .mk-btn, .mk-bubble, .tab-fest::after { animation: none; } }
+/* Moeke explique son expression (on touche Moeke, ou « Wat betekent dat? ») */
+.mk-why { display: inline-block; margin: 6px 0 0; padding: 2px 0; border: 0; background: none; color: var(--accent); font: 700 13.5px Nunito, sans-serif; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.night .mk-why { color: var(--accent-soft); }
+.mk-why .mk-fr { font-weight: 600; opacity: .8; text-decoration: none; }
+.mk-uitleg { margin-top: 8px; padding-top: 8px; border-top: 1.5px dashed color-mix(in srgb, var(--muted) 35%, transparent); font-size: 13.5px; line-height: 1.45; }
+.mk-uitleg[hidden] { display: none; }
+.mk-uitleg p { margin: 0 0 5px; }
+.mk-uitleg b { font-weight: 800; }
+.mk-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.mk-tags span { padding: 1px 9px; border-radius: 999px; background: var(--card); font-size: 12px; font-weight: 700; color: var(--muted); }

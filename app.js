@@ -2293,66 +2293,125 @@ function dayPart(t = nu()) {
 }
 // Le jour du cours, du matin jusqu'à la fin du cours : fête au village. "voor" avant le cours, "bezig" pendant.
 function lesFeest() { const I = lesInfo(); return I && I.dd === 0 ? (I.during ? "bezig" : "voor") : null; }
-// Moeke Tulp passe sur la carte une fois sur trois (toujours le jour du cours), avec l'expression flamande du jour :
-// la même toute la journée, une autre le lendemain. Pas de dialecte trop marqué ; « familier » quand c'est de la langue parlée.
+// Moeke Tulp est sur la carte à la première visite de chaque jour, puis une fois sur deux (toujours le jour du cours),
+// avec l'expression flamande du jour : la même toute la journée, une autre le lendemain. Pas de dialecte trop marqué ; « familier » quand c'est de la langue parlée.
+// nl : l'expression · fr : l'équivalent en français · lit : le mot à mot (vide s'il est le même) · quand : quand on le dit
+// tags : familier (langue parlée), flamand (typique de la Flandre). Touche Moeke (ou « Wat betekent dat? ») pour l'explication.
 const MOEKE_ZEGT = [
-  ["Al doende leert men.", "C'est en forgeant qu'on devient forgeron."],
-  ["Amai, goed bezig!", "Ouah, tu t'en sors bien ! (familier)"],
-  ["Het is hier geen duivenkot!", "On n'est pas dans un moulin ! (familier ; mot à mot : un pigeonnier)"],
-  ["Rome is ook niet op één dag gebouwd.", "Rome ne s'est pas faite en un jour."],
-  ["Dat is nu eens plezant!", "Ça, c'est chouette ! (« plezant » = agréable, en Flandre)"],
-  ["Een goed begin is het halve werk.", "Un bon début, c'est la moitié du travail."],
-  ["Zever in pakskes!", "N'importe quoi ! (familier ; mot à mot : des bêtises en paquets)"],
-  ["Iets onder de knie hebben.", "Maîtriser quelque chose (l'avoir « sous le genou »)."],
-  ["Ik heb er goesting in!", "J'en ai bien envie ! (« goesting » = envie, en Flandre)"],
-  ["Na regen komt zonneschijn.", "Après la pluie, le beau temps."],
-  ["Wablief?", "Pardon ? Vous dites ? (en Flandre)"],
-  ["Twee vliegen in één klap slaan.", "Faire d'une pierre deux coups."],
-  ["Wat een schone dag!", "Quelle belle journée ! (« schoon » = beau, en Flandre)"],
-  ["Haastige spoed is zelden goed.", "La précipitation est rarement bonne."],
-  ["Allee, komaan!", "Allez, vas-y ! (familier)"],
-  ["Met de deur in huis vallen.", "Aller droit au but, sans préambule."],
-  ["Het is weer van dat.", "Et c'est reparti, encore un souci ! (familier, en Flandre)"],
-  ["Wie niet waagt, die niet wint.", "Qui ne risque rien n'a rien."],
-  ["Zalig!", "Génial ! Délicieux ! (en Flandre)"],
-  ["Een kat in een zak kopen.", "Acheter les yeux fermés (et se faire avoir)."],
-  ["Doe maar op je gemak.", "Prends ton temps, rien ne presse."],
-  ["Van een mug een olifant maken.", "En faire tout un plat (d'un moustique, un éléphant)."],
-  ["Straf, hè!", "Fort, hein ! Impressionnant ! (familier, en Flandre)"],
-  ["Beter een vogel in de hand dan tien in de lucht.", "Un tiens vaut mieux que deux tu l'auras."],
-  ["Ik zie je graag.", "Je t'aime (bien). (en Flandre : « graag zien » = aimer quelqu'un)"],
-  ["Het regent pijpenstelen.", "Il pleut des cordes."],
-  ["Ambetant, hè!", "Embêtant, hein ! (familier, en Flandre)"],
-  ["Zijn beste beentje voorzetten.", "Faire de son mieux (avancer « sa meilleure petite jambe »)."],
-  ["Mijn gedacht!", "C'est bien ce que je pense ! (familier, en Flandre)"],
-  ["Het ijs breken.", "Briser la glace."],
-  ["Een tas koffie, iemand?", "Une tasse de café, quelqu'un ? (« een tas » = une tasse, en Flandre)"],
-  ["Eerst zien, dan geloven.", "Il faut le voir pour le croire."],
-  ["Ik ben het beu.", "J'en ai marre. (« beu », en Flandre)"],
-  ["Hoe meer zielen, hoe meer vreugde.", "Plus on est de fous, plus on rit."],
-  ["Niet getreurd!", "Ne te désole pas, ça va aller !"],
-  ["De kat uit de boom kijken.", "Attendre de voir comment les choses tournent."],
-  ["Proficiat!", "Félicitations ! (en Flandre)"],
-  ["Door de bomen het bos niet meer zien.", "Ne plus s'y retrouver (ne plus voir la forêt à cause des arbres)."],
-  ["Dat is de max!", "C'est génial ! (familier, en Flandre)"],
-  ["In de wolken zijn.", "Être aux anges (dans les nuages)."],
-  ["Hou je goed!", "Prends soin de toi ! Tiens bon !"],
-  ["Iemand een hart onder de riem steken.", "Remonter le moral de quelqu'un."],
-  ["Smakelijk!", "Bon appétit !"],
-  ["Dat is niet van de poes.", "Ce n'est pas rien ! (mot à mot : ce n'est pas du chat)"],
-  ["Santé!", "Santé ! (on le dit aussi en Flandre)"],
-  ["Een appeltje voor de dorst.", "Une poire pour la soif (une petite pomme)."],
-  ["Goed gedaan!", "Bien joué !"],
-  ["Daar kan ik kop noch staart aan krijgen.", "Je n'y comprends rien (ni tête ni queue)."],
-  ["Oefening baart kunst.", "C'est en s'exerçant qu'on progresse."],
-  ["Een babbeltje doen.", "Faire un brin de causette."]
+  { nl: "Al doende leert men.", fr: "C'est en forgeant qu'on devient forgeron.", lit: "En faisant, on apprend.",
+    quand: "Pour encourager quelqu'un qui débute : c'est en pratiquant qu'on apprend, pas seulement avec la théorie." },
+  { nl: "Amai, goed bezig!", fr: "Ouah, tu t'en sors bien !", lit: "Amai, bien occupé !", tags: ["familier", "flamand"],
+    quand: "Pour féliciter quelqu'un qui travaille bien. « Amai » dit l'étonnement ou l'admiration : on l'entend partout en Flandre." },
+  { nl: "Het is hier geen duivenkot!", fr: "On n'est pas dans un moulin !", lit: "Ce n'est pas un pigeonnier, ici !", tags: ["familier", "flamand"],
+    quand: "Quand les gens entrent et sortent sans arrêt, ou laissent la porte ouverte." },
+  { nl: "Rome is ook niet op één dag gebouwd.", fr: "Rome ne s'est pas faite en un jour.", lit: "Rome non plus n'a pas été construite en un jour.",
+    quand: "Pour rappeler que les grandes choses prennent du temps. Apprendre une langue aussi !" },
+  { nl: "Dat is nu eens plezant!", fr: "Ça, c'est chouette !", lit: "Ça, c'est vraiment plaisant !", tags: ["flamand"],
+    quand: "Quand quelque chose fait plaisir : une sortie, une soirée, une bonne nouvelle. « Plezant » (agréable, amusant) est très courant en Flandre." },
+  { nl: "Een goed begin is het halve werk.", fr: "Un bon début, c'est la moitié du travail.", lit: "",
+    quand: "Pour encourager à bien commencer : une fois lancé, le reste suit plus facilement." },
+  { nl: "Zever in pakskes!", fr: "N'importe quoi !", lit: "Des bêtises en petits paquets !", tags: ["familier", "flamand"],
+    quand: "Pour dire que ce que quelqu'un raconte n'a aucun sens. « Zever » = bêtises, radotage ; « een pakske » = un petit paquet." },
+  { nl: "Iets onder de knie hebben.", fr: "Maîtriser quelque chose.", lit: "Avoir quelque chose sous le genou.",
+    quand: "Quand on maîtrise bien une chose : « Ik heb de werkwoorden onder de knie. » (Je maîtrise les verbes.)" },
+  { nl: "Ik heb er goesting in!", fr: "J'en ai bien envie !", lit: "", tags: ["familier", "flamand"],
+    quand: "Pour dire qu'on a envie de quelque chose, ou qu'on est motivé : « Ik heb goesting in frietjes. » Le mot rappelle le français « goût »." },
+  { nl: "Na regen komt zonneschijn.", fr: "Après la pluie, le beau temps.", lit: "Après la pluie vient le soleil.",
+    quand: "Pour consoler : après un moment difficile, ça va aller mieux." },
+  { nl: "Wablief?", fr: "Pardon ? Vous dites ?", lit: "Qu'est-ce qui vous plaît ? (de « Wat belieft u? »)", tags: ["flamand"],
+    quand: "Quand on n'a pas bien entendu ce que quelqu'un vient de dire. C'est poli, et typiquement flamand." },
+  { nl: "Twee vliegen in één klap slaan.", fr: "Faire d'une pierre deux coups.", lit: "Frapper deux mouches d'un seul coup.",
+    quand: "Quand une seule action règle deux choses à la fois." },
+  { nl: "Wat een schone dag!", fr: "Quelle belle journée !", lit: "", tags: ["flamand"],
+    quand: "Quand il fait beau, ou qu'on passe une belle journée. En Flandre, « schoon » veut dire « beau » (et aussi « propre »)." },
+  { nl: "Haastige spoed is zelden goed.", fr: "La précipitation est rarement bonne.", lit: "La hâte pressée est rarement bonne.",
+    quand: "Pour dire de prendre son temps : quand on se dépêche trop, on fait des erreurs." },
+  { nl: "Allee, komaan!", fr: "Allez, vas-y !", lit: "Allez, viens ! (« komaan » = « kom aan »)", tags: ["familier", "flamand"],
+    quand: "Pour encourager quelqu'un, ou le presser un peu. « Allee » vient du français « allez » : on l'entend partout en Flandre." },
+  { nl: "Met de deur in huis vallen.", fr: "Aller droit au but.", lit: "Tomber dans la maison avec la porte.",
+    quand: "Quand on aborde tout de suite le sujet important, sans préambule." },
+  { nl: "Het is weer van dat.", fr: "Et c'est reparti !", lit: "C'est de nouveau de ça.", tags: ["familier", "flamand"],
+    quand: "Quand un ennui recommence : une panne, la pluie, une dispute…" },
+  { nl: "Wie niet waagt, die niet wint.", fr: "Qui ne risque rien n'a rien.", lit: "Qui n'ose pas ne gagne pas.",
+    quand: "Pour encourager à oser. Parler néerlandais au magasin, par exemple !" },
+  { nl: "Zalig!", fr: "Génial ! Délicieux !", lit: "Bienheureux !", tags: ["flamand"],
+    quand: "Pour dire que quelque chose est merveilleux : un plat, des vacances, un moment. Très courant en Flandre." },
+  { nl: "Een kat in een zak kopen.", fr: "Acheter les yeux fermés (et se faire avoir).", lit: "Acheter un chat dans un sac.",
+    quand: "Quand on achète quelque chose sans l'avoir bien regardé, et qu'on est déçu." },
+  { nl: "Doe maar op je gemak.", fr: "Prends ton temps, rien ne presse.", lit: "Fais seulement à ton aise.",
+    quand: "Pour rassurer quelqu'un : il n'y a pas d'urgence. En Flandre, on dit aussi « op uw gemak »." },
+  { nl: "Van een mug een olifant maken.", fr: "En faire tout un plat.", lit: "Faire d'un moustique un éléphant.",
+    quand: "Quand quelqu'un exagère un petit problème." },
+  { nl: "Straf, hè!", fr: "Fort, hein ! Impressionnant !", lit: "Sévère, hein !", tags: ["familier", "flamand"],
+    quand: "Pour dire que quelque chose est impressionnant ou incroyable : « Dat is straf! » En Flandre, « straf » veut dire « fort »." },
+  { nl: "Beter een vogel in de hand dan tien in de lucht.", fr: "Un tiens vaut mieux que deux tu l'auras.", lit: "Mieux vaut un oiseau dans la main que dix dans les airs.",
+    quand: "Pour dire qu'il vaut mieux garder ce qu'on a que risquer de tout perdre en voulant plus." },
+  { nl: "Ik zie je graag.", fr: "Je t'aime.", lit: "Je te vois volontiers.", tags: ["flamand"],
+    quand: "En Flandre, c'est la façon courante de dire « je t'aime » à quelqu'un qu'on aime : son amoureux, ses enfants, ses proches." },
+  { nl: "Het regent pijpenstelen.", fr: "Il pleut des cordes.", lit: "Il pleut des tuyaux de pipe.",
+    quand: "Quand il pleut très fort. En Belgique, ça sert souvent !" },
+  { nl: "Ambetant, hè!", fr: "Embêtant, hein !", lit: "", tags: ["familier", "flamand"],
+    quand: "Quand quelque chose est ennuyeux ou contrariant. Le mot vient tout droit du français « embêtant »." },
+  { nl: "Zijn beste beentje voorzetten.", fr: "Faire de son mieux.", lit: "Avancer sa meilleure petite jambe.",
+    quand: "Quand on fait un effort particulier pour bien faire : à un examen, à un entretien…" },
+  { nl: "Mijn gedacht!", fr: "C'est bien ce que je pense !", lit: "Ma pensée !", tags: ["familier", "flamand"],
+    quand: "Pour dire qu'on est tout à fait d'accord avec ce qui vient d'être dit." },
+  { nl: "Het ijs breken.", fr: "Briser la glace.", lit: "",
+    quand: "Quand on fait le premier pas pour détendre l'atmosphère avec des gens qu'on ne connaît pas." },
+  { nl: "Een tas koffie, iemand?", fr: "Une tasse de café, quelqu'un ?", lit: "", tags: ["flamand"],
+    quand: "Pour proposer un café. En Flandre, on dit « een tas koffie » (une tasse de café), ou simplement « een koffie »." },
+  { nl: "Eerst zien, dan geloven.", fr: "Il faut le voir pour le croire.", lit: "D'abord voir, ensuite croire.",
+    quand: "Quand on doute de ce qu'on nous raconte." },
+  { nl: "Ik ben het beu.", fr: "J'en ai marre.", lit: "J'en suis las.", tags: ["flamand"],
+    quand: "Quand on en a assez de quelque chose : « Ik ben die regen beu! » « Beu » est typiquement flamand." },
+  { nl: "Hoe meer zielen, hoe meer vreugde.", fr: "Plus on est de fous, plus on rit.", lit: "Plus il y a d'âmes, plus il y a de joie.",
+    quand: "Pour inviter quelqu'un à se joindre au groupe." },
+  { nl: "Niet getreurd!", fr: "Ne te désole pas, ça va aller !", lit: "Pas de tristesse ! (« treuren » = être triste)",
+    quand: "Pour consoler après un petit échec : ce n'est pas grave, on continue." },
+  { nl: "De kat uit de boom kijken.", fr: "Attendre de voir comment les choses tournent.", lit: "Regarder le chat descendre de l'arbre.",
+    quand: "Quand on attend prudemment avant d'agir ou de donner son avis." },
+  { nl: "Proficiat!", fr: "Félicitations !", lit: "", tags: ["flamand"],
+    quand: "Pour féliciter : un anniversaire, une réussite, une naissance. C'est le mot habituel en Flandre (du latin : « que cela te profite »)." },
+  { nl: "Door de bomen het bos niet meer zien.", fr: "Ne plus s'y retrouver.", lit: "Ne plus voir la forêt à cause des arbres.",
+    quand: "Quand il y a tellement de détails qu'on perd la vue d'ensemble." },
+  { nl: "Dat is de max!", fr: "C'est génial !", lit: "C'est le max !", tags: ["familier", "flamand"],
+    quand: "Pour dire que quelque chose est super. C'est la langue des jeunes, très familière." },
+  { nl: "In de wolken zijn.", fr: "Être aux anges.", lit: "Être dans les nuages.",
+    quand: "Quand on est très heureux. Attention : en français, « être dans les nuages » veut dire rêvasser ; ici, c'est la joie !" },
+  { nl: "Hou je goed!", fr: "Prends soin de toi ! Tiens bon !", lit: "Tiens-toi bien !",
+    quand: "Pour dire au revoir chaleureusement, ou pour encourager quelqu'un dans un moment difficile." },
+  { nl: "Iemand een hart onder de riem steken.", fr: "Remonter le moral de quelqu'un.", lit: "Glisser un cœur sous la ceinture de quelqu'un.",
+    quand: "Quand on encourage quelqu'un qui traverse un moment difficile." },
+  { nl: "Smakelijk!", fr: "Bon appétit !", lit: "Savoureux !",
+    quand: "Avant de manger, ou en servant un plat. En entier : « Smakelijk eten! »" },
+  { nl: "Dat is niet van de poes.", fr: "Ce n'est pas rien !", lit: "Ce n'est pas du chat.",
+    quand: "Quand quelque chose est plus difficile, plus grand ou plus fort qu'on ne pensait : un examen, une facture salée…" },
+  { nl: "Santé!", fr: "Santé !", lit: "", tags: ["flamand"],
+    quand: "Pour trinquer. En Flandre, on dit souvent « santé », comme en français, ou « schol! ». « Gezondheid! », c'est quand quelqu'un éternue." },
+  { nl: "Een appeltje voor de dorst.", fr: "Une poire pour la soif.", lit: "Une petite pomme pour la soif.",
+    quand: "De l'argent mis de côté pour plus tard, en cas de besoin. Comme la réserve d'eau du watertoren !" },
+  { nl: "Goed gedaan!", fr: "Bien joué !", lit: "Bien fait !",
+    quand: "Pour féliciter quelqu'un qui a réussi quelque chose. Attention : ça ne veut pas dire « bien fait pour toi » !" },
+  { nl: "Daar kan ik kop noch staart aan krijgen.", fr: "Je n'y comprends rien.", lit: "Je n'arrive à y trouver ni tête ni queue.",
+    quand: "Quand une explication ou un texte est trop confus pour être compris." },
+  { nl: "Oefening baart kunst.", fr: "C'est en s'exerçant qu'on progresse.", lit: "L'exercice donne naissance à l'art.",
+    quand: "Pour encourager à continuer de s'entraîner. Comme dans l'Oefentuin !" },
+  { nl: "Een babbeltje doen.", fr: "Faire un brin de causette.", lit: "Faire un petit bavardage.",
+    quand: "Quand on discute un peu, sans sujet précis, avec un voisin ou un collègue. Parfait pour pratiquer son néerlandais !" }
 ];
+// Le jour du cours, Moeke dit autre chose (avec son explication aussi)
+const MOEKE_LES = {
+  voor: { nl: "Vandaag les! Ik ben fier op jou!", fr: "Cours aujourd'hui ! Je suis fière de toi !", lit: "", mood: "happy", tags: ["flamand"],
+    quand: "Moeke est fière que tu ailles au cours. En Flandre, on dit « fier op iemand zijn » plutôt que « trots »." },
+  bezig: { nl: "Sst… de les is bezig!", fr: "Chut… le cours a commencé !", lit: "Chut… le cours est occupé !", mood: "wink",
+    quand: "« Bezig » veut dire « en train de se faire » : « Ik ben bezig » = je suis occupé·e, je suis en train." }
+};
 function moekeOnMap(fest) {
-  if (fest === "voor") return ["Vandaag les! Ik ben fier op jou!", "Cours aujourd'hui ! Je suis fière de toi ! (en Flandre, on dit « fier » plutôt que « trots »)", "happy"];
-  if (fest === "bezig") return ["Sst… de les is bezig!", "Chut… le cours a commencé !", "wink"];
-  if (Math.random() >= 1 / 3) return null;
-  const [nl, fr] = MOEKE_ZEGT[((daysBetween(new Date(2026, 0, 1), nu()) % MOEKE_ZEGT.length) + MOEKE_ZEGT.length) % MOEKE_ZEGT.length];
-  return [nl, fr, "talk"];
+  if (fest) return MOEKE_LES[fest];
+  const k = dayKey(nu());
+  if (state.moekeDay !== k) { state.moekeDay = k; save(); }   // première visite du jour : elle est toujours là
+  else if (Math.random() >= 1 / 2) return null;
+  return { ...MOEKE_ZEGT[((daysBetween(new Date(2026, 0, 1), nu()) % MOEKE_ZEGT.length) + MOEKE_ZEGT.length) % MOEKE_ZEGT.length], mood: "talk" };
 }
 // Les fanions de la fête, tendus entre deux points
 function festFlags(x1, y1, x2, y2, sag, n, night) {
@@ -2377,6 +2436,21 @@ function festSVG(fest, p, kerst) {
       <text x="164" y="188" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${esc(text)}</text></g></g>`;
 }
 
+const MK_WHY = `Wat betekent dat? <span class="mk-fr">(l'explication)</span>`, MK_OK = `Begrepen! <span class="mk-fr">(compris)</span>`;
+function bindMoeke(mk) {
+  const why = $app.querySelector(".mk-why");
+  if (!why) return;
+  const box = document.getElementById("mk-uitleg"), moeke = $app.querySelector(".mk-btn");
+  const toggle = () => {
+    const open = box.hidden;
+    box.hidden = !open;
+    [why, moeke].forEach(b => b.setAttribute("aria-expanded", open));
+    why.innerHTML = open ? MK_OK : MK_WHY;
+    moeke.innerHTML = moekeSVG(open ? "wink" : mk.mood);   // elle fait un clin d'œil en expliquant
+  };
+  why.onclick = toggle; moeke.onclick = toggle;
+}
+
 function village() {
   const night = isNight(), hour = nu().getHours(), fest = lesFeest(), [dp, dpFr] = dayPart(), mk = moekeOnMap(fest);
   const where = night && (hour >= 21 || hour < 5) ? ["Nog even oefenen voor het slapengaan?", "Un dernier petit entraînement avant de dormir ?"] : ["Waar gaan we vandaag naartoe?", "Où va-t-on aujourd'hui ?"];
@@ -2385,8 +2459,10 @@ function village() {
       <h1 class="sr-only">Kaart</h1>
       <p class="map-moment">${night ? ICON.moon : ICON.sun}<b>${esc(dp)}</b><span>· ${esc(dpFr)}</span>${speakBtn(dp)}</p>
       ${mk ? `<div class="map-moeke">
-          <div class="mk-bubble"><p class="nl">${esc(mk[0])}${speakBtn(mk[0])}</p><p class="fr">${frNb(mk[1])}</p></div>
-          <button class="mk-btn" data-say="${esc(mk[0])}" aria-label="Moeke Tulp dit : ${esc(mk[0])} (écouter)">${moekeSVG(mk[2])}</button>
+          <div class="mk-bubble"><p class="nl">${esc(mk.nl)}${speakBtn(mk.nl)}</p><p class="fr">${frNb(mk.fr)}</p>
+            <button class="mk-why" aria-expanded="false" aria-controls="mk-uitleg">${MK_WHY}</button>
+            <div class="mk-uitleg" id="mk-uitleg" hidden>${mk.lit ? `<p><b>Mot à mot :</b> ${frNb(mk.lit)}</p>` : ""}<p><b>Quand on le dit :</b> ${frNb(mk.quand)}</p>${mk.tags?.length ? `<p class="mk-tags">${mk.tags.map(t => `<span>${t}</span>`).join("")}</p>` : ""}</div></div>
+          <button class="mk-btn" aria-expanded="false" aria-controls="mk-uitleg" aria-label="Moeke Tulp : ce que veut dire « ${esc(mk.nl)} »">${moekeSVG(mk.mood)}</button>
         </div>` : `<p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>`}
       ${mapSVG(fest)}
     </section>
@@ -2395,7 +2471,7 @@ function village() {
       <button data-go="verbes" class="q-verbs"><span class="num">${ICON.book}${allVerbs().length}</span><span>verbes irréguliers</span></button>
     </div>
   </div>`;
-  bindMap();
+  bindMap(); bindMoeke(mk);
 }
 
 // ═════════════════════════ Kalender : les jours d'affilée, le prochain cours, les congés ═════════════════════════
@@ -3068,5 +3144,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, get view() { return view; } };
+if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, get view() { return view; } };
 }
