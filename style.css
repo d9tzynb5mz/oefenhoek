@@ -213,6 +213,7 @@ details.fiche > summary::before { width: 24px; height: 24px; vertical-align: -6p
 .bar .mast { background: var(--accent); }
 .tile-foot { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .settings p { margin: 0 0 12px; }
+.settings details + .row { margin-top: 14px; }
 .note { font-size: 14px; color: var(--muted); }
 .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }

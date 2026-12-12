@@ -250,7 +250,13 @@ function fillVoiceSelect() {
   sel.disabled = !voiceList.length;
 }
 if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.addEventListener?.("voiceschanged", loadVoice); }
+// Les sons (sons.js) : réponse juste ou fausse, plante arrosée, entrée dans un lieu. Coupables dans les réglages (sur cet appareil).
+const sfx = (name, ...a) => !!window.SFX?.play(name, ...a);
+if (window.SFX) SFX.on = state.sons !== false;
+let sfxRun = 0, sayTimer = 0;   // bonnes réponses d'affilée (le son monte) ; lecture de la réponse qui attend la fin du son
+const hush = () => clearTimeout(sayTimer);
 function speak(text) {
+  hush();
   if (!text || !("speechSynthesis" in window)) return;
   try {
     speechSynthesis.cancel();
@@ -1316,9 +1322,11 @@ function mapSVG() {
   return `<svg class="map" viewBox="0 -98 328 618" role="group" aria-label="Le village">${m}</svg>`;
 }
 function bindMap() {
+  // Un lieu de la carte a son petit son (seulement en y entrant depuis la carte)
+  const enter = g => { if (g.classList.contains("place")) sfx(g.dataset.go); go(g.dataset.go); };
   $app.querySelectorAll("[data-go]").forEach(g => {
-    g.addEventListener("click", () => go(g.dataset.go));
-    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(g.dataset.go); } });
+    g.addEventListener("click", () => enter(g));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(g); } });
   });
 }
 
@@ -1371,7 +1379,7 @@ function go(v, push = true) {
   if (!VIEWS[v]) v = "plant";
   if (v === "verbes" && view !== "verbes") verbsFrom = view;
   if (v === "kalender" && view !== "kalender") kalOff = 0;
-  view = v; inSession = false; keyHandler = null;
+  view = v; inSession = false; keyHandler = null; hush();
   if (push && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
   render();
   window.scrollTo(0, 0);
@@ -1559,14 +1567,14 @@ function runSession(queue, pool, again, back, opts = {}) {
       asked++;
       let say;
       if (result === true) {
-        ok++; combo++; best = Math.max(best, combo);
+        ok++; combo++; best = Math.max(best, combo); sfxRun = combo;
         addXp(10 + (combo >= 5 ? 5 : 0));
         leaves.push(i);
         const c = document.getElementById("combo");
         if (c && combo >= 3) { c.textContent = "×" + combo; c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); }
         say = ["happy", "bounce", combo >= 3 && combo % 2 ? [`${combo} op een rij, straf!`, `${combo} d'affilée, impressionnant !`] : SAY.cheer[(ok - 1) % SAY.cheer.length]];
       } else {
-        combo = 0; addXp(result === "almost" ? 5 : 2);
+        combo = 0; sfxRun = 0; addXp(result === "almost" ? 5 : 2);
         const c = document.getElementById("combo"); if (c) c.textContent = "";
         if (!mistakes.includes(it)) mistakes.push(it);
         const requeued = !opts.exam && !retried.has(it.key);
@@ -1607,7 +1615,7 @@ function showIntro(it, top, onNext) {
 }
 
 function showQuestion(q, top, onAnswer, onNext) {
-  let answered = false;
+  let answered = false; hush();
   $app.innerHTML = `${top}<div class="qcard">
       <div class="kind">${esc(q.label)}</div>
       <div class="prompt">${q.prompt}${q.sayFirst ? " " + speakBtn(q.say) : ""}</div>
@@ -1621,12 +1629,14 @@ function showQuestion(q, top, onAnswer, onNext) {
     const fb = document.getElementById("fb");
     const cls = result === true ? "ok" : result === "almost" ? "almost" : "ko";
     const head = result === true ? ["Goed zo!", ICON.ok] : result === "almost" ? [msg, ICON.almost] : ["Pas tout à fait…", ICON.ko];
+    const sounded = sfx(result === true ? "ok" : result === "almost" ? "almost" : "ko", sfxRun);
     fb.className = `fb show ${cls}`;
     fb.innerHTML = `<div class="fb-head">${head[1]}${esc(head[0])}</div>
       <div class="fb-ans">${esc(q.show)} ${q.say ? speakBtn(q.say) : ""}</div>
       ${q.explication ? `<div class="fb-expl">${esc(q.explication)}</div>` : ""}
       <div class="row"><button class="cta" id="next">Continuer</button></div>`;
-    speak(q.say);
+    // La voix lit la réponse juste après le petit son, pour qu'ils ne se chevauchent pas
+    if (sounded && q.say) sayTimer = setTimeout(() => speak(q.say), 280); else speak(q.say);
     const nx = document.getElementById("next");
     nx.onclick = onNext; nx.focus({ preventScroll: true });
     (document.getElementById("sb") || fb).scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -1705,6 +1715,8 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   const bud = fb.g < 11 && fg >= 11 && fg < BLOOM, bloomed = fb.g < BLOOM && fg >= BLOOM;
   const fi = L.alive.indexOf(F), left = Math.max(0, goal * (fi + 1) - th.total), nog = `${left} réponse${left > 1 ? "s" : ""}`;
   const together = newly.length > 1;
+  // Le petit air de fin : plus festif pour une fleur, un bouton ou un examen réussi
+  if (asked) { if (bloomed || bud || passed) sfx("bloom"); else if (watered || qres) sfx("water"); }
   const [nl, fr, mood] = !asked ? ["Tot straks!", "À tout à l'heure !"]
     : pot ? (qres ? questLine(pot, qres) : ["Tot straks! Ik wacht op je.", "À tout à l'heure ! Je t'attends."])
     : exam ? (passed ? ["Geslaagd! Er zit extra water in de watertoren.", `Réussi ! Un jour de réserve en plus : ${L.reserve}/${RESERVE_MAX}.`, "happy"]
@@ -2104,7 +2116,7 @@ function cards() {
     const answer = good => {
       grade(it, good);
       popAt = good ? i : -1;
-      if (good) { leaves.push(i); ok++; combo++; best = Math.max(best, combo); xpGained += 6; state.xp += 6; }
+      if (good) { leaves.push(i); ok++; combo++; best = Math.max(best, combo); xpGained += 6; state.xp += 6; sfx("ok", combo); }
       else { combo = 0; xpGained += 1; state.xp += 1; deck.push(it); if (!mistakes.includes(it)) mistakes.push(it); }
       renderMe(); i++; show();
     };
@@ -2196,6 +2208,9 @@ function thuis() {
         <b>Android</b>&nbsp;: Paramètres → Accessibilité → Synthèse vocale → moteur Google → Installer des données vocales → Néerlandais (Belgique).<br>
         <b>Windows</b>&nbsp;: ouvre l'app dans <b>Edge</b>, qui a des voix belges naturelles (Dena, Arnaud) sans rien installer.<br>
         Ensuite, ferme et rouvre l'app&nbsp;: elle prend toute seule la meilleure voix belge, et tu peux changer ici.</p></details>
+      <p class="row"><label for="sons">Sons</label>
+        <select id="sons"><option value="1" ${state.sons !== false ? "selected" : ""}>Activés</option><option value="0" ${state.sons === false ? "selected" : ""}>Coupés</option></select>
+        <button class="ghost" id="sons-test" ${state.sons === false ? "disabled" : ""}>${ICON.speak} Écouter</button></p>
       <p>${syncHTML()}</p>
       <p class="note">Chacun a sa propre progression : rien de ce que tu fais n'est visible par les autres.</p>
       <div id="install-slot"></div>
@@ -2233,6 +2248,13 @@ function thuis() {
   document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("rate").onchange = e => { state.rate = +e.target.value; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("voice-test").onclick = () => speak("Goeiemorgen! Zin in een tas koffie?");
+  document.getElementById("sons").onchange = e => {
+    state.sons = e.target.value === "1"; save();
+    if (window.SFX) SFX.on = state.sons;
+    document.getElementById("sons-test").disabled = !state.sons;
+    sfx("ok");
+  };
+  document.getElementById("sons-test").onclick = () => sfx("demo");
   const msg = t => document.getElementById("bk-msg").textContent = t;
   document.getElementById("copy").onclick = async () => {
     try { await navigator.clipboard.writeText(JSON.stringify(state)); msg("Copié !"); }

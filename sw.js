@@ -1,7 +1,7 @@
 // Mode hors ligne : réseau d'abord (pour recevoir les mises à jour), copie locale si pas de connexion.
-const VERSION = "5872f5981cb0";
+const VERSION = "104f7f4704f0";
 const CACHE = "oefenhoek-" + VERSION;
-const FILES = ["./", "index.html", "style.css", "app.js", "data/lessons.js", "data/cours.js", "data/verbes.js",
+const FILES = ["./", "index.html", "style.css", "sons.js", "app.js", "sons/bonne-reponse.wav", "sons/tasse.wav", "data/lessons.js", "data/cours.js", "data/verbes.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
