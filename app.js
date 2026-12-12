@@ -323,8 +323,8 @@ function nextSun(t = nu()) {   // le prochain lever ou coucher du soleil
   const S = sunTimes(t);
   return t < S.rise ? { at: S.rise, rise: true } : t < S.set ? { at: S.set, rise: false } : { at: sunTimes(addDays(t, 1)).rise, rise: true };
 }
-// La lune / le soleil en haut de l'écran : en mode soleil ou appareil, ton choix vaut jusqu'au prochain lever ou coucher du soleil
-const modeOver = () => state.modeOver && nu() < new Date(state.modeOver.until) && (state.mode === "sun" || state.mode === "auto") ? state.modeOver : null;
+// Déc. 2026 : la lune / le soleil en haut de l'écran est retiré (il encombrait) ; le mode se règle dans Thuis
+delete state.modeOver;
 function naturalNight() {
   if (state.mode === "dark") return true;
   if (state.mode === "light") return false;
@@ -334,11 +334,10 @@ function naturalNight() {
   if (t === "light") return false;
   return mqDark.matches;
 }
-function isNight() { const o = modeOver(); return o ? o.night : naturalNight(); }
+function isNight() { return naturalNight(); }
 function sunHm(d) { return hm([d.getHours(), d.getMinutes()], 1); }
 function modeNote() {
-  const o = modeOver(), S = sunTimes(nu());
-  if (o) return `Tu as choisi ${o.night ? "la nuit" : "le jour"} avec ${o.night ? "la lune" : "le soleil"} en haut de l'écran, jusqu'${nextSun().rise ? "au lever" : "au coucher"} du soleil (${sunHm(new Date(o.until))}).`;
+  const S = sunTimes(nu());
   if (state.mode === "sun") return `Aujourd'hui, le soleil se lève à ${sunHm(S.rise)} et se couche à ${sunHm(S.set)}.`;
   if (state.mode === "auto") return "L'app suit le réglage clair ou sombre de ton téléphone.";
   return "";
@@ -346,7 +345,6 @@ function modeNote() {
 const lateNight = () => { const h = nu().getHours(); return h >= 21 || h < 5; };   // l'heure où la plante dort
 function applyMode() { root.classList.toggle("night", isNight()); }
 function modeChanged() {
-  if (state.modeOver && !modeOver()) { delete state.modeOver; save(); }
   const was = root.classList.contains("night"); applyMode();
   if (was !== root.classList.contains("night")) { renderMe(); if (!inSession) VIEWS[view](); }
 }
@@ -768,7 +766,20 @@ const PLANT_NAMES = {
   "Belgische lekkernijen": ["Kriekske", "Smoutebolleke", "Babbelutje", "Neuzeke", "Speculoosje", "Pralineke", "Wafeltje", "Frietje", "Spekske", "Pistoleeke", "Mattentaartje", "Bolleke"],
   "Lieve woordjes": ["Schatteke", "Muizeke", "Kapoentje", "Manneke", "Snoezeke", "Zoeteke", "Lieverdje"]
 };
-const suggestNames = () => shuffle(Object.keys(PLANT_NAMES)).slice(0, 3).map(c => PLANT_NAMES[c][Math.floor(Math.random() * PLANT_NAMES[c].length)]);
+// Trois noms de trois familles. Un nom déjà proposé ne revient pas tant qu'il en reste d'autres dans sa famille,
+// ceux qui sont affichés ne reviennent jamais au tirage suivant, et jamais le nom d'une plante du jardin.
+const namesSeen = new Set();
+function suggestNames(shown = []) {
+  const taken = new Set([...(state.plants || []).map(p => p.name), ...shown].filter(Boolean).map(n => n.toLowerCase()));
+  return shuffle(Object.keys(PLANT_NAMES)).slice(0, 3).map(c => {
+    const free = PLANT_NAMES[c].filter(n => !taken.has(n.toLowerCase()));
+    let fresh = free.filter(n => !namesSeen.has(n));
+    if (!fresh.length) { free.forEach(n => namesSeen.delete(n)); fresh = free; }   // la famille a tout montré : on la remélange
+    const n = fresh[Math.floor(Math.random() * fresh.length)];
+    if (n) namesSeen.add(n);
+    return n;
+  }).filter(Boolean);
+}
 const allCount = () => items(LESSONS.map(l => l.id)).length;
 
 // Les graines de tulipe : rose (la graine ordinaire, toujours offerte) et les couleurs à gagner
@@ -1151,7 +1162,8 @@ function bindAsk(after) {
       after();
     };
     const draw = () => {
-      names.innerHTML = suggestNames().map(n => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("") + `<button class="other" id="other">Andere naam…</button>`;
+      const shown = [...names.querySelectorAll("[data-n]")].map(b => b.dataset.n);
+      names.innerHTML = suggestNames(shown).map(n => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("") + `<button class="other" id="other">Andere naam…</button>`;
       names.querySelectorAll("[data-n]").forEach(b => b.onclick = () => setName(b.dataset.n));
       document.getElementById("other").onclick = () => { document.getElementById("own").classList.add("show"); document.getElementById("own-name").focus(); };
     };
@@ -1566,7 +1578,7 @@ function badgeFor(id) {
   if (id === "park") return 0;
   return poolFor[id]().filter(isDue).length;
 }
-function mapSVG() {
+function mapSVG(fest = null) {
   const p = pal(), S = seasonOf(), W = S.name === "winter";
   let m = `<rect y="-98" width="328" height="618" fill="${W ? (p.night ? "#22302b" : "#eef3ef") : p.grass}"/>`;
   if (p.night) m += [[30, 40], [120, 18], [210, 60], [300, 30], [70, 190], [280, 200], [160, 290], [20, 400], [40, -62], [282, -50], [250, -76]]
@@ -1601,6 +1613,7 @@ function mapSVG() {
     <path d="M0 -47l2 4.2 4.6.6-3.3 3.2.8 4.6L0 -36.6l-4.1 2 .8-4.6-3.3-3.2 4.6-.6z" fill="#f6d36b" class="${p.night ? "twinkle" : ""}"/>
     ${[[-4, -28, "#f28b82"], [5, -22, "#f6d36b"], [-7, -14, "#9cc3f0"], [8, -8, "#f2a3b3"], [-1, -5, "#f6d36b"], [1, -18, "#f2a3b3"]]
       .map(([x, y, c], i) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c}" class="${p.night ? "twinkle" : ""}" style="animation-delay:${i * .25}s"/>`).join("")}</g>`;
+  if (fest) m += festSVG(fest, p, S.kerst);
   if (p.night) m += `<circle cx="206" cy="420" r="3" fill="#ffe3a1"/><circle cx="206" cy="420" r="9" fill="#ffe3a1" opacity=".15"/><rect x="205" y="423" width="2" height="22" fill="#4a4236"/>`;
   for (const [id, [x, y, bo]] of Object.entries(SPOTS)) {
     const P = PLACES[id], n = badgeFor(id), gr = growth(id);
@@ -1627,23 +1640,12 @@ function bindMap() {
 
 // ═════════════════════════ En-tête & navigation ═════════════════════════
 function renderMe() {
-  const L = life(), night = isNight();
+  const L = life();
   const me = document.getElementById("me");
   me.innerHTML = `<button class="chip drop-chip ${L.wet ? "" : "cold"}" id="streak-chip" title="Jours arrosés d'affilée (record : ${Math.max(L.best, L.streak)})" aria-label="${L.streak} jours arrosés d'affilée">${drop("full")}${L.streak}</button>
-     <button class="mode-btn" id="verbs-btn" title="Verbes irréguliers" aria-label="Liste des verbes irréguliers">${ICON.book}</button>
-     <button class="mode-btn" id="mode-btn" title="${night ? "Passer en mode jour" : "Passer en mode nuit"}" aria-label="${night ? "Passer en mode jour" : "Passer en mode nuit"}">${night ? ICON.sun : ICON.moon}</button>`;
+     <button class="mode-btn" id="verbs-btn" title="Verbes irréguliers" aria-label="Liste des verbes irréguliers">${ICON.book}</button>`;
   document.getElementById("verbs-btn").onclick = () => go("verbes");
   document.getElementById("streak-chip").onclick = () => { if (!inSession) go("kalender"); };
-  document.getElementById("mode-btn").onclick = () => {
-    const want = !isNight();
-    if (state.mode === "sun" || state.mode === "auto") {
-      // Jusqu'au prochain lever ou coucher du soleil, puis l'automatique reprend
-      if (want === naturalNight()) delete state.modeOver;
-      else state.modeOver = { night: want, until: nextSun().at.getTime() };
-      save();
-    } else { state.mode = want ? "dark" : "light"; save("profil"); }
-    modeChanged();
-  };
   renderTabs();
 }
 // ── La barre d'onglets en bas : Plantje, Kaart, Kalender (cachée pendant les exercices, voir style.css) ──
@@ -1662,9 +1664,9 @@ function renderTabs() {
   }
   const cur = tabOf(view);
   // Un « ! » sur Kaart quand une tulipe de Thuis demande quelque chose ou que l'examen du watertoren est ouvert
-  const bang = { kaart: badgeFor("thuis") === "!" || badgeFor("watertoren") === "!" };
+  const bang = { kaart: badgeFor("thuis") === "!" || badgeFor("watertoren") === "!" }, fest = lesFeest();
   bar.innerHTML = [["plant", "Plantje", "ta plante"], ["kaart", "Kaart", "carte du village"], ["kalender", "Kalender", "calendrier"]].map(([id, nl, fr]) =>
-    `<button data-tab="${id}" class="${id === cur ? "on" : ""}"${id === cur ? ' aria-current="page"' : ""} aria-label="${nl} : ${fr}${bang[id] ? ", quelque chose t'attend" : ""}"><span class="ic">${TAB_ICON[id]}</span><span>${nl}</span>${bang[id] ? `<i class="tab-bang" aria-hidden="true">!</i>` : ""}</button>`).join("");
+    `<button data-tab="${id}" class="${id === cur ? "on" : ""}"${id === cur ? ' aria-current="page"' : ""} aria-label="${nl} : ${fr}${bang[id] ? ", quelque chose t'attend" : ""}"><span class="ic">${TAB_ICON[id]}</span><span>${nl}</span>${id === "kaart" && fest ? `<i class="tab-fest" aria-hidden="true"></i>` : ""}${bang[id] ? `<i class="tab-bang" aria-hidden="true">!</i>` : ""}</button>`).join("");
   bar.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
     if (inSession) return;
     // Sur l'écran de fin de séance, on reste dans la même vue : l'onglet doit quand même y ramener.
@@ -2282,14 +2284,111 @@ function home() {
 }
 
 // ═════════════════════════ Kaart : le village ═════════════════════════
+// ═════════════════════════ Sur la carte : le moment de la journée, Moeke Tulp, la fête du jeudi ═════════════════════════
+// En Flandre, 's middags = vers midi et 's namiddags = l'après-midi (aux Pays-Bas, 's middags veut dire l'après-midi).
+function dayPart(t = nu()) {
+  const h = t.getHours();
+  return h >= 23 || h < 5 ? ["'s nachts", "la nuit"] : h < 12 ? ["'s morgens", "le matin"] : h < 14 ? ["'s middags", "vers midi"]
+    : h < 18 ? ["'s namiddags", "l'après-midi"] : ["'s avonds", "le soir"];
+}
+// Le jour du cours, du matin jusqu'à la fin du cours : fête au village. "voor" avant le cours, "bezig" pendant.
+function lesFeest() { const I = lesInfo(); return I && I.dd === 0 ? (I.during ? "bezig" : "voor") : null; }
+// Moeke Tulp passe sur la carte une fois sur trois (toujours le jour du cours), avec l'expression flamande du jour :
+// la même toute la journée, une autre le lendemain. Pas de dialecte trop marqué ; « familier » quand c'est de la langue parlée.
+const MOEKE_ZEGT = [
+  ["Al doende leert men.", "C'est en forgeant qu'on devient forgeron."],
+  ["Amai, goed bezig!", "Ouah, tu t'en sors bien ! (familier)"],
+  ["Het is hier geen duivenkot!", "On n'est pas dans un moulin ! (familier ; mot à mot : un pigeonnier)"],
+  ["Rome is ook niet op één dag gebouwd.", "Rome ne s'est pas faite en un jour."],
+  ["Dat is nu eens plezant!", "Ça, c'est chouette ! (« plezant » = agréable, en Flandre)"],
+  ["Een goed begin is het halve werk.", "Un bon début, c'est la moitié du travail."],
+  ["Zever in pakskes!", "N'importe quoi ! (familier ; mot à mot : des bêtises en paquets)"],
+  ["Iets onder de knie hebben.", "Maîtriser quelque chose (l'avoir « sous le genou »)."],
+  ["Ik heb er goesting in!", "J'en ai bien envie ! (« goesting » = envie, en Flandre)"],
+  ["Na regen komt zonneschijn.", "Après la pluie, le beau temps."],
+  ["Wablief?", "Pardon ? Vous dites ? (en Flandre)"],
+  ["Twee vliegen in één klap slaan.", "Faire d'une pierre deux coups."],
+  ["Wat een schone dag!", "Quelle belle journée ! (« schoon » = beau, en Flandre)"],
+  ["Haastige spoed is zelden goed.", "La précipitation est rarement bonne."],
+  ["Allee, komaan!", "Allez, vas-y ! (familier)"],
+  ["Met de deur in huis vallen.", "Aller droit au but, sans préambule."],
+  ["Het is weer van dat.", "Et c'est reparti, encore un souci ! (familier, en Flandre)"],
+  ["Wie niet waagt, die niet wint.", "Qui ne risque rien n'a rien."],
+  ["Zalig!", "Génial ! Délicieux ! (en Flandre)"],
+  ["Een kat in een zak kopen.", "Acheter les yeux fermés (et se faire avoir)."],
+  ["Doe maar op je gemak.", "Prends ton temps, rien ne presse."],
+  ["Van een mug een olifant maken.", "En faire tout un plat (d'un moustique, un éléphant)."],
+  ["Straf, hè!", "Fort, hein ! Impressionnant ! (familier, en Flandre)"],
+  ["Beter een vogel in de hand dan tien in de lucht.", "Un tiens vaut mieux que deux tu l'auras."],
+  ["Ik zie je graag.", "Je t'aime (bien). (en Flandre : « graag zien » = aimer quelqu'un)"],
+  ["Het regent pijpenstelen.", "Il pleut des cordes."],
+  ["Ambetant, hè!", "Embêtant, hein ! (familier, en Flandre)"],
+  ["Zijn beste beentje voorzetten.", "Faire de son mieux (avancer « sa meilleure petite jambe »)."],
+  ["Mijn gedacht!", "C'est bien ce que je pense ! (familier, en Flandre)"],
+  ["Het ijs breken.", "Briser la glace."],
+  ["Een tas koffie, iemand?", "Une tasse de café, quelqu'un ? (« een tas » = une tasse, en Flandre)"],
+  ["Eerst zien, dan geloven.", "Il faut le voir pour le croire."],
+  ["Ik ben het beu.", "J'en ai marre. (« beu », en Flandre)"],
+  ["Hoe meer zielen, hoe meer vreugde.", "Plus on est de fous, plus on rit."],
+  ["Niet getreurd!", "Ne te désole pas, ça va aller !"],
+  ["De kat uit de boom kijken.", "Attendre de voir comment les choses tournent."],
+  ["Proficiat!", "Félicitations ! (en Flandre)"],
+  ["Door de bomen het bos niet meer zien.", "Ne plus s'y retrouver (ne plus voir la forêt à cause des arbres)."],
+  ["Dat is de max!", "C'est génial ! (familier, en Flandre)"],
+  ["In de wolken zijn.", "Être aux anges (dans les nuages)."],
+  ["Hou je goed!", "Prends soin de toi ! Tiens bon !"],
+  ["Iemand een hart onder de riem steken.", "Remonter le moral de quelqu'un."],
+  ["Smakelijk!", "Bon appétit !"],
+  ["Dat is niet van de poes.", "Ce n'est pas rien ! (mot à mot : ce n'est pas du chat)"],
+  ["Santé!", "Santé ! (on le dit aussi en Flandre)"],
+  ["Een appeltje voor de dorst.", "Une poire pour la soif (une petite pomme)."],
+  ["Goed gedaan!", "Bien joué !"],
+  ["Daar kan ik kop noch staart aan krijgen.", "Je n'y comprends rien (ni tête ni queue)."],
+  ["Oefening baart kunst.", "C'est en s'exerçant qu'on progresse."],
+  ["Een babbeltje doen.", "Faire un brin de causette."]
+];
+function moekeOnMap(fest) {
+  if (fest === "voor") return ["Vandaag les! Ik ben fier op jou!", "Cours aujourd'hui ! Je suis fière de toi ! (en Flandre, on dit « fier » plutôt que « trots »)", "happy"];
+  if (fest === "bezig") return ["Sst… de les is bezig!", "Chut… le cours a commencé !", "wink"];
+  if (Math.random() >= 1 / 3) return null;
+  const [nl, fr] = MOEKE_ZEGT[((daysBetween(new Date(2026, 0, 1), nu()) % MOEKE_ZEGT.length) + MOEKE_ZEGT.length) % MOEKE_ZEGT.length];
+  return [nl, fr, "talk"];
+}
+// Les fanions de la fête, tendus entre deux points
+function festFlags(x1, y1, x2, y2, sag, n, night) {
+  const cols = ["#f28b82", "#f6d36b", "#7fbf8f", "#9cc3f0", "#f2a3b3", "#c9a7f0"];
+  const at = u => [(1 - u) ** 2 * x1 + 2 * u * (1 - u) * (x1 + x2) / 2 + u * u * x2, (1 - u) ** 2 * y1 + 2 * u * (1 - u) * ((y1 + y2) / 2 + sag * 2) + u * u * y2];
+  let flags = "";
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = at((i + .2) / n), [bx, by] = at((i + .8) / n), mx = (ax + bx) / 2, my = (ay + by) / 2;
+    flags += `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}L${mx.toFixed(1)} ${(my + 9).toFixed(1)}Z" fill="${cols[i % cols.length]}"/>`;
+  }
+  return `<g class="fest-flags" opacity="${night ? .8 : 1}"><path d="M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag * 2} ${x2} ${y2}" stroke="${night ? "#8a8f8c" : "#9b8a75"}" stroke-width="1" fill="none"/>${flags}</g>`;
+}
+function festSVG(fest, p, kerst) {
+  const text = fest === "bezig" ? "De les is bezig" : `Vandaag les! · ${hm(LES.start)}`;
+  const confetti = [[60, 168], [92, 196], [118, 160], [212, 162], [238, 198], [270, 170], [150, 150], [184, 206]]
+    .map(([x, y], i) => `<rect x="${x}" y="${y}" width="4" height="2.4" rx="1" transform="rotate(${i * 47} ${x} ${y})" fill="${["#f28b82", "#f6d36b", "#9cc3f0", "#7fbf8f"][i % 4]}"/>`).join("");
+  return `<g class="fest" aria-hidden="true">${festFlags(116, 62, 214, 62, 7, 9, p.night)}${kerst ? festFlags(118, 282, 178, 282, 5, 6, p.night) : festFlags(118, 280, 212, 280, 7, 9, p.night)}
+    <g opacity="${p.night ? .85 : 1}">${confetti}
+      <path d="M100 172V206M228 172V206" stroke="${p.night ? "#8a8f8c" : "#9b8a75"}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M100 176Q164 168 228 176" stroke="${p.night ? "#8a8f8c" : "#9b8a75"}" stroke-width="1" fill="none"/>
+      <rect x="108" y="173" width="112" height="22" rx="6" fill="${p.night ? "#c8554f" : "#e0665f"}"/>
+      <text x="164" y="188" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${esc(text)}</text></g></g>`;
+}
+
 function village() {
-  const night = isNight(), hour = nu().getHours();
+  const night = isNight(), hour = nu().getHours(), fest = lesFeest(), [dp, dpFr] = dayPart(), mk = moekeOnMap(fest);
   const where = night && (hour >= 21 || hour < 5) ? ["Nog even oefenen voor het slapengaan?", "Un dernier petit entraînement avant de dormir ?"] : ["Waar gaan we vandaag naartoe?", "Où va-t-on aujourd'hui ?"];
   $app.innerHTML = `<div class="village">
-    <section class="map-card">
+    <section class="map-card${fest ? " is-fest" : ""}">
       <h1 class="sr-only">Kaart</h1>
-      <p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>
-      ${mapSVG()}
+      <p class="map-moment">${night ? ICON.moon : ICON.sun}<b>${esc(dp)}</b><span>· ${esc(dpFr)}</span>${speakBtn(dp)}</p>
+      ${mk ? `<div class="map-moeke">
+          <div class="mk-bubble"><p class="nl">${esc(mk[0])}${speakBtn(mk[0])}</p><p class="fr">${frNb(mk[1])}</p></div>
+          <button class="mk-btn" data-say="${esc(mk[0])}" aria-label="Moeke Tulp dit : ${esc(mk[0])} (écouter)">${moekeSVG(mk[2])}</button>
+        </div>` : `<p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>`}
+      ${mapSVG(fest)}
     </section>
     <div class="quick q2">
       <button data-go="thuis"><span class="num">${items(LESSONS.map(l => l.id)).filter(isMastered).length}</span><span>mots et règles maîtrisés</span></button>
@@ -2860,7 +2959,7 @@ function thuis() {
   });
   document.getElementById("share").onclick = shareGarden;
   document.getElementById("mode").onchange = e => {
-    state.mode = e.target.value; delete state.modeOver; save("profil"); modeChanged();
+    state.mode = e.target.value; save("profil"); modeChanged();
     const n = document.getElementById("mode-note"); if (n) n.innerHTML = modeNote();
   };
   fillVoiceSelect();
@@ -2968,4 +3067,6 @@ initPlant();
 go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
+// Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
+if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, get view() { return view; } };
 }
