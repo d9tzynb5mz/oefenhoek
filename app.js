@@ -255,19 +255,19 @@ const sfx = (name, ...a) => !!window.SFX?.play(name, ...a);
 if (window.SFX) SFX.on = state.sons !== false;
 let sfxRun = 0, sayTimer = 0;   // bonnes réponses d'affilée (le son monte) ; lecture de la réponse qui attend la fin du son
 const hush = () => clearTimeout(sayTimer);
-function speak(text) {
+function speak(text, rate = 0) {
   hush();
   if (!text || !("speechSynthesis" in window)) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = nlVoice?.lang || "nl-BE"; if (nlVoice) u.voice = nlVoice;
-    u.rate = state.rate || 1; u.pitch = 1.08;
+    u.rate = rate || state.rate || 1; u.pitch = 1.08;
     speechSynthesis.speak(u);
   } catch {}
 }
 const speakBtn = t => `<button class="speak" title="Écouter" aria-label="Écouter" data-say="${esc(t)}">${ICON.speak}</button>`;
-document.addEventListener("click", e => { const b = e.target.closest("[data-say]"); if (b) { e.stopPropagation(); speak(b.dataset.say); } });
+document.addEventListener("click", e => { const b = e.target.closest("[data-say]"); if (b) { e.stopPropagation(); speak(b.dataset.say, b.dataset.slow ? 0.7 : 0); } });
 
 let keyHandler = null, inSession = false;
 document.addEventListener("keydown", e => {
@@ -878,6 +878,9 @@ function askCard(L) {
       <p class="fr">${frNb(`${ripe.name} a fleuri. Rempote-la dans un grand pot, à la maison : elle rejoindra Mijn tuin et ne séchera jamais${ripe.eng < 2 ? ", et sa fleur pourra encore grandir" : ""}. Sa place sera libre pour une nouvelle graine.`)}</p>
       <div class="row"><button class="cta" data-repot="${ripe.id}">Rempoter ${nm}</button><button class="ghost" data-later="${ripe.id}">Plus tard</button></div></div></section>`; }
   if (L.foundToday && L.stock > 0 && state.engSeen !== k) return engCard(L);
+  if (backupDue()) return `<section class="card ask"><p class="big">Maak je even een back-up van mij?</p>
+    <p class="fr">${frNb(`Sauvegarde ta progression dans un fichier (Fichiers, iCloud…) : si tu changes de téléphone ou supprimes l'app, tu récupères tout.${state.backupAt ? ` Dernière sauvegarde : le ${dateFr(fromKey(state.backupAt))}.` : ""}`)}</p>
+    <div class="row"><button class="cta" id="bk-ask">Sauvegarder</button><button class="ghost" id="bk-later">Plus tard</button></div></section>`;
   return "";
 }
 // Les plantes qui peuvent encore profiter d'un engrais
@@ -930,7 +933,53 @@ function bindAsk(after) {
     state.later[b.dataset.later] = k; save("profil");
     plantFlash = ["Goed, dan blijf ik nog even in de tuin.", "D'accord, je reste encore un peu au jardin. Mais n'oublie pas de m'arroser !"]; after();
   });
+  document.getElementById("bk-ask")?.addEventListener("click", async () => {
+    if (!(await saveBackupFile())) return;
+    plantFlash = ["Dankjewel! Nu ben ik veilig.", "Merci ! Maintenant, je suis en sécurité. Je te le redemanderai dans deux semaines.", "happy", "bounce"]; after();
+  });
+  document.getElementById("bk-later")?.addEventListener("click", () => {
+    state.backupLater = k; save();
+    plantFlash = ["Oké, een andere keer.", "D'accord, une autre fois. Je te le redemanderai dans quelques jours."]; after();
+  });
   bindEng(after);
+}
+
+// ── Sauvegarde dans un fichier ──
+// La progression n'existe que sur l'appareil : toutes les deux semaines (dès qu'il y a de quoi perdre), la plante demande une copie.
+function backupDue() {
+  const t = fromKey(todayKey()), answers = state.history.reduce((n, h) => n + h.total, 0);
+  if (answers < 60) return false;
+  if (state.backupLater && daysBetween(fromKey(state.backupLater), t) < 3) return false;
+  return !state.backupAt || daysBetween(fromKey(state.backupAt), t) >= 14;
+}
+const backupLine = () => state.backupAt
+  ? `Dernière sauvegarde : le ${dateFr(fromKey(state.backupAt))}${daysBetween(fromKey(state.backupAt), fromKey(todayKey())) >= 14 ? ", il est temps d'en refaire une." : "."}`
+  : "Aucune sauvegarde pour l'instant.";
+function downloadFile(file) {
+  const url = URL.createObjectURL(file), a = document.createElement("a");
+  a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+// Sur téléphone : la fenêtre de partage (« Enregistrer dans Fichiers ») ; sur ordinateur : un téléchargement
+async function saveBackupFile() {
+  const prev = state.backupAt;
+  state.backupAt = todayKey();
+  const file = new File([JSON.stringify(state)], `oefenhoek-sauvegarde-${state.backupAt}.json`, { type: "application/json" });
+  try {
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Sauvegarde Oefenhoek" });
+    else downloadFile(file);
+  } catch (e) {
+    if (e?.name === "AbortError") { state.backupAt = prev; return false; }   // fenêtre de partage fermée
+    downloadFile(file);
+  }
+  save();
+  return true;
+}
+function restoreState(d) {
+  if (!d || typeof d !== "object" || typeof d.srs !== "object") throw new Error("pas une sauvegarde");
+  Object.assign(state, d); addNewLessons();
+  save("profil", ...new Set(Object.keys(state.srs).map(k => "srs-" + lessonOfKey(k))));
+  applyMode();
 }
 function bindEng(after) {
   $app.querySelectorAll("[data-eng]").forEach(b => b.onclick = () => { if (giveEngrais(b.dataset.eng)) after(b.dataset.eng); });
@@ -1462,6 +1511,10 @@ function makeQuestion(it, pool) {
     return { type: "choice", it, label: "Comment dit-on…", prompt: esc(it.fr), options: opts, answer: withArt(it), show: withArt(it), say: it.nl };
   }
   if (it.kind === "phrase") {
+    // Dictée (s'il y a une voix néerlandaise) : juste après la première bonne réponse, puis de temps en temps
+    const dictee = { type: "write", listen: true, it, label: "Dictée · écris ce que tu entends", answers: [it.nl], show: it.nl, say: it.nl, explication: `« ${it.fr} »`,
+      prompt: `<span class="dictee"><button class="ghost" data-say="${esc(it.nl)}">${ICON.speak}Réécouter</button><button class="ghost" data-say="${esc(it.nl)}" data-slow="1" aria-label="Écouter plus lentement">${ICON.speak}Plus lent</button></span>` };
+    if (nlVoice && (box === 1 || (box >= 2 && Math.random() < 0.25))) return dictee;
     if (box >= 2) return { type: "write", it, label: "Traduis en néerlandais", prompt: esc(it.fr), answers: [it.nl, ...(it.alt || [])], show: it.nl, say: it.nl };
     return { type: "order", it, label: "Remets la phrase dans l'ordre", prompt: esc(it.fr), answer: it.nl, show: it.nl, say: it.nl };
   }
@@ -1614,6 +1667,32 @@ function showIntro(it, top, onNext) {
   keyHandler = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNext(); } else if (e.key === "Escape") document.getElementById("quit")?.click(); };
 }
 
+// ── Où est l'erreur : ta réponse et la bonne, lettre par lettre ──
+// Les majuscules, les accents et la ponctuation ne comptent pas (comme pour la correction).
+const PUNCT = /[.,!?;:¿¡"'’«»()]/;
+const plainCh = c => c.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+function diffMarks(given, right) {
+  const a = [...given.trim().replace(/\s+/g, " ")], b = [...right], n = a.length, m = b.length;
+  const eq = (x, y) => plainCh(x) === plainCh(y);
+  const T = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = eq(a[i], b[j]) ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+  const you = [], fix = [];
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && eq(a[i], b[j])) { you.push([a[i++], 0]); fix.push([b[j++], 0]); }
+    else if (j < m && (i >= n || T[i][j + 1] >= T[i + 1][j])) { const c = b[j++]; fix.push([c, PUNCT.test(c) ? 0 : 1]); }
+    else { const c = a[i++]; you.push([c, PUNCT.test(c) ? 0 : 1]); }
+  }
+  // Les lettres en trop (barrées) et celles qui manquent (surlignées), regroupées
+  const html = (arr, tag) => {
+    let out = "", run = "";
+    const flush = () => { if (run) out += `<${tag}>${esc(run)}</${tag}>`; run = ""; };
+    for (const [c, bad] of arr) { if (bad) run += c; else { flush(); out += esc(c); } }
+    flush(); return out;
+  };
+  return [html(you, "del"), html(fix, "mark")];
+}
+
 function showQuestion(q, top, onAnswer, onNext) {
   let answered = false; hush();
   $app.innerHTML = `${top}<div class="qcard">
@@ -1623,7 +1702,7 @@ function showQuestion(q, top, onAnswer, onNext) {
     <div class="fb" id="fb" aria-live="polite"></div>
     <div class="sess-buddy" id="sb" aria-hidden="true"></div>`;
   const zone = document.getElementById("zone");
-  const finish = (result, msg = "") => {
+  const finish = (result, msg = "", given = "") => {
     if (answered) return; answered = true;
     onAnswer(result);
     const fb = document.getElementById("fb");
@@ -1631,8 +1710,16 @@ function showQuestion(q, top, onAnswer, onNext) {
     const head = result === true ? ["Goed zo!", ICON.ok] : result === "almost" ? [msg, ICON.almost] : ["Pas tout à fait…", ICON.ko];
     const sounded = sfx(result === true ? "ok" : result === "almost" ? "almost" : "ko", sfxRun);
     fb.className = `fb show ${cls}`;
-    fb.innerHTML = `<div class="fb-head">${head[1]}${esc(head[0])}</div>
-      <div class="fb-ans">${esc(q.show)} ${q.say ? speakBtn(q.say) : ""}</div>
+    // Réponse écrite fausse ou presque : on montre ta réponse et la correction, lettres en trop barrées, lettres manquantes surlignées
+    let ans = esc(q.show), diff = "";
+    if (q.type === "write" && given.trim() && result !== true) {
+      const g = norm(given), target = q.answers.reduce((x, y) => lev(norm(y), g) < lev(norm(x), g) ? y : x);
+      const [you, fix] = diffMarks(given, target), same = norm(target) === norm(q.show);
+      diff = `<div class="fb-diff"><p><small>Ta réponse</small><span>${you}</span></p>${same ? "" : `<p><small>Correction</small><span>${fix}</span></p>`}</div>`;
+      if (same) ans = fix;
+    }
+    fb.innerHTML = `<div class="fb-head">${head[1]}${esc(head[0])}</div>${diff}
+      <div class="fb-ans">${ans} ${q.say ? speakBtn(q.say) : ""}</div>
       ${q.explication ? `<div class="fb-expl">${esc(q.explication)}</div>` : ""}
       <div class="row"><button class="cta" id="next">Continuer</button></div>`;
     // La voix lit la réponse juste après le petit son, pour qu'ils ne se chevauchent pas
@@ -1645,14 +1732,15 @@ function showQuestion(q, top, onAnswer, onNext) {
   keyHandler = e => { if (e.key === "Escape") document.getElementById("quit")?.click(); };
 
   if (q.type === "write") {
-    zone.innerHTML = `<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ta réponse…" aria-label="Ta réponse">
+    if (q.listen) speak(q.say);
+    zone.innerHTML = `<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.listen ? "Écris la phrase…" : "Ta réponse…"}" aria-label="Ta réponse">
       <div class="row" style="justify-content:space-between;margin-top:12px"><button class="ghost" id="idk">Je ne sais pas</button><button class="cta" id="go">Vérifier</button></div>`;
     const inp = document.getElementById("inp"); inp.focus();
     const lock = () => ["inp", "go", "idk"].forEach(id => document.getElementById(id).disabled = true);
     const submit = () => {
       if (answered || !inp.value.trim()) return;
       const [res, msg] = check(q, inp.value);
-      lock(); finish(res, msg);
+      lock(); finish(res, msg, inp.value);
     };
     inp.onkeydown = e => { if (e.key === "Enter" && !answered) { e.preventDefault(); e.stopPropagation(); submit(); } };
     document.getElementById("go").onclick = submit;
@@ -2214,11 +2302,19 @@ function thuis() {
       <p>${syncHTML()}</p>
       <p class="note">Chacun a sa propre progression : rien de ce que tu fais n'est visible par les autres.</p>
       <div id="install-slot"></div>
-      <details><summary class="note">Sauvegarde manuelle</summary>
-        <p class="note">Copie ta progression pour la garder ou la transférer sur un autre appareil, puis colle-la ici pour la restaurer.</p>
-        <div class="row"><button class="ghost" id="copy">Copier ma progression</button><button class="ghost" id="restore">Restaurer</button><span class="note" id="bk-msg"></span></div>
-        <textarea id="bk" placeholder="Colle ici une sauvegarde…" aria-label="Sauvegarde"></textarea>
-      </details>
+      <div class="backup">
+        <h3>Sauvegarde</h3>
+        <p class="note">Ta progression est enregistrée seulement sur cet appareil. Garde-en une copie dans un fichier (Fichiers, iCloud Drive, Google Drive…) : si tu changes de téléphone ou supprimes l'app, tu récupères tout.</p>
+        <p class="note"><b>${backupLine()}</b></p>
+        <div class="row"><button class="cta" id="bk-save">Sauvegarder dans un fichier</button>
+          <label class="ghost bk-open">Restaurer un fichier<input type="file" id="bk-file" accept="application/json,.json,text/plain"></label></div>
+        <p class="note" id="bk-msg" role="status"></p>
+        <details><summary class="note">Par copier-coller</summary>
+          <p class="note">Sans fichier : copie ta progression, puis colle-la ici sur l'autre appareil.</p>
+          <div class="row"><button class="ghost" id="copy">Copier ma progression</button><button class="ghost" id="restore">Restaurer</button></div>
+          <textarea id="bk" placeholder="Colle ici une sauvegarde…" aria-label="Sauvegarde"></textarea>
+        </details>
+      </div>
     </section>`);
   $app.querySelectorAll("[data-lesson]").forEach(cb => cb.onchange = () => {
     state.selected = [...$app.querySelectorAll("[data-lesson]:checked")].map(c => c.dataset.lesson);
@@ -2261,13 +2357,21 @@ function thuis() {
     catch { document.getElementById("bk").value = JSON.stringify(state); msg("Copie le texte ci-dessous."); }
   };
   document.getElementById("restore").onclick = () => {
+    try { restoreState(JSON.parse(document.getElementById("bk").value)); render(); msg("Progression restaurée."); }
+    catch { msg("Ce texte n'est pas une sauvegarde valide."); }
+  };
+  document.getElementById("bk-save").onclick = async () => { if (await saveBackupFile()) { render(); msg("Sauvegarde faite. Garde bien ce fichier !"); } };
+  document.getElementById("bk-file").onchange = async e => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
     try {
-      const d = JSON.parse(document.getElementById("bk").value);
+      const d = JSON.parse(await f.text());
       if (!d || typeof d.srs !== "object") throw 0;
-      Object.assign(state, d); addNewLessons();
-      save("profil", ...new Set(Object.keys(state.srs).map(k => "srs-" + lessonOfKey(k))));
-      msg("Progression restaurée."); applyMode(); render();
-    } catch { msg("Ce texte n'est pas une sauvegarde valide."); }
+      const when = d.updated ? new Date(d.updated).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" }) : "date inconnue";
+      if (!confirm(`Remplacer ta progression actuelle par la sauvegarde du ${when} ?`)) return;
+      restoreState(d); render(); msg("Progression restaurée.");
+    } catch { msg("Ce fichier n'est pas une sauvegarde Oefenhoek."); }
   };
   offerInstall();
 }
