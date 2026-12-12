@@ -45,7 +45,7 @@ window.LESSONS = [
       { nl: "uitstappen", fr: "descendre (d'un véhicule)" },
       { nl: "overstappen", fr: "changer (de train, de bus)", ex: "In Brussel-Zuid stap ik over op de trein naar Luik." },
       { nl: "belangrijk", fr: "important" },
-      { nl: "gelukkig", fr: "heureux" },
+      { nl: "gelukkig", fr: "heureux ; heureusement (adverbe)" },
       { nl: "aangenaam", fr: "agréable" },
       { nl: "afwisselend", fr: "varié, changeant" },
       { nl: "zenuwachtig", fr: "nerveux" },
@@ -53,7 +53,7 @@ window.LESSONS = [
       { nl: "verliefd", fr: "amoureux" },
       { nl: "vroeger", fr: "autrefois, avant", ex: "Vroeger woonde ik in Frankrijk." },
       { nl: "toen", fr: "quand (au passé), à ce moment-là", ex: "Toen ik klein was, speelde ik veel buiten." },
-      { nl: "terwijl", fr: "pendant que" }
+      { nl: "terwijl", fr: "pendant que ; alors que" }
     ],
     phrases: [
       { nl: "Het is me gelijk.", fr: "Ça m'est égal." },
