@@ -2249,6 +2249,66 @@ function village() {
 
 // ═════════════════════════ Kalender : les jours d'affilée, le prochain cours, les congés ═════════════════════════
 let kalOff = 0;   // le mois affiché, compté depuis le mois en cours
+// ═════════════════════════ Herinnering : un rappel chaque jour dans le calendrier du téléphone ═════════════════════════
+// Un rendez-vous de 10 minutes avec une alerte. iPhone : un vrai fichier .ics posé sur le site (rappel/, créé par
+// outils/construire-site.py), que Safari ouvre dans Calendrier. Android : un lien Google Agenda.
+const SITE_URL = "https://d9tzynb5mz.github.io/oefentuin/";
+const REMIND_SLOTS = Array.from({ length: 31 }, (_, k) => `${String(7 + (k >> 1)).padStart(2, "0")}:${k % 2 ? "30" : "00"}`);
+const remindPlat = /Android/i.test(navigator.userAgent) ? "android"
+  : /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) ? "ios" : "other";
+let remindEdit = false;
+const remindHm = at => hm(at.split(":").map(Number), 1);
+const remindFile = (at, noThu) => `rappel/oefentuin-${at.replace(":", "")}${noThu ? "-sauf-jeudi" : ""}.ics`;
+function remindGoogle(at, noThu) {
+  const d = nu(), [h, m] = at.split(":").map(Number), p = n => String(n).padStart(2, "0");
+  const day = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`, end = h * 60 + m + 10;
+  return "https://calendar.google.com/calendar/render?" + new URLSearchParams({
+    action: "TEMPLATE", text: "Oefentuin · water geven",
+    dates: `${day}T${p(h)}${p(m)}00/${day}T${p(end / 60 | 0)}${p(end % 60)}00`, ctz: "Europe/Brussels",
+    recur: noThu ? "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SA,SU" : "RRULE:FREQ=DAILY",
+    details: `Water geven = arroser ta plante : 10 minutes de néerlandais.\n${SITE_URL}`
+  });
+}
+function remindCard() {
+  const r = state.remind, at = r?.at || "19:00", noThu = r ? r.noThu !== false : true;
+  const head = `<h2 class="sec">Herinnering<small>Un rappel chaque jour</small></h2>`;
+  if (r && !remindEdit) return `<section class="panel remind">${head}
+    <p class="remind-done">${ICON.ok}<span>Rappel à <b>${remindHm(r.at)}</b>, ${r.noThu !== false ? "tous les jours sauf le jeudi" : "tous les jours"}.</span></p>
+    <p class="row"><button class="ghost" id="rm-edit">Modifier</button></p>
+    <p class="note">Pas d'alerte ? Vérifie que le rendez-vous est bien dans ton calendrier, sinon ajoute-le à nouveau avec « Modifier ».</p></section>`;
+  const ics = `<a class="${remindPlat === "android" ? "ghost" : "cta"}" id="rm-ics" href="${remindFile(at, noThu)}"${standalone ? ` target="_blank"` : ""}>${remindPlat === "ios" ? "Ajouter à mon calendrier" : "Fichier calendrier (.ics)"}</a>`;
+  const google = `<a class="${remindPlat === "android" ? "cta" : "ghost"}" id="rm-google" href="${esc(remindGoogle(at, noThu))}" target="_blank" rel="noopener">Ajouter à Google Agenda</a>`;
+  const how = remindPlat === "ios" ? "Ton iPhone te montre le rendez-vous : confirme pour l'ajouter à ton calendrier."
+    : remindPlat === "android" ? "Google Agenda s'ouvre avec le rendez-vous : touche « Enregistrer ». L'alerte est celle de ton agenda. Un autre agenda ? Prends le fichier."
+    : "Sur ordinateur, le fichier s'ouvre dans ton calendrier.";
+  return `<section class="panel remind">${head}
+    <p class="remind-lead">Un rendez-vous de 10 minutes dans ton calendrier, avec une alerte : le bon moment pour arroser ta plante.</p>
+    <p class="row remind-at"><label for="rm-at">À quelle heure ?</label>
+      <select id="rm-at">${REMIND_SLOTS.map(t => `<option value="${t}"${t === at ? " selected" : ""}>${remindHm(t)}</option>`).join("")}</select></p>
+    <label class="remind-thu"><input type="checkbox" id="rm-thu"${noThu ? " checked" : ""}><span>Pas le jeudi : tu as cours</span></label>
+    <div class="row remind-go">${remindPlat === "android" ? google + ics : remindPlat === "ios" ? ics : ics + google}</div>
+    <p class="note">${how} Pour changer l'heure plus tard, supprime d'abord l'ancien rendez-vous de ton calendrier.</p>
+    ${r ? `<p class="row"><button class="linklike" id="rm-cancel">Annuler</button></p>` : ""}</section>`;
+}
+function bindRemind() {
+  const sel = document.getElementById("rm-at"), thu = document.getElementById("rm-thu");
+  document.getElementById("rm-edit")?.addEventListener("click", () => { remindEdit = true; render(); });
+  document.getElementById("rm-cancel")?.addEventListener("click", () => { remindEdit = false; render(); });
+  if (!sel) return;
+  const links = () => {
+    const ics = document.getElementById("rm-ics"), g = document.getElementById("rm-google");
+    if (ics) ics.href = remindFile(sel.value, thu.checked);
+    if (g) g.href = remindGoogle(sel.value, thu.checked);
+  };
+  sel.onchange = thu.onchange = links;
+  // On retient ton choix ; la carte se replie un peu après, le temps que le calendrier s'ouvre
+  document.querySelectorAll("#rm-ics, #rm-google").forEach(a => a.addEventListener("click", () => {
+    state.remind = { at: sel.value, noThu: thu.checked, on: todayKey() }; save();
+    remindEdit = false;
+    setTimeout(() => { if (view === "kalender") render(); }, 800);
+  }));
+}
+
 function kalender() {
   const L = life(), I = lesInfo(), t0 = nu(), rec = Math.max(L.best, L.streak), s = L.streak > 1 ? "s" : "";
   const firstKey = [state.since, ...state.history.map(h => h.date)].filter(Boolean).sort()[0] || todayKey(), f0 = fromKey(firstKey);
@@ -2296,13 +2356,14 @@ function kalender() {
       ${offs.length ? `<ul class="kal-off">${offs.join("")}</ul>` : ""}
       <p class="dlegend"><span>${drop("full")}arrosée</span><span>${drop("half")}un peu d'eau</span><span>${drop("miss")}sans eau</span><span>${TOWER_I}réserve</span><span>${STAR}au cours</span><span><b class="les-dot">les</b>cours prévu</span><span><i class="sw-off"></i>congé</span></p>
     </section>
+    ${remindCard()}
     <details class="rules panel"><summary>Comment ça marche ?</summary><table>${RULES.map(([t, d]) => `<tr><th>${esc(t)}</th><td>${frNb(d)}</td></tr>`).join("")}</table></details>
   </div>`;
   const move = dm => { kalOff += dm; kalender(); };
   document.getElementById("kal-prev").onclick = () => move(-1);
   document.getElementById("kal-next").onclick = () => move(1);
   document.getElementById("kal-now")?.addEventListener("click", () => move(-kalOff));
-  bindMap();
+  bindMap(); bindRemind();
   keyHandler = e => { if (e.key === "ArrowLeft" && kalOff > minOff) move(-1); else if (e.key === "ArrowRight" && kalOff < maxOff) move(1); };
 }
 
