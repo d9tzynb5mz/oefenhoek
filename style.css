@@ -705,9 +705,6 @@ html.story-open, html.story-open body { overflow: hidden; }
 .st-how p { margin: 0; }
 .st-listen { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 2px 0 10px; }
 .st-listen svg { width: 20px; height: 20px; }
-.st-voice { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 12px; border-radius: 14px; background: var(--tint); font-size: 15px; }
-.st-voice.no { background: color-mix(in srgb, var(--almost) 14%, var(--card)); }
-.st-path { font-size: 14.5px; }
 .st-save { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 6px; color: var(--accent); }
 .st-save svg { width: 44px; height: 44px; }
 .st-save .st-arrow { width: 26px; height: 26px; color: var(--muted); }
@@ -815,3 +812,29 @@ html.story-open, html.story-open body { overflow: hidden; }
 /* Het station : la liste des verbes est dans la page ; l'icône livre y descend directement */
 #verbs-list { scroll-margin-top: 8px; }
 #verbs-list .sec { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* La voix : où tu en es (✗ / ~ / ✓), pourquoi, et les réglages dessinés pas à pas */
+.vg-state { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; font-size: 15px; line-height: 1.35;
+  background: color-mix(in srgb, var(--almost) 14%, var(--card)); }
+.vg-state.ok { background: var(--tint); }
+.vg-state.mid { background: color-mix(in srgb, #f2b33d 18%, var(--card)); }
+.vg-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 800 14px Nunito, sans-serif; color: #fff; background: var(--almost); }
+.vg-state.ok .vg-dot { background: var(--accent); color: var(--accent-ink); }
+.vg-state.mid .vg-dot { background: #d9952a; }
+.vg-why { margin-bottom: 6px; }
+.vg-h { margin: 14px 0 8px; font: 600 17px Fredoka, sans-serif; }
+.vg-steps li { padding: 6px 0; }
+.vg-steps li > span { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.vg-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; background: var(--bg); border: 1.5px solid var(--line); font-size: 15px; }
+.vg-row b { flex: 1; min-width: 0; font-weight: 700; }
+.vg-app { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; }
+.vg-app svg { width: 19px; height: 19px; }
+.vg-val { color: var(--muted); font-size: 14px; }
+.vg-chev { color: var(--muted); font-size: 20px; line-height: 1; }
+.vg-dl { color: #1f7aec; display: grid; }
+.night .vg-dl { color: #8ab8f5; }
+.vg-dl svg { width: 24px; height: 24px; }
+.vg-say { font-size: 14px; color: var(--muted); }
+.vg-say b { color: var(--ink); }
+.vg-details > summary { cursor: pointer; }
+.vg-details[open] > summary { margin-bottom: 8px; }
+.settings .vg-state { margin-top: 2px; }

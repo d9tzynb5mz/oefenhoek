@@ -233,7 +233,11 @@ const ICON = {
 // parmi elles, les versions « Premium » / « Enhanced » sonnent beaucoup plus naturel.
 // Le choix de voix et de vitesse reste sur l'appareil (les voix diffèrent d'un appareil à l'autre).
 let nlVoice = null, voiceList = [];
-const voiceScore = v => (/premium/i.test(v.name) ? 30 : /enhanced|verbeterd|amélioré|natural|neural/i.test(v.name) ? 20 : 0) + (v.localService ? 1 : 0);
+// Sa qualité : sur iPhone et Mac, l'identifiant dit « compact » (version de base), « enhanced » (améliorée) ou « premium ».
+// 3 Premium · 2 améliorée · 1 version de base · 0 on ne sait pas (Android, Windows…)
+const voiceId = v => `${v?.voiceURI || ""} ${v?.name || ""}`;
+const voiceLevel = v => !v ? 0 : /premium/i.test(voiceId(v)) ? 3 : /enhanced|verbeterd|amélior|natural|neural/i.test(voiceId(v)) ? 2 : /compact/i.test(voiceId(v)) ? 1 : 0;
+const voiceScore = v => [5, 0, 20, 30][voiceLevel(v)] + (v.localService ? 1 : 0);
 function loadVoice() {
   try {
     const nl = speechSynthesis.getVoices().filter(v => /^nl[-_]/i.test(v.lang));
@@ -513,12 +517,55 @@ const ST_ICON = {
   arrow: `<svg class="st-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 let storyPlat = /Android/i.test(navigator.userAgent) ? "android" : "ios";
+// ── La voix : où tu en es, pourquoi c'est important, et le chemin pas à pas (avec de petits dessins des réglages) ──
+function voiceState() {
+  if (!nlVoice) return ["no", "Pas encore de voix néerlandaise sur ce téléphone."];
+  const nm = esc(nlVoice.name.replace(/\s*\(.*\)$/, "")), lv = voiceLevel(nlVoice);
+  if (!/^nl[-_]BE$/i.test(nlVoice.lang)) return ["no", `Voix des Pays-Bas (${nm}) : ce n'est pas l'accent du cours.`];
+  if (lv === 1) return ["mid", `<b>${nm}</b> (Belgique), en version de base : elle sonne un peu robotique.`];
+  return ["ok", lv >= 2 ? `<b>${nm}</b> (Belgique), version ${lv === 3 ? "Premium" : "améliorée"}. Parfait !` : `Voix belge : <b>${nm}</b>.`];
+}
+const voiceBadge = () => { const [k, t] = voiceState(); return `<p class="vg-state ${k}"><span class="vg-dot" aria-hidden="true">${k === "ok" ? "✓" : k === "mid" ? "~" : "✗"}</span><span>${t}</span></p>`; };
+const voiceWhy = () => `<ul class="st-how vg-why">
+    <li><span class="pic">${ICON.speak}</span><p><b>Le bon accent.</b> Sans voix belge, ton téléphone prend une voix des Pays-Bas : ce n'est pas l'accent du cours (en Flandre, le « g » est doux).</p></li>
+    <li><span class="pic">${MIC}</span><p><b>Une meilleure prononciation.</b> La version de base sonne robotique. Tu imites ce que tu entends : avec une voix naturelle, c'est ta prononciation qui progresse.</p></li></ul>`;
+const VG = {
+  gear: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2l1.8 1.8M6 18l1.8-1.8M16.2 7.8L18 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  access: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.8" r="2" fill="#fff"/><path d="M6 9.3l6 1.3 6-1.3M12 10.6v4.2l-3 5M12 14.8l3 5" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  bubble: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-8l-4 3.3v-3.3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" fill="#fff"/><path d="M7.5 9.6h9M7.5 12.6h6" stroke="#5e5ce6" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  dl: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+const vgRow = (label, o = {}) => `<span class="vg-row" aria-hidden="true">${o.ico ? `<i class="vg-app" style="background:${o.bg}">${VG[o.ico]}</i>` : ""}<b>${label}</b>${o.val ? `<span class="vg-val">${o.val}</span>` : ""}${o.dl ? `<span class="vg-dl">${VG.dl}</span>` : `<span class="vg-chev">›</span>`}</span>`;
+const VOICE_STEPS = {
+  ios: [["Réglages", { ico: "gear", bg: "#8e8e93" }, "Ouvre l'app <b>Réglages</b> de l'iPhone."],
+    ["Accessibilité", { ico: "access", bg: "#1f7aec" }, "Touche <b>Accessibilité</b>."],
+    ["Contenu énoncé", { ico: "bubble", bg: "#5e5ce6" }, "Puis <b>Contenu énoncé</b>."],
+    ["Voix", {}, "Puis <b>Voix</b>."],
+    ["Néerlandais", {}, "Choisis <b>Néerlandais</b> (et <b>Belgique</b> s'il y a le choix)."],
+    ["Ellen", { val: "Améliorée", dl: true }, "Touche <b>Ellen</b>, puis le nuage à côté de la version <b>améliorée</b> (ou <b>Premium</b>) pour la télécharger."]],
+  android: [["Paramètres", { ico: "gear", bg: "#8e8e93" }, "Ouvre les <b>Paramètres</b> du téléphone."],
+    ["Accessibilité", { ico: "access", bg: "#1f7aec" }, "Touche <b>Accessibilité</b>."],
+    ["Synthèse vocale", { ico: "bubble", bg: "#5e5ce6" }, "Puis <b>Synthèse vocale</b>."],
+    ["Moteur préféré", { val: "Google" }, "Choisis le moteur de <b>Google</b>."],
+    ["Installer des données vocales", {}, "Touche la roue dentée à côté de Google, puis <b>Installer des données vocales</b>."],
+    ["Néerlandais (Belgique)", { dl: true }, "Choisis <b>Néerlandais (Belgique)</b> et télécharge la voix."]]
+};
+function voiceSteps(plat) {
+  if (plat === "pc") return `<p class="note"><b>Mac</b> : Réglages Système › Accessibilité › Lire et énoncer (ou Contenu énoncé) › menu Voix système › Gérer les voix… › Néerlandais › Belgique › Ellen Premium. Garde ta voix système telle quelle.</p>
+    <p class="note"><b>Windows</b> : ouvre l'app dans <b>Edge</b>, qui a des voix belges naturelles (Dena, Arnaud) sans rien installer.</p>
+    <p class="note">Ensuite, ferme et rouvre l'app : elle prend toute seule la meilleure voix belge.</p>`;
+  return `<ol class="st-steps vg-steps">${VOICE_STEPS[plat].map(([l, o, t]) => `<li><span>${vgRow(l, o)}<span class="vg-say">${t}</span></span></li>`).join("")}</ol>
+    <p class="st-tip">${plat === "ios" ? "<b>Astuce :</b> tape « Contenu énoncé » dans la recherche, en haut des Réglages." : "<b>Les noms changent selon la marque.</b> Astuce : tape « synthèse vocale » dans la recherche des Paramètres."}
+      Le téléchargement est assez gros : mieux vaut être en Wi-Fi.</p>
+    <p class="note">Reviens ensuite ici : je vérifie toute seule. Si rien ne change, ferme et rouvre l'app.</p>`;
+}
+// Thuis propose aussi « Ordinateur »
+let vgPlat = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) ? storyPlat : "pc";
 const stSeg = () => `<div class="st-seg" role="group" aria-label="Type de téléphone">${[["ios", "iPhone"], ["android", "Android"]].map(([k, l]) => `<button data-st-plat="${k}" class="${storyPlat === k ? "on" : ""}" aria-pressed="${storyPlat === k}">${l}</button>`).join("")}</div>`;
 // Nouveau venu (rien répondu encore) : l'histoire finit sur la graine ; sinon, sur « tes plantes t'attendent »
 const freshStart = () => !state.history.length && !Object.keys(state.srs).length;
 function storyScreens() {
   const fresh = freshStart(), installed = standalone;
-  const be = nlVoice && /^nl[-_]BE$/i.test(nlVoice.lang);
   const S = [
     { id: "mission", mood: "talk", wave: true, size: "big",
       nl: "Dag! Ik ben Moeke Tulp. Ik heb jou nodig om voor mijn zaadjes te zorgen. Zo worden het echte planten!",
@@ -548,14 +595,14 @@ function storyScreens() {
       nl: "Zet mij op je startscherm. Dan ben ik altijd dichtbij.", fr: "Mets-moi sur ton écran d'accueil. Comme ça, je suis toujours tout près.",
       card: () => `<h2>Installe-moi comme une app</h2>${stSeg()}
         ${storyPlat === "ios" ? `<ol class="st-steps">
-          <li><span>Ouvre ce site dans <b>Safari</b>.</span></li>
-          <li><span>Touche <span class="st-ico">${ST_ICON.share}</span> <b>Partager</b>, en bas de l'écran.</span></li>
-          <li><span>Touche <b>En voir plus</b>, puis <span class="st-ico">${ST_ICON.plus}</span> <b>Sur l'écran d'accueil</b>.</span></li>
+          <li><span>Ouvre ce site dans ton navigateur (Safari, Chrome…).</span></li>
+          <li><span>Touche <span class="st-ico">${ST_ICON.share}</span> <b>Partager</b> : en bas dans Safari, en haut à droite dans Chrome.</span></li>
+          <li><span>Touche <span class="st-ico">${ST_ICON.plus}</span> <b>Sur l'écran d'accueil</b> (parfois sous <b>En voir plus</b>).</span></li>
           <li><span>Confirme avec <b>Ajouter</b>, en haut à droite.</span></li></ol>
-          <p class="st-tip"><b>Fais-le maintenant :</b> l'app installée ne reprend pas ce que tu as fait avant dans Safari.</p>`
+          <p class="st-tip"><b>Fais-le maintenant :</b> l'app installée ne reprend pas ce que tu as fait avant dans ton navigateur.</p>`
         : `<ol class="st-steps">
-          <li><span>Ouvre ce site dans <b>Chrome</b>.</span></li>
-          <li><span>Touche le menu <span class="st-ico">${ST_ICON.kebab}</span> en haut à droite.</span></li>
+          <li><span>Ouvre ce site dans ton navigateur (Chrome, Samsung Internet…).</span></li>
+          <li><span>Touche le menu <span class="st-ico">${ST_ICON.kebab}</span> (en haut à droite dans Chrome).</span></li>
           <li><span>Choisis <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.</span></li></ol>
           <p class="st-tip"><b>Fais-le maintenant</b>, avant de commencer : ta plante grandira directement dans l'app.</p>`}` },
     { id: "marche", mood: "talk",
@@ -566,14 +613,12 @@ function storyScreens() {
         <li><span class="pic">${ST_ICON.cal}</span><p><b>Kalender</b> : tes jours d'affilée et les cours du jeudi.</p></li></ul>` },
     { id: "voix", mood: "talk",
       nl: "Luister goed! Zo klinkt het Vlaams.", fr: "Écoute bien ! Voilà comment sonne le flamand.",
-      card: () => `<h2>La voix belge</h2>
+      card: () => { const ok = voiceState()[0] === "ok";
+        return `<h2>La voix belge</h2>
         <button class="cta st-listen" data-say="Dag! Ik ben Moeke Tulp. Alles goed met jou?" ${nlVoice ? "" : "disabled"}>${ICON.speak}Écouter Moeke</button>
-        ${be ? `<p class="st-voice">✓ Voix belge trouvée : <b>${esc(nlVoice.name.replace(/\s*\(.*\)$/, ""))}</b></p>`
-          : nlVoice ? `<p class="st-voice no">Pour l'instant, la voix vient des Pays-Bas. Une voix belge est plus juste pour le cours.</p>`
-          : `<p class="st-voice no">Pas encore de voix néerlandaise sur ce téléphone.</p>`}
-        <p class="note">Pour une voix belge plus naturelle, gratuite, à télécharger une seule fois :</p>${stSeg()}
-        <p class="st-path">${storyPlat === "ios" ? "Réglages › Accessibilité › Contenu énoncé › Voix › Néerlandais › <b>Ellen</b> (Belgique), version améliorée."
-          : "Paramètres › Accessibilité › Synthèse vocale › Google › Installer des données vocales › <b>Néerlandais (Belgique)</b>."} Ensuite, ferme et rouvre l'app.</p>` },
+        ${voiceBadge()}
+        ${ok ? `<p class="note">Ta voix est prête. Tu peux la changer dans Thuis › Réglages.</p>`
+          : `${voiceWhy()}<h3 class="vg-h">Gratuit, à télécharger une seule fois</h3>${stSeg()}${voiceSteps(storyPlat)}`}`; } },
     { id: "sauvegarde", mood: "wink",
       nl: "Ik woon in je telefoon. Maak af en toe een back-up!", fr: "J'habite dans ton téléphone. Fais une sauvegarde de temps en temps !",
       card: () => `<h2>Ta progression</h2>
@@ -669,7 +714,15 @@ document.addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft" && e.target.tagName !== "INPUT") { e.stopImmediatePropagation(); el?.querySelector(".st-back").click(); }
 }, true);
 // La voix belge peut arriver un peu après l'ouverture : on met l'écran de la voix à jour
-if ("speechSynthesis" in window) speechSynthesis.addEventListener?.("voiceschanged", () => { if (storyList[storyAt]?.id === "voix") setTimeout(() => renderStory(false), 0); });
+function voiceRefresh() {
+  if (storyList[storyAt]?.id === "voix") setTimeout(() => renderStory(false), 0);
+  document.querySelectorAll(".vg-state").forEach(el => { if (!el.closest(".story")) el.outerHTML = voiceBadge(); });
+}
+if ("speechSynthesis" in window) {
+  speechSynthesis.addEventListener?.("voiceschanged", voiceRefresh);
+  // Au retour des Réglages : on relit les voix du téléphone (si l'iPhone le permet sans relancer l'app)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadVoice(); voiceRefresh(); } });
+}
 
 // ═════════════════════════ Le calendrier : saisons et cours du jeudi ═════════════════════════
 // Pour tester : ?date=2026-12-24T19:00 simule un autre moment ; ?saison=winter|kerst|lente|zomer|herfst force une saison
@@ -3053,13 +3106,11 @@ function thuis() {
         <select id="rate" aria-label="Vitesse de la voix"><option value="1" ${(state.rate || 1) === 1 ? "selected" : ""}>Vitesse normale</option>
           <option value="0.85" ${state.rate === 0.85 ? "selected" : ""}>Un peu plus lente</option></select>
         <button class="ghost" id="voice-test">${ICON.speak} Écouter</button></p>
-      <details><summary class="note">Une voix plus naturelle ?</summary>
-        <p class="note">La voix vient de ton appareil. Une voix belge de meilleure qualité est gratuite, à télécharger une seule fois&nbsp;:<br>
-        <b>iPhone / iPad</b>&nbsp;: Réglages → Accessibilité → Contenu énoncé → Voix → Néerlandais → Ellen (Belgique), version Premium ou améliorée.<br>
-        <b>Mac</b>&nbsp;: Réglages Système → Accessibilité → Lire et énoncer (ou Contenu énoncé) → menu Voix système → Gérer les voix… → Néerlandais → Belgique → Ellen Premium. Garde ta voix système telle quelle.<br>
-        <b>Android</b>&nbsp;: Paramètres → Accessibilité → Synthèse vocale → moteur Google → Installer des données vocales → Néerlandais (Belgique).<br>
-        <b>Windows</b>&nbsp;: ouvre l'app dans <b>Edge</b>, qui a des voix belges naturelles (Dena, Arnaud) sans rien installer.<br>
-        Ensuite, ferme et rouvre l'app&nbsp;: elle prend toute seule la meilleure voix belge, et tu peux changer ici.</p></details>
+      ${voiceBadge()}
+      <details class="vg-details"><summary class="note">Une voix plus naturelle ? Le guide pas à pas</summary>
+        ${voiceWhy()}
+        <div class="st-seg" role="group" aria-label="Type d'appareil">${[["ios", "iPhone"], ["android", "Android"], ["pc", "Ordinateur"]].map(([k, l]) => `<button data-vg-plat="${k}" class="${vgPlat === k ? "on" : ""}" aria-pressed="${vgPlat === k}">${l}</button>`).join("")}</div>
+        <div id="vg-steps">${voiceSteps(vgPlat)}</div></details>
       <p class="row"><label for="talk-mode">À voix haute</label>
         <select id="talk-mode"><option value="ask" ${state.talkMode !== "never" ? "selected" : ""}>Proposé</option><option value="never" ${state.talkMode === "never" ? "selected" : ""}>Jamais</option></select></p>
       <p class="note" id="talk-note">${talkNote()}</p>
@@ -3115,7 +3166,12 @@ function thuis() {
     const n = document.getElementById("mode-note"); if (n) n.innerHTML = modeNote();
   };
   fillVoiceSelect();
-  document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
+  $app.querySelectorAll("[data-vg-plat]").forEach(b => b.onclick = () => {
+    vgPlat = b.dataset.vgPlat;
+    $app.querySelectorAll("[data-vg-plat]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+    document.getElementById("vg-steps").innerHTML = voiceSteps(vgPlat);
+  });
+  document.getElementById("voice").onchange = e => { state.voice = e.target.value; nlVoice = voiceList.find(v => v.voiceURI === state.voice) || nlVoice; save(); voiceRefresh(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("rate").onchange = e => { state.rate = +e.target.value; save(); speak("Goeiemorgen! Zin in een tas koffie?"); };
   document.getElementById("voice-test").onclick = () => speak("Goeiemorgen! Zin in een tas koffie?");
   document.getElementById("talk-mode").onchange = e => { state.talkMode = e.target.value; save(); document.getElementById("talk-note").innerHTML = talkNote(); };
@@ -3170,7 +3226,7 @@ function installHelp() {
   const computer = inClaude
     ? "ouvre cette page dans l'app Claude de bureau (Mac ou Windows) : un bouton « Installer » apparaît ici, et le menu de la page propose aussi « Install as app »."
     : "dans Chrome ou Edge, clique sur l'icône d'installation dans la barre d'adresse ; dans Safari sur Mac, menu Fichier → « Ajouter au Dock ».";
-  return `<p class="note"><b>L'avoir comme une app :</b> sur iPhone, ouvre la page dans Safari → bouton Partager, en bas → « En voir plus » → « Sur l'écran d'accueil » → Ajouter (sur Android, menu ⋮ → « Installer l'application » ou « Ajouter à l'écran d'accueil »). Sur ordinateur, ${computer}${isSite ? " Une fois installée, elle marche même sans connexion, et ta progression y est mieux protégée." : ""}</p>`;
+  return `<p class="note"><b>L'avoir comme une app :</b> sur iPhone, ouvre la page dans ton navigateur → bouton Partager (en bas dans Safari, en haut à droite dans Chrome) → « Sur l'écran d'accueil » (parfois sous « En voir plus ») → Ajouter (sur Android, menu ⋮ → « Installer l'application » ou « Ajouter à l'écran d'accueil »). Sur ordinateur, ${computer}${isSite ? " Une fois installée, elle marche même sans connexion, et ta progression y est mieux protégée." : ""}</p>`;
 }
 async function offerInstall() {
   const slot = document.getElementById("install-slot");
@@ -3220,5 +3276,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, get view() { return view; } };
+if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, get view() { return view; } };
 }
