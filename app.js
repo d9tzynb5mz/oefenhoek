@@ -527,8 +527,17 @@ function storyScreens() {
         <p>Chaque réponse est une goutte d'eau : plus tu t'exerces, plus mes graines grandissent.</p>
         <div class="st-eq"><span class="st-chip"><span class="w"><span class="het">het</span>&nbsp;zaadje ${speakBtn("het zaadje")}</span><small>la petite graine</small></span>
           <span class="st-chip"><span class="w">zorgen voor ${speakBtn("zorgen voor")}</span><small>s'occuper de</small></span></div>` },
+    { id: "naam", mood: "talk",
+      nl: "En jij, hoe heet jij?", fr: "Et toi, comment tu t'appelles ?",
+      card: () => `<h2>Faisons connaissance</h2>
+        <div class="own show st-name"><input type="text" id="st-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="next"
+          placeholder="Typ je voornaam…" aria-label="Ton prénom" value="${esc(myName())}"></div>
+        <div class="st-eq"><span class="st-chip total st-ikheet" id="st-ikheet" aria-live="polite">${ikHeet(myName())}</span></div>
+        <p class="note">Ton prénom reste sur ce téléphone. Moeke l'utilisera de temps en temps, et tu pourras le changer dans Thuis.</p>
+        <p class="st-noname"><button class="ghost" id="st-noname">Liever niet <span>(plutôt pas)</span></button></p>` },
     { id: "nom", mood: "awake",
-      nl: "Welkom in mijn tuin: de Oefentuin!", fr: "Bienvenue dans mon jardin : l'Oefentuin !",
+      nl: () => `${myName() ? `Dag ${myName()}! ` : ""}Welkom in mijn tuin: de Oefentuin!`,
+      fr: () => `${myName() ? `Bonjour ${myName()} ! ` : ""}Bienvenue dans mon jardin : l'Oefentuin !`,
       card: () => `<h2>Pourquoi « Oefentuin » ?</h2>
         <div class="st-eq"><span class="st-chip"><span class="w">oefenen ${speakBtn("oefenen")}</span><small>s'exercer</small></span><span class="st-op">+</span>
           <span class="st-chip"><span class="w"><span class="de">de</span>&nbsp;tuin ${speakBtn("de tuin")}</span><small>le jardin</small></span></div>
@@ -612,15 +621,26 @@ function renderStory(anim = true) {
   const el = document.querySelector(".story");
   if (!el) return;
   const S = storyList[storyAt], last = storyAt === storyList.length - 1;
+  const nl = typeof S.nl === "function" ? S.nl() : S.nl, fr = typeof S.fr === "function" ? S.fr() : S.fr;
   el.querySelector(".st-dots").innerHTML = storyList.map((_, i) => `<i class="${i === storyAt ? "on" : i < storyAt ? "done" : ""}"></i>`).join("");
   const body = el.querySelector(".st-body");
   body.innerHTML = `<div class="st-hero ${S.size || ""}">${moekeSVG(S.mood, { wave: S.wave })}${S.seed ? plantSVG({ g: 0, mood: "happy", cls: "st-seed" }) : ""}</div>
-    <div class="st-bubble"><p class="nl">${esc(S.nl)} ${speakBtn(S.nl)}</p><p class="fr">${frNb(S.fr)}</p></div>
+    <div class="st-bubble"><p class="nl">${esc(nl)} ${speakBtn(nl)}</p><p class="fr">${frNb(fr)}</p></div>
     <section class="st-card">${S.card()}</section>`;
+  if (S.id === "naam") bindStoryName(el);
   body.classList.remove("in");
   if (anim) { void body.offsetWidth; body.classList.add("in"); body.scrollTop = 0; }
   el.querySelector(".st-back").hidden = storyAt === 0;
   el.querySelector(".st-next").innerHTML = last ? esc(S.last) : ST_NEXT;
+}
+// « Hoe heet jij? » : la réponse « Ik heet … » se remplit pendant qu'on tape ; « Liever niet » passe sans prénom
+function bindStoryName(el) {
+  if (!state.nameAsked) { state.nameAsked = 1; save(); }   // la question a été posée : Moeke ne la reposera pas sur la carte
+  const inp = el.querySelector("#st-name"), chip = el.querySelector("#st-ikheet");
+  inp.oninput = () => { state.name = cleanName(inp.value); chip.innerHTML = ikHeet(state.name); };
+  inp.onchange = () => setMyName(inp.value);
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); setMyName(inp.value); el.querySelector(".st-next").click(); } };
+  el.querySelector("#st-noname").onclick = () => { setMyName(""); el.querySelector(".st-next").click(); };
 }
 function closeStory(finished = false) {
   const el = document.querySelector(".story");
@@ -791,6 +811,17 @@ const SEED0 = SEEDS[0].c, MAX_PLANTS = 3, QUEST_N = 10;
 const seedOf = c => SEEDS.find(s => s.c === c) || SEEDS[0];
 const newId = () => "p" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 const cleanName = n => String(n || "").replace(/[<>&"]/g, "").trim().slice(0, 16);
+// Ton prénom (facultatif, il reste sur l'appareil) : Moeke et les plantes l'utilisent de temps en temps
+const myName = () => cleanName(state.name);
+function setMyName(n) { state.name = cleanName(n); state.nameAsked = 1; save(); return state.name; }
+const ikHeet = n => n ? `<span class="w">Ik heet ${esc(n)}.</span>${speakBtn(`Ik heet ${n}.`)}<small>je m'appelle ${esc(n)}.</small>` : `<span class="w">Ik heet…</span><small>je m'appelle…</small>`;
+// Bonjour selon l'heure, avec ou sans prénom
+function greeting(n = "") {
+  const h = nu().getHours();
+  if (h < 5) return n ? [`Nog wakker, ${n}?`, `Encore debout, ${n} ?`] : ["Nog wakker?", "Encore debout ?"];
+  const [nl, fr] = h < 12 ? ["Goeiemorgen", "Bonjour"] : h < 14 ? ["Goeiemiddag", "Bonjour"] : h < 18 ? ["Goeienamiddag", "Bon après-midi"] : ["Goeienavond", "Bonsoir"];
+  return [`${nl}${n ? ` ${n}` : ""}!`, `${fr}${n ? ` ${n}` : ""} !`];
+}
 
 // Au premier lancement, la plante démarre au stade qui correspond au niveau déjà atteint
 function initPlant() {
@@ -1059,6 +1090,7 @@ let plantFlash = null;
 function plantSays(L, I) {
   if (plantFlash) { const f = plantFlash; plantFlash = null; return f; }
   const t = nu(), h = t.getHours(), night = isNight(), k = dayKey(t), S = seasonOf(t), yest = L.codes[dayKey(addDays(t, -1))], M = L.main;
+  const n = myName(), nv = n ? `, ${n}` : "";   // ton prénom, dans quelques phrases seulement
   if (L.none) return ["Hallo! Zullen we een zaadje planten?", "Coucou ! On plante une graine ?", "happy"];
   if (L.dried) return ["Oei… ik ben helemaal verdroogd. Zullen we opnieuw beginnen?", "Oh non… je suis toute sèche. On recommence ?"];
   const nameless = L.alive.find(p => !p.name);
@@ -1067,19 +1099,19 @@ function plantSays(L, I) {
   if (I?.during) return ["Veel plezier in de les!", "Bon cours !", "happy", "bounce"];
   if (askLesToday()) return ["Dag! Was je in de les vandaag?", "Coucou ! Tu étais au cours aujourd'hui ?"];
   if (L.pendingLes) return ["Was je donderdag in de les?", "Tu étais au cours jeudi ?"];
-  if (state.les[k] === true) return ["Amai, wat een dag! Ik kijk er al naar uit om samen te herhalen wat je vandaag geleerd hebt. Allee Maxime, rap die update!",
-    "Waouh, quelle journée ! J'ai hâte de réviser avec toi ce que tu as appris aujourd'hui. Allez Maxime, vite la mise à jour !", "happy", "bounce"];
-  if (state.news?.date === k) return ["Joepie! Maxime heeft de app bijgewerkt. Nieuwe woordjes!", "Youpi ! Maxime a mis l'app à jour. De nouveaux mots !", "happy", "bounce"];
+  if (state.les[k] === true) return [`Amai, wat een dag${nv}! Ik kijk er al naar uit om samen te herhalen wat je vandaag geleerd hebt. De nieuwe woordjes komen er snel aan!`,
+    `Waouh, quelle journée${nv} ! J'ai hâte de réviser avec toi ce que tu as appris aujourd'hui. Les nouveaux mots arrivent bientôt !`, "happy", "bounce"];
+  if (state.news?.date === k) return ["Joepie! De app is bijgewerkt. Nieuwe woordjes!", "Youpi ! L'app a été mise à jour. De nouveaux mots !", "happy", "bounce"];
   if (L.wet && L.next) return [`Ik heb genoeg water. Maar ${L.next.name} heeft nog dorst!`, `J'ai assez d'eau. Mais ${L.next.name} a encore soif !`, "happy"];
   if (M.g >= BLOOM && !night && state.later[M.id] !== k) return ["Ik ben volgroeid! Zet je me in een grote pot?", "J'ai fini de grandir ! Tu me mets dans un grand pot ?", "happy"];
-  if (L.wet) return night && lateNight() ? [L.alive.length > 1 ? "Slaapwel! We hebben allemaal genoeg water." : "Slaapwel! Morgen geven we weer water.", L.alive.length > 1 ? "Bonne nuit ! Nous avons toutes assez d'eau." : "Bonne nuit ! Demain, on arrose à nouveau.", "sleepy"]
+  if (L.wet) return night && lateNight() ? [L.alive.length > 1 ? `Slaapwel${nv}! We hebben allemaal genoeg water.` : `Slaapwel${nv}! Morgen geven we weer water.`, L.alive.length > 1 ? `Bonne nuit${nv} ! Nous avons toutes assez d'eau.` : `Bonne nuit${nv} ! Demain, on arrose à nouveau.`, "sleepy"]
     : ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui.", "happy"];
   if (L.today === "p") return ["Merci! Nog een beetje water en ik groei.", "Merci ! Encore un peu d'eau et je grandis."];
   if (M.thirst >= 2) return ["Ik hang er maar slapjes bij… Geef je me wat water?", "Je suis toute molle… Tu me donnes un peu d'eau ?"];
   if (M.thirst === 1) return M.g >= 2 ? ["Oei, gisteren kreeg ik geen water… Ik ben een blaadje kwijt.", "Aïe, hier je n'ai pas eu d'eau… J'ai perdu une feuille."]
     : ["Oei, gisteren kreeg ik geen water… Geef je me wat?", "Aïe, hier je n'ai pas eu d'eau… Tu m'en donnes un peu ?"];
   if (yest === "t") return ["Je was er gisteren niet, maar ik heb uit de watertoren gedronken. Slim, hè!", "Tu n'étais pas là hier, mais j'ai bu dans le château d'eau. Malin, hein !", "happy"];
-  if (I && I.dd === 0) return ["Vandaag les! Doe de groetjes aan de klas!", "Cours aujourd'hui ! Passe le bonjour à la classe !", "happy", "bounce"];
+  if (I && I.dd === 0) return [`Vandaag les${nv}! Doe de groetjes aan de klas!`, `Cours aujourd'hui${nv} ! Passe le bonjour à la classe !`, "happy", "bounce"];
   if (I && I.dd === 1) return ["Morgen les! Nog een laatste herhaling?", "Cours demain ! Une dernière révision ?"];
   const pot = potsAsking()[0];
   if (pot && !night) return [`Psst… ${pot.name} vraagt iets, thuis.`, `Psst… ${pot.name} te demande quelque chose, à la maison.`];
@@ -1088,7 +1120,7 @@ function plantSays(L, I) {
   if (S.name === "zomer" && !night && t.getDate() % 4 === 1) return ["Zalig, die zon!", "Le soleil, quel bonheur !", "happy"];
   if (night) return h >= 21 || h < 5 ? ["Nog wat water voor het slapengaan?", "Un peu d'eau avant d'aller dormir ?", "sleepy"]
     : ["Rustig aan… een paar vraagjes en ik heb water.", "Tout doux… quelques questions et j'ai de l'eau."];
-  const greet = h < 5 ? ["Nog wakker?", "Encore debout ?"] : h < 12 ? ["Goeiemorgen!", "Bonjour !"] : h < 14 ? ["Goeiemiddag!", "Bonjour !"] : h < 18 ? ["Goeienamiddag!", "Bon après-midi !"] : ["Goeienavond!", "Bonsoir !"];
+  const greet = greeting(Math.random() < 1 / 2 ? n : "");   // une fois sur deux avec ton prénom
   return [`${greet[0]} Geef je me wat water?`, `${greet[1]} Tu me donnes un peu d'eau ?`];
 }
 const TICKLE = [["Hihi, dat kietelt!", "Hihi, ça chatouille !"], ["Allee, niet kietelen!", "Allez, ne me chatouille pas !"], ["Hé! Ik was aan het groeien!", "Hé ! J'étais en train de pousser !"],
@@ -2117,6 +2149,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   const together = newly.length > 1;
   // Le petit air de fin : plus festif pour une fleur, un bouton ou un examen réussi
   if (asked) { if (bloomed || bud || passed) sfx("bloom"); else if (watered || qres) sfx("water"); }
+  const nv = myName() ? `, ${myName()}` : "";   // ton prénom, pour le merci et le bravo
   const [nl, fr, mood] = !asked ? ["Tot straks!", "À tout à l'heure !"]
     : pot ? (qres ? questLine(pot, qres) : ["Tot straks! Ik wacht op je.", "À tout à l'heure ! Je t'attends."])
     : exam ? (passed ? ["Geslaagd! Er zit extra water in de watertoren.", `Réussi ! Un jour de réserve en plus : ${L.reserve}/${RESERVE_MAX}.`, "happy"]
@@ -2126,9 +2159,9 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
     : prepDone ? (lesToday ? ["Tot straks in de les!", "À tout à l'heure au cours !", "happy"] : ["Tot morgen in de les!", "À demain au cours !", "happy"])
     : together ? [`Amai, we hebben ${newly.length === 2 ? "allebei" : "allemaal"} genoeg water!`, `Waouh, nous avons ${newly.length === 2 ? "toutes les deux" : "toutes"} assez d'eau !`, "happy"]
     : watered && leaf ? ["Amai, ik heb genoeg water! Kijk, een nieuw blaadje!", "Waouh, j'ai assez d'eau ! Regarde, une nouvelle feuille !", "happy"]
-    : watered ? ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui, je grandis.", "happy"]
+    : watered ? [`Mmm, lekker! Dank je wel${nv}. Ik heb genoeg water voor vandaag.`, `Miam ! Merci beaucoup${nv}. J'ai assez d'eau pour aujourd'hui, je grandis.`, "happy"]
     : F && !F.wet && !F.dried ? ["Merci! Nog een beetje water en ik groei.", `Merci ! Encore ${nog} et je grandis.`]
-    : pct >= 85 ? ["Proficiat! Dat was straf.", "Bravo ! C'était impressionnant.", "happy"]
+    : pct >= 85 ? [`Proficiat${nv}! Dat was straf.`, `Bravo${nv} ! C'était impressionnant.`, "happy"]
     : pct >= 60 ? ["Goed bezig!", "Bien joué !", "happy"] : ["Niet opgeven! Zo leer je het.", "On ne lâche rien ! C'est comme ça qu'on apprend."];
   const title = exam ? `${ok}/${EXAM_N}` : !asked ? "Tot straks!" : prepDone ? "Klaar voor de les!" : pot ? (qres ? "Dankjewel!" : "Tot straks!") : pct >= 85 ? "Proficiat!" : pct >= 60 ? "Goed bezig!" : "Niet opgeven!";
   const sub = exam ? (passed ? "Examen réussi : +1 jour de réserve." : `Examen : ${EXAM_PASS} bonnes réponses pour réussir.`)
@@ -2418,12 +2451,32 @@ const MOEKE_LES = {
   bezig: { nl: "Sst… de les is bezig!", fr: "Chut… le cours a commencé !", lit: "Chut… le cours est occupé !", mood: "wink",
     quand: "« Bezig » veut dire « en train de se faire » : « Ik ben bezig » = je suis occupé·e, je suis en train." }
 };
+// Moeke demande ton prénom une fois, sur la carte, si tu ne l'as pas vu dans l'histoire ; puis elle te répond
+const MOEKE_NAAM = { ask: true, nl: "Hoe heet jij eigenlijk?", fr: "Au fait, comment tu t'appelles ?", mood: "talk" };
+const moekeHello = n => ({ nl: `Aangenaam, ${n}!`, fr: `Enchantée, ${n} !`, lit: "Agréable !", mood: "happy",
+  quand: "Quand on fait connaissance : on se serre la main et on dit « Aangenaam! ». On peut aussi dire « Leuk je te leren kennen! »." });
+const MOEKE_NONAME = { nl: "Geen probleem!", fr: "Pas de problème !", lit: "", mood: "wink",
+  quand: "Pour dire que ce n'est pas grave, que ça ne dérange pas. Tu pourras toujours donner ton prénom plus tard, dans Thuis." };
 function moekeOnMap(fest) {
+  const n = myName();
+  if (fest === "voor" && n) return { ...MOEKE_LES.voor, nl: `Vandaag les, ${n}! Ik ben fier op jou!`, fr: `Cours aujourd'hui, ${n} ! Je suis fière de toi !` };
   if (fest) return MOEKE_LES[fest];
-  const k = dayKey(nu());
-  if (state.moekeDay !== k) { state.moekeDay = k; save(); }   // première visite du jour : elle est toujours là
+  if (!state.nameAsked) return MOEKE_NAAM;
+  const k = dayKey(nu()), first = state.moekeDay !== k;
+  if (first) { state.moekeDay = k; save(); }   // première visite du jour : elle est toujours là (et te dit bonjour par ton prénom)
   else if (Math.random() >= 1 / 2) return null;
-  return { ...MOEKE_ZEGT[((daysBetween(new Date(2026, 0, 1), nu()) % MOEKE_ZEGT.length) + MOEKE_ZEGT.length) % MOEKE_ZEGT.length], mood: "talk" };
+  return { ...MOEKE_ZEGT[((daysBetween(new Date(2026, 0, 1), nu()) % MOEKE_ZEGT.length) + MOEKE_ZEGT.length) % MOEKE_ZEGT.length], mood: "talk",
+    hi: first && n ? greeting(n)[0] : "" };
+}
+// La bulle de Moeke sur la carte (et Moeke elle-même, qu'on touche pour l'explication)
+function moekeBubble(mk) {
+  const say = mk.hi ? `${mk.hi} ${mk.nl}` : mk.nl;
+  return `<div class="mk-bubble">${mk.hi ? `<p class="mk-hi">${esc(mk.hi)}</p>` : ""}<p class="nl">${esc(mk.nl)}${speakBtn(say)}</p><p class="fr">${frNb(mk.fr)}</p>
+      ${mk.ask ? `<div class="own show mk-name"><input type="text" id="mk-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Je voornaam…" aria-label="Ton prénom"><button class="cta" id="mk-name-ok">Oké</button></div>
+        <button class="mk-why" id="mk-noname">Liever niet <span class="mk-fr">(plutôt pas)</span></button>`
+      : `<button class="mk-why" aria-expanded="false" aria-controls="mk-uitleg">${MK_WHY}</button>
+        <div class="mk-uitleg" id="mk-uitleg" hidden>${mk.lit ? `<p><b>Mot à mot :</b> ${frNb(mk.lit)}</p>` : ""}<p><b>Quand on le dit :</b> ${frNb(mk.quand)}</p>${mk.tags?.length ? `<p class="mk-tags">${mk.tags.map(t => `<span>${t}</span>`).join("")}</p>` : ""}</div>`}</div>
+    <button class="mk-btn" ${mk.ask ? `aria-label="Moeke Tulp te demande ton prénom"` : `aria-expanded="false" aria-controls="mk-uitleg" aria-label="Moeke Tulp : ce que veut dire « ${esc(mk.nl)} »"`}>${moekeSVG(mk.mood)}</button>`;
 }
 // Les fanions de la fête, tendus entre deux points
 function festFlags(x1, y1, x2, y2, sag, n, night) {
@@ -2450,6 +2503,7 @@ function festSVG(fest, p, kerst) {
 
 const MK_WHY = `Wat betekent dat? <span class="mk-fr">(l'explication)</span>`, MK_OK = `Begrepen! <span class="mk-fr">(compris)</span>`;
 function bindMoeke(mk) {
+  if (mk?.ask) return bindMoekeAsk();
   const why = $app.querySelector(".mk-why");
   if (!why) return;
   const box = document.getElementById("mk-uitleg"), moeke = $app.querySelector(".mk-btn");
@@ -2463,6 +2517,17 @@ function bindMoeke(mk) {
   why.onclick = toggle; moeke.onclick = toggle;
 }
 
+// Moeke demande ton prénom : « Oké » (ou Entrée) l'enregistre, « Liever niet » passe ; sa bulle te répond
+function bindMoekeAsk() {
+  const box = $app.querySelector(".map-moeke"), inp = box.querySelector("#mk-name");
+  const reply = mk => { box.innerHTML = moekeBubble(mk); bindMoeke(mk); };
+  const ok = () => { const n = setMyName(inp.value); if (n) reply(moekeHello(n)); else inp.focus(); };
+  box.querySelector("#mk-name-ok").onclick = ok;
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); inp.blur(); ok(); } };
+  box.querySelector("#mk-noname").onclick = () => { setMyName(""); reply(MOEKE_NONAME); };
+  box.querySelector(".mk-btn").onclick = () => inp.focus();
+}
+
 function village() {
   const night = isNight(), hour = nu().getHours(), fest = lesFeest(), [dp, dpFr] = dayPart(), mk = moekeOnMap(fest);
   const where = night && (hour >= 21 || hour < 5) ? ["Nog even oefenen voor het slapengaan?", "Un dernier petit entraînement avant de dormir ?"] : ["Waar gaan we vandaag naartoe?", "Où va-t-on aujourd'hui ?"];
@@ -2470,12 +2535,7 @@ function village() {
     <section class="map-card${fest ? " is-fest" : ""}">
       <h1 class="sr-only">Kaart</h1>
       <p class="map-moment">${night ? ICON.moon : ICON.sun}<b>${esc(dp)}</b><span>· ${esc(dpFr)}</span>${speakBtn(dp)}</p>
-      ${mk ? `<div class="map-moeke">
-          <div class="mk-bubble"><p class="nl">${esc(mk.nl)}${speakBtn(mk.nl)}</p><p class="fr">${frNb(mk.fr)}</p>
-            <button class="mk-why" aria-expanded="false" aria-controls="mk-uitleg">${MK_WHY}</button>
-            <div class="mk-uitleg" id="mk-uitleg" hidden>${mk.lit ? `<p><b>Mot à mot :</b> ${frNb(mk.lit)}</p>` : ""}<p><b>Quand on le dit :</b> ${frNb(mk.quand)}</p>${mk.tags?.length ? `<p class="mk-tags">${mk.tags.map(t => `<span>${t}</span>`).join("")}</p>` : ""}</div></div>
-          <button class="mk-btn" aria-expanded="false" aria-controls="mk-uitleg" aria-label="Moeke Tulp : ce que veut dire « ${esc(mk.nl)} »">${moekeSVG(mk.mood)}</button>
-        </div>` : `<p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>`}
+      ${mk ? `<div class="map-moeke">${moekeBubble(mk)}</div>` : `<p class="map-title">${esc(where[0])}<small>${esc(where[1])}</small></p>`}
       ${mapSVG(fest)}
     </section>
     <div class="quick q2">
@@ -2981,6 +3041,8 @@ function thuis() {
     }).join("")}
     <section class="panel settings">
       <h2 class="sec">Réglages</h2>
+      <p class="row"><label for="my-name">Ton prénom</label><input type="text" id="my-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Pas de prénom" value="${esc(myName())}"></p>
+      <p class="note">Moeke Tulp et tes plantes l'utilisent de temps en temps. Il reste sur ce téléphone.</p>
       <p class="row"><label for="npd">Nouveautés par jour</label>
         <select id="npd">${[10, 20, 30, 50].map(v => `<option ${v === state.newPerDay ? "selected" : ""}>${v}</option>`).join("")}</select></p>
       <p class="row"><label for="goal">Arrosage quotidien</label>
@@ -3049,6 +3111,9 @@ function thuis() {
     inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); ok(); } };
   });
   document.getElementById("share").onclick = shareGarden;
+  const myn = document.getElementById("my-name");
+  myn.onchange = () => { myn.value = setMyName(myn.value); };
+  myn.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); myn.blur(); } };
   document.getElementById("mode").onchange = e => {
     state.mode = e.target.value; save("profil"); modeChanged();
     const n = document.getElementById("mode-note"); if (n) n.innerHTML = modeNote();

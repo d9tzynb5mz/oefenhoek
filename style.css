@@ -805,3 +805,17 @@ html.story-open, html.story-open body { overflow: hidden; }
   font: 600 16px Fredoka, sans-serif; cursor: pointer; }
 .talk-yn button.on { background: var(--accent); color: var(--accent-ink); }
 @media (prefers-reduced-motion: reduce) { .talk-ask.waiting .talk-mic { animation: none; } }
+/* Ton prénom : « Hoe heet jij? » dans l'histoire, sur la carte et dans Thuis */
+.st-name { max-width: 300px; margin: 6px auto 10px; }
+.st-name input { text-align: center; font-weight: 700; }
+.st-ikheet { min-width: 180px; }
+.st-ikheet .speak { flex: none; }
+.st-ikheet { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; font-weight: 800; font-size: 17px; column-gap: 2px; }
+.st-ikheet small { flex-basis: 100%; text-align: center; font-weight: 400; }
+.st-noname { text-align: center; margin: 8px 0 0; }
+.st-noname span, .mk-why span.mk-fr { font-weight: 600; opacity: .8; }
+.mk-hi { margin: 0 0 2px; font-weight: 800; color: var(--accent); font-size: 14.5px; }
+.night .mk-hi { color: var(--accent-soft); }
+.mk-name { margin: 8px 0 0; max-width: none; }
+.mk-name input { min-width: 0; padding: 7px 12px; }
+.settings #my-name { flex: 1; min-width: 0; max-width: 220px; padding: 8px 14px; border-radius: 999px; font-weight: 700; }
