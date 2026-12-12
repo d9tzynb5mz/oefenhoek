@@ -873,3 +873,43 @@ html.story-open, html.story-open body { overflow: hidden; }
 .eng-wait { display: flex; gap: 10px; align-items: center; margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--tint); font-size: 14px; color: var(--muted); text-align: left; }
 .eng-wait svg { flex: none; width: 28px; height: 32px; }
 .eng-wait b { display: block; color: var(--ink); }
+/* Thuis : le rebord de fenêtre (3 emplacements) et l'étagère de Mijn tuin */
+.sill { margin: 18px 0 0; }
+.sill-win { position: relative; margin-top: 8px; padding: 18px 12px 0; border-radius: 22px 22px 10px 10px; border: 9px solid #f7f1e6; border-bottom: 0;
+  background: linear-gradient(180deg, #cfe6f5 0%, #e6f2f9 70%, #f2f7f2 100%); overflow: hidden; }
+.night .sill-win { border-color: #3b4440; background: linear-gradient(180deg, #1b2a3a 0%, #24364a 70%, #2a3a3a 100%); }
+.sill-win::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 18px; width: 7px; margin-left: -3.5px; background: #f7f1e6; }
+.sill-win::after { content: ""; position: absolute; left: 0; right: 0; top: 42%; height: 7px; background: #f7f1e6; }
+.night .sill-win::before, .night .sill-win::after { background: #3b4440; }
+.sill-row { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 4px; }
+.sill-board { position: relative; z-index: 1; height: 16px; margin: -2px -21px 0; background: linear-gradient(#c99a6b, #b5855a); border-radius: 4px; box-shadow: 0 6px 10px #0002; }
+.sill-slot { position: relative; background: none; border: 0; padding: 4px 2px 6px; display: grid; justify-items: center; align-content: end; gap: 2px; border-radius: 16px; min-height: 150px; -webkit-tap-highlight-color: transparent; color: var(--ink); }
+.sill-slot .mascot { --ph: 150px; }
+.sill-slot.on .pname { background: var(--accent); color: var(--accent-ink); }
+.sill-slot.on .sill-pic::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 84px; height: 84px; margin-left: -42px; border-radius: 50%; background: radial-gradient(#fff9, #fff0 70%); }
+.night .sill-slot.on .sill-pic::before { background: radial-gradient(#fff3, #fff0 70%); }
+.sill-pic { position: relative; display: grid; justify-items: center; align-items: end; }
+.sill-w { position: absolute; right: -4px; top: 6px; }
+.sill-w .drop { width: 16px; height: 18px; }
+.sill-slot .pname { font-size: 12.5px; padding: 0 8px; }
+.sill-slot.empty small { font: 700 12px Nunito, sans-serif; color: var(--muted); line-height: 1.2; }
+.empty-pot { width: 60px; height: auto; margin-bottom: 4px; opacity: .92; }
+.sill-plus { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); width: 30px; height: 30px; border-radius: 99px; border: 2px dashed var(--accent); color: var(--accent); background: #ffffffb0; font: 700 22px/25px Fredoka, sans-serif; font-style: normal; text-align: center; }
+.sill + .plant-panel { margin-top: 12px; border-top-left-radius: 8px; }
+.sill + .plant-panel > .ph-plant { display: none; }
+.shelf-panel .sec-sub { margin-bottom: 10px; }
+.shelf { background: color-mix(in srgb, #b5855a 14%, var(--card)); border-radius: 18px; padding: 8px 10px 4px; }
+.shelf-row { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; min-height: 120px; padding-top: 6px; }
+.shelf-board { height: 12px; margin: 0 -10px 10px; background: linear-gradient(#c99a6b, #a87a50); border-radius: 3px; box-shadow: 0 5px 8px #0001; }
+.shelf-slot { position: relative; background: none; border: 0; padding: 0; display: grid; justify-items: center; align-content: end; color: var(--ink); }
+.shelf-slot .mascot { --ph: 104px; }
+.shelf-slot .pname { font-size: 12px; padding: 0 7px; margin-bottom: 2px; }
+.shelf-slot.empty { height: 74px; width: 64px; justify-self: center; border: 2px dashed color-mix(in srgb, #a87a50 40%, transparent); border-radius: 12px 12px 18px 18px; margin-bottom: 6px; }
+.shelf-slot .bang { position: absolute; right: 8px; top: 4px; }
+.sill + .sill-pick { margin-top: 12px; }
+.sill-pick .seed-pick { margin-top: 8px; }
+.sill-slot.empty.on .sill-plus { background: var(--accent); color: var(--accent-ink); border-style: solid; }
+.shelf-slot.on .pname { background: var(--accent); color: var(--accent-ink); }
+.shelf-panel .pots { margin-top: 12px; }
+.eng-none { margin: -6px 0 22px; text-align: center; }
+.sill + .plant-panel, .sill + .sill-pick { margin-bottom: 20px; }

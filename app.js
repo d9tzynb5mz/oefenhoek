@@ -1336,6 +1336,12 @@ function restoreState(d) {
   save("profil", ...new Set(Object.keys(state.srs).map(k => "srs-" + lessonOfKey(k))));
   applyMode();
 }
+// Toucher une plante (ou un pot vide) du rebord, ou une tulipe de l'étagère : sa fiche s'ouvre juste en dessous
+function bindSill() {
+  const again = (id) => { const y = scrollY; thuis(); scrollTo(0, y); document.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+  $app.querySelectorAll("[data-sill]").forEach(b => b.onclick = () => { thuisSel = b.dataset.sill; again(thuisSel === "empty" ? "sill-pick" : "sill"); });
+  $app.querySelectorAll("[data-pot]").forEach(b => b.onclick = () => { potSel = potSel === b.dataset.pot ? null : b.dataset.pot; again("pot-cards"); });
+}
 function bindEng(after) {
   $app.querySelectorAll("[data-eng]").forEach(b => b.onclick = () => { if (giveEngrais(b.dataset.eng)) after(b.dataset.eng); });
   document.getElementById("eng-keep")?.addEventListener("click", () => {
@@ -1776,12 +1782,13 @@ function renderTabs() {
   });
 }
 const VIEWS = { plant: home, kalender, kaart: village, thuis, markt, cafe, bib, station, park, sporthal, watertoren };
-const ALIAS = { accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", verbes: "station", werkwoorden: "station", lijst: "station" };
-const TO_VERBS_LIST = new Set(["verbes", "werkwoorden", "lijst"]);   // ces adresses ouvrent Het station directement sur la liste
+const ALIAS = { tuin: "thuis", accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", verbes: "station", werkwoorden: "station", lijst: "station" };
+// Ces adresses ouvrent une page directement sur une partie : la liste des verbes de Het station, l'étagère de Mijn tuin
+const SCROLL_TO = { verbes: "verbs-list", werkwoorden: "verbs-list", lijst: "verbs-list", tuin: "tuin" };
 let view = "plant";
 function go(v, push = true) {
   stopLiveVoice();
-  const toList = TO_VERBS_LIST.has(v);
+  const toPart = SCROLL_TO[v];
   v = ALIAS[v] || v;
   if (!VIEWS[v]) v = "plant";
   if (v === "kalender" && view !== "kalender") kalOff = 0;
@@ -1789,11 +1796,11 @@ function go(v, push = true) {
   if (push && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
   render();
   window.scrollTo(0, 0);
-  if (toList) document.getElementById("verbs-list")?.scrollIntoView();
+  if (toPart) document.getElementById(toPart)?.scrollIntoView();
 }
 function render() { renderMe(); VIEWS[view](); }
 document.getElementById("home-link").onclick = () => go("plant");
-addEventListener("hashchange", () => { const h = location.hash.slice(1), v = ALIAS[h] || h; if ((v !== view || TO_VERBS_LIST.has(h)) && VIEWS[v]) go(h, false); });
+addEventListener("hashchange", () => { const h = location.hash.slice(1), v = ALIAS[h] || h; if ((v !== view || SCROLL_TO[h]) && VIEWS[v]) go(h, false); });
 
 // ═════════════════════════ Séances ═════════════════════════
 // Nouveautés : chaque leçon cochée à tour de rôle, en alternant les types
@@ -2390,7 +2397,7 @@ function home() {
     <div class="quick q3">
         <button data-go="thuis" class="q-icon"><span class="num">${BAG}${L.stock}</span><span>engrais${state.seeds.length ? ` · ${state.seeds.length} graine${state.seeds.length > 1 ? "s" : ""}` : ""}</span></button>
         <button data-go="watertoren" class="q-icon"><span class="num">${TOWER_I}${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve</span></button>
-        <button data-go="thuis" class="q-icon"><span class="num">${asking ? `<i class="bang">!</i>` : ""}${pots.length}</span><span>Mijn tuin${asking ? " · une demande" : ""}</span></button>
+        <button data-go="${asking ? "tuin" : "thuis"}" class="q-icon"><span class="num">${asking ? `<i class="bang">!</i>` : ""}${pots.length}</span><span>Mijn tuin${asking ? " · une demande" : ""}</span></button>
     </div>
   </div>`;
   document.getElementById("go-water")?.addEventListener("click", startDaily);
@@ -3105,31 +3112,61 @@ const RULES = [
   ["Rempoter", "Une plante en fleur peut aller dans un grand pot, à la maison : elle rejoint Mijn tuin et ne sèche plus jamais. Sa place est libre pour une nouvelle graine."],
   ["Demandes", "Tous les 4 à 6 jours, une tulipe de Mijn tuin demande de l'eau (10 questions sur les leçons de l'époque où elle poussait) ou de l'engrais : un « ! » apparaît sur Thuis. Parfois, elle t'offre une graine ou un engrais. Toutes les 3 demandes d'eau, ou avec l'engrais demandé, sa fleur grossit. Si tu l'oublies, elle boude un peu, rien de plus."]
 ];
+// ── Thuis : le rebord de fenêtre (3 emplacements) et l'étagère de Mijn tuin ──
+const EMPTY_POT = `<svg class="empty-pot" viewBox="0 0 80 64" aria-hidden="true"><path d="M15 24h50l-6 38H21z" fill="#e3a27c"/><path d="M15 24h50l-1 6H16z" fill="#c9845e" opacity=".5"/><rect x="11" y="16" width="58" height="10" rx="4" fill="#d48d65"/><ellipse cx="40" cy="18.5" rx="25" ry="3" fill="#7a5a43"/></svg>`;
+let thuisSel = null, potSel = null;   // la plante du rebord dont on voit la fiche (ou « empty » : un pot vide), la tulipe de l'étagère ouverte
+function sill(L, sel) {
+  const free = !L.alive.length, n = Math.max(0, MAX_PLANTS - L.alive.length);
+  const empty = on => `<button class="sill-slot empty${on ? " on" : ""}" data-sill="empty"><span class="sill-pic">${EMPTY_POT}<i class="sill-plus" aria-hidden="true">+</i></span><small>${free ? "Graine gratuite" : state.seeds.length ? "Planter une graine" : "Il faut une graine"}</small></button>`;
+  const slot = p => {
+    return `<button class="sill-slot${p.id === sel ? " on" : ""}" data-sill="${p.id}" aria-label="${esc(nmOf(p))}">
+      <span class="sill-pic">${mascotOf(p)}${p.dried ? "" : `<i class="sill-w" title="${esc(DAY_FR[p.today] ?? "")}">${drop(p.wet ? "full" : p.today === "p" ? "half" : "empty")}</i>`}</span>${pnameTag(p)}</button>`;
+  };
+  return `<section class="sill" id="sill">
+    <h2 class="sec">Mijn plantjes <small>· ${L.alive.length}/${MAX_PLANTS}</small></h2>
+    <div class="sill-win"><div class="sill-row">${L.plants.map(slot).join("")}${Array.from({ length: n }, (_, i) => empty(sel === "empty" && i === 0)).join("")}</div><div class="sill-board"></div></div></section>`;
+}
+// Sous le rebord : la fiche de la plante choisie, ou (pot vide) le choix d'une graine
+function sillDetail(L, sel) {
+  if (sel !== "empty") { const p = L.plants.find(x => x.id === sel); return p ? gardenPanel(p, L) : ""; }
+  const groups = seedGroups();
+  return `<section class="panel sill-pick" id="sill-pick"><h2 class="sec">Een zaadje planten <small>· planter une graine</small></h2>
+    ${!L.alive.length ? `<p class="sec-sub">${frNb("Une graine de tulipe t'attend, gratuite.")}</p><div class="row"><button class="cta" data-plant-seed="${SEED0}">Planter la graine gratuite</button></div>` : ""}
+    ${groups.length ? `<p class="sec-sub">Choisis une graine dans tes sachets :</p><div class="seed-pick">${groups.map(g => `<button class="ghost" data-plant-seed="${g.c}" data-stock="1">${seedPacket(g.c)}<span>Tulipe ${esc(g.fr)}${g.n > 1 ? ` ×${g.n}` : ""}</span></button>`).join("")}</div>`
+      : L.alive.length ? `<p class="sec-sub">${frNb("Pas encore de graine. Tu en trouves au hasard en terminant des séances (environ une sur sept, jamais plus de 8 séances sans graine), et parfois grâce aux tulipes de Mijn tuin.")}</p>` : ""}</section>`;
+}
+function shelf(pots, L, sel) {
+  const n = Math.max(6, Math.ceil((pots.length + 1) / 3) * 3), rows = [];
+  for (let r = 0; r < n / 3; r++) rows.push(`<div class="shelf-row">${[0, 1, 2].map(j => {
+    const pot = pots[r * 3 + j];
+    return pot ? `<button class="shelf-slot${pot.id === sel ? " on" : ""}" data-pot="${pot.id}" aria-label="${esc(pot.name)}" aria-expanded="${pot.id === sel}">${potSVG(pot)}${potState(pot).asking ? `<i class="bang">!</i>` : ""}${pnameTag(pot)}</button>` : `<span class="shelf-slot empty" aria-hidden="true"></span>`;
+  }).join("")}</div><div class="shelf-board"></div>`);
+  return `<section class="panel shelf-panel" id="tuin">
+    <h2 class="sec">Mijn tuin${pots.length ? ` <small>· ${pots.length} tulp${pots.length > 1 ? "en" : ""}</small>` : ""}</h2>
+    <p class="sec-sub">${frNb(pots.length ? "Tes tulipes rempotées vivent ici, sans jamais sécher. De temps en temps, l'une d'elles te demande de l'eau ou de l'engrais (elle a un « ! »). Touche-en une pour la voir." : "Vide pour l'instant : quand une plante a fleuri, rempote-la et elle viendra vivre ici, sur l'étagère.")}</p>
+    <div class="shelf">${rows.join("")}</div>
+    ${(() => { const open = pots.filter(p => p.id === sel || potState(p).asking); return open.length ? `<div class="pots" id="pot-cards">${open.map(p => potCard(p, L)).join("")}</div>` : ""; })()}
+    <div class="tuin-foot"><span>Record : <b>${Math.max(L.best, L.streak)}</b> jour${Math.max(L.best, L.streak) > 1 ? "s" : ""} arrosé${Math.max(L.best, L.streak) > 1 ? "s" : ""} d'affilée</span><button class="ghost" id="share">Partager mon jardin</button></div>
+    <div id="share-box" class="share-box"></div></section>`;
+}
 function thuis() {
   const all = items(LESSONS.map(l => l.id)), L = life();
   const last7 = state.history.filter(h => daysBetween(fromKey(h.date), nu()) < 7);
   const tot7 = last7.reduce((s, h) => s + h.total, 0), ok7 = last7.reduce((s, h) => s + h.ok, 0);
   const full = L.alive.length >= MAX_PLANTS, groups = seedGroups(), pots = state.pots, rec = Math.max(L.best, L.streak);
-  const tuin = `<section class="panel tuin-panel" id="tuin"><h2 class="sec">Mijn tuin${pots.length ? ` <small>· ${pots.length} tulp${pots.length > 1 ? "en" : ""}</small>` : ""}</h2>
-      <p class="sec-sub">${frNb(pots.length ? "Tes tulipes rempotées vivent ici, sans jamais sécher. De temps en temps, l'une d'elles te demande de l'eau ou de l'engrais." : "Quand une plante a fleuri, rempote-la : elle viendra vivre ici, dans un grand pot, sans jamais sécher.")}</p>
-      ${pots.length ? `<div class="pots">${pots.map(p => potCard(p, L)).join("")}</div>` : ""}
-      <div class="tuin-foot"><span>Record : <b>${rec}</b> jour${rec > 1 ? "s" : ""} arrosé${rec > 1 ? "s" : ""} d'affilée</span><button class="ghost" id="share">Partager mon jardin</button></div>
-      <div id="share-box" class="share-box"></div></section>`;
-  const plants = `<h2 class="sec plants-h">Mijn plantjes <small>· ${L.alive.length}/${MAX_PLANTS}</small></h2>
-    ${L.plants.map(p => gardenPanel(p, L)).join("")}
-    ${!L.alive.length ? `<div class="row"><button class="cta" data-plant-seed="${SEED0}">Planter une graine gratuite</button></div>` : ""}
-    ${!L.stock ? `<p class="note">Pas d'engrais pour l'instant : tu en trouves en arrosant chaque jour.</p>` : ""}`;
   const seeds = `<section class="panel seeds-panel"><h2 class="sec">Mijn zaadjes</h2>
       <p class="sec-sub">${frNb(`${groups.length ? "Touche une graine pour la planter. " : "Pas encore de graine de couleur. "}Tu en trouves au hasard en terminant des séances (environ une sur sept, et jamais plus de 8 séances sans graine) et grâce aux tulipes de Mijn tuin.${full ? " Tu as déjà 3 plantes qui poussent : rempote une fleur pour faire de la place." : ""}`)}</p>
       ${groups.length ? `<div class="seed-pick">${groups.map(s => `<button class="ghost" data-plant-seed="${s.c}" data-stock="1"${full ? " disabled" : ""}>${seedPacket(s.c)}<span>Tulipe ${esc(s.fr)}${s.n > 1 ? ` ×${s.n}` : ""}</span></button>`).join("")}</div>` : ""}</section>`;
   placeView("thuis", `
+    ${(() => { const sel = thuisSel === "empty" && L.alive.length < MAX_PLANTS ? "empty" : (L.plants.find(p => p.id === thuisSel) || L.plants[0])?.id || "empty";
+      return sill(L, sel) + sillDetail(L, sel) + (!L.stock && L.alive.length ? `<p class="note eng-none">Pas d'engrais pour l'instant : tu en trouves en arrosant chaque jour.</p>` : "")
+        + shelf(pots, L, pots.some(p => p.id === potSel) ? potSel : null) + seeds; })()}
     <section class="stats">
       <div class="stat"><span class="num">${L.streak}</span><span>jour${L.streak > 1 ? "s" : ""} arrosé${L.streak > 1 ? "s" : ""} d'affilée · record ${rec}</span></div>
       <div class="stat"><span class="num">${all.filter(isMastered).length}</span><span>maîtrisés sur ${all.length}</span></div>
       <div class="stat"><span class="num">${tot7 ? Math.round(ok7 / tot7 * 100) + "%" : "—"}</span><span>réussite sur 7 jours</span></div>
       <div class="stat"><span class="num">${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve au watertoren</span></div>
     </section>
-    ${potsAsking().length ? tuin + plants + seeds : plants + tuin + seeds}
     <section><h2 class="sec">Ce que tu révises</h2><p class="sec-sub">Décoche une leçon pour la mettre en pause partout dans le village.</p></section>
     ${GROUPS.map(g => {
       const ls = LESSONS.filter(l => groupOf(l) === g.id);
@@ -3200,7 +3237,7 @@ function thuis() {
     const h = state.history.find(h => h.date === todayKey()); if (h) h.goal = state.goal;
     save("profil"); renderMe();
   };
-  bindTickle();
+  bindTickle(); bindSill();
   $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, !!b.dataset.stock)) go("plant"); });
   $app.querySelectorAll("[data-repot]").forEach(b => b.onclick = () => { if (repot(b.dataset.repot)) { plantFlash = null; confetti(); renderMe(); thuis(); } });
   $app.querySelectorAll("[data-compost]").forEach(b => b.onclick = () => { compost(b.dataset.compost); renderMe(); thuis(); });
