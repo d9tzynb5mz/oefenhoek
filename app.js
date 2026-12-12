@@ -1052,7 +1052,7 @@ function startQuest(id) {
 function giveEngrais(id) {
   const L = life(), p = L.plants.find(x => x.id === id), pot = !p && state.pots.find(x => x.id === id);
   if (L.stock < 1) return false;
-  if (p && (p.dried || (p.g >= BLOOM && p.eng >= 2))) return false;
+  if (p && (engFull(p) || engWait(p.id))) return false;
   if (pot && !(potState(pot).asking && potState(pot).kind === "eng" && potState(pot).size < 2)) return false;
   if (!p && !pot) return false;
   state.gifts.push(`${todayKey()}|${id}`); state.engSeen = todayKey();
@@ -1064,10 +1064,12 @@ function giveEngrais(id) {
     : [`Mmm, plantenvoeding! ${q === N.main ? "Ik groei" : nm + " groeit"} een beetje sneller.`, `Miam, de l'engrais ! ${q === N.main ? "Je grandis" : nm + " grandit"} un peu plus vite.`, "happy", "bounce", id];
   return true;
 }
-// Une graine trouvée en fin de séance : environ une toutes les 10 séances terminées (la première arrive vite)
+// Une graine trouvée en fin de séance, au hasard : 1 chance sur 7 par séance terminée,
+// au plus tard une toutes les 8 séances, et la toute première au bout de 3
+const SEED_P = 1 / 7, SEED_MAX = 8, SEED_FIRST = 3;
 function maybeSeed() {
   state.seedN = (state.seedN || 0) + 1;
-  if (!(state.seedN >= 12 || (!state.seedEver && state.seedN >= 3) || Math.random() < .1)) return null;
+  if (!(state.seedN >= SEED_MAX || (!state.seedEver && state.seedN >= SEED_FIRST) || Math.random() < SEED_P)) return null;
   const s = SEEDS[1 + Math.floor(Math.random() * (SEEDS.length - 1))];
   state.seeds.push(s.c); state.seedN = 0; state.seedEver = true;
   return s;
@@ -1156,7 +1158,7 @@ function plantSays(L, I) {
   if (L.wet && L.next) return [`Ik heb genoeg water. Maar ${L.next.name} heeft nog dorst!`, `J'ai assez d'eau. Mais ${L.next.name} a encore soif !`, "happy"];
   if (M.g >= BLOOM && !night && state.later[M.id] !== k) return ["Ik ben volgroeid! Zet je me in een grote pot?", "J'ai fini de grandir ! Tu me mets dans un grand pot ?", "happy"];
   if (L.wet) return night && lateNight() ? [L.alive.length > 1 ? `Slaapwel${nv}! We hebben allemaal genoeg water.` : `Slaapwel${nv}! Morgen geven we weer water.`, L.alive.length > 1 ? `Bonne nuit${nv} ! Nous avons toutes assez d'eau.` : `Bonne nuit${nv} ! Demain, on arrose à nouveau.`, "sleepy"]
-    : ["Mmm, lekker! Ik heb genoeg water voor vandaag.", "Miam ! J'ai assez d'eau pour aujourd'hui.", "happy"];
+    : ["Ik heb genoeg water! Nog een reeks? Misschien zit er een zaadje in!", "J'ai assez d'eau ! Encore une série ? Il y a peut-être une graine dedans !", "happy"];
   if (L.today === "p") return ["Merci! Nog een beetje water en ik groei.", "Merci ! Encore un peu d'eau et je grandis."];
   if (M.thirst >= 2) return ["Ik hang er maar slapjes bij… Geef je me wat water?", "Je suis toute molle… Tu me donnes un peu d'eau ?"];
   if (M.thirst === 1) return M.g >= 2 ? ["Oei, gisteren kreeg ik geen water… Ik ben een blaadje kwijt.", "Aïe, hier je n'ai pas eu d'eau… J'ai perdu une feuille."]
@@ -1188,10 +1190,14 @@ function bindTickle(scope = $app) {
 
 // Le sachet de graines, à la couleur de la tulipe
 function seedPacket(c, cls = "") {
-  return `<svg class="packet ${cls}" viewBox="0 0 40 50" aria-hidden="true"><path d="M5 6h30l-1.5 40H6.5z" fill="#efe3cc"/><path d="M5 6l3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4z" fill="#dccaa8"/>
+  return `<svg class="packet ${cls}" viewBox="0 0 40 50" aria-hidden="true"><path d="M5 6h30l-1.5 40H6.5z" fill="#efe3cc"/><path class="pk-top" d="M5 6l3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4z" fill="#dccaa8"/>
     <rect x="8" y="11" width="24" height="27" rx="5" fill="#fffaf0"/><path d="M20 36V24" stroke="#5f9e6e" stroke-width="2" stroke-linecap="round"/><path d="M20 32q-5-.6-6.6-4.8 4.8.4 6.6 4.8z" fill="#7fbf8f"/>
-    <g transform="translate(20 20.5) scale(.92)"><path d="${TULIP}" transform="translate(-12 -8)" fill="${c}" stroke="${mixHex(c, "#000000", .2)}" stroke-width=".7"/></g><path d="M10 41h20" stroke="#dccaa8" stroke-width="2" stroke-linecap="round"/></svg>`;
+    <g class="pk-tulip"><g transform="translate(20 20.5) scale(.92)"><path d="${TULIP}" transform="translate(-12 -8)" fill="${c}" stroke="${mixHex(c, "#000000", .2)}" stroke-width=".7"/></g></g><path d="M10 41h20" stroke="#dccaa8" stroke-width="2" stroke-linecap="round"/></svg>`;
 }
+// Le sachet mystère : peut-être une graine au bout de la prochaine série
+const mysteryPacket = () => `<svg class="packet mystery" viewBox="0 0 40 50" aria-hidden="true"><path d="M5 6h30l-1.5 40H6.5z" fill="#efe3cc"/><path d="M5 6l3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4z" fill="#dccaa8"/>
+  <rect x="8" y="11" width="24" height="27" rx="5" fill="#fffaf0"/><text x="20" y="32.5" text-anchor="middle" font-size="22" font-weight="800" font-family="Fredoka, sans-serif" fill="#a86a22">?</text></svg>`;
+const SEED_HINT = ` <span class="seed-hint" title="Peut-être une graine au bout !">${mysteryPacket()}</span>`;
 const seedGroups = () => SEEDS.map(s => ({ ...s, n: state.seeds.filter(c => c === s.c).length })).filter(s => s.n);
 const seedPicker = () => state.seeds.length ? `<p class="fr" style="margin-top:12px">Ou une graine de ta réserve :</p><div class="seed-pick">${seedGroups().map(s =>
   `<button class="ghost" data-plant-seed="${s.c}" data-stock="1">${seedPacket(s.c)}<span>Tulipe ${esc(s.fr)}${s.n > 1 ? ` ×${s.n}` : ""}</span></button>`).join("")}</div>` : "";
@@ -1224,11 +1230,19 @@ function askCard(L) {
   return "";
 }
 // Les plantes qui peuvent encore profiter d'un engrais
-const engTargets = L => L.alive.filter(p => !(p.g >= BLOOM && p.eng >= 2));
+// Une plante qui pousse reçoit au plus un engrais par semaine (pas d'abus !)
+const ENG_DAYS = 7;
+function engWait(id) {
+  const last = state.gifts.filter(g => g.endsWith("|" + id)).map(g => g.split("|")[0]).sort().pop();
+  return last ? Math.max(0, ENG_DAYS - daysBetween(fromKey(last), nu())) : 0;
+}
+const engWhen = id => { const w = engWait(id); return w === 1 ? "demain" : addDays(nu(), w).toLocaleDateString("fr-BE", { weekday: "long" }); };
+const engFull = p => p.dried || (p.g >= BLOOM && p.eng >= 2);
+const engTargets = L => L.alive.filter(p => !engFull(p) && !engWait(p.id));
 function engCard(L) {
-  const T = engTargets(L);
+  const T = engTargets(L), week = !T.length && L.alive.some(p => !engFull(p));
   return `<section class="card ask eng-card" id="eng-card">${BAG}<p class="big">Een zakje plantenvoeding!</p>
-  <p class="fr">${frNb(`Un sachet d'engrais : un jour de pousse en plus, et une fleur plus grosse.${L.stock > 1 ? ` Tu en as ${L.stock}.` : ""}${T.length ? "" : " Tes plantes sont déjà au maximum : garde-le pour la maison."}`)}</p>
+  <p class="fr">${frNb(`Un sachet d'engrais : un jour de pousse en plus, et une fleur plus grosse (une fois par semaine et par plante).${L.stock > 1 ? ` Tu en as ${L.stock}.` : ""}${T.length ? "" : week ? " Tes plantes ont déjà eu leur engrais cette semaine : garde-le pour plus tard." : " Tes plantes sont déjà au maximum : garde-le pour la maison."}`)}</p>
   <div class="row">${T.map(p => `<button class="cta" data-eng="${p.id}">Donner à ${esc(nmOf(p))}</button>`).join("")}<button class="ghost" id="eng-keep">Garder</button></div></section>`;
 }
 function bindAsk(after) {
@@ -1365,7 +1379,8 @@ function questLine(pot, { r, grew }) {
 }
 function seedCard(c, L) {
   const S = seedOf(c), room = L.alive.length < MAX_PLANTS;
-  return `<section class="card ask seed-card" id="seed-card">${seedPacket(c, "big")}<p class="big">Een zakje zaadjes!</p>
+  const spark = [[8, 18, 0], [70, 12, .15], [4, 52, .3], [74, 48, .1], [40, 4, .25]].map(([x, y, d]) => `<path style="animation-delay:${1.5 + d}s" d="M${x} ${y - 5}l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#f6c343"/>`).join("");
+  return `<section class="card ask seed-card" id="seed-card"><span class="pk-wrap">${seedPacket(c, "big open")}<svg class="pk-spark" viewBox="0 0 80 64" aria-hidden="true">${spark}</svg></span><p class="big">Een zakje zaadjes!</p>
     <p class="fr">${frNb(`Une graine de tulipe ${S.fr}. ${room ? "Plante-la tout de suite, ou garde-la : tu la retrouves à Thuis." : "Tu as déjà 3 plantes qui poussent : elle t'attend à Thuis."}`)}</p>
     <div class="row">${room ? `<button class="cta" data-plant-seed="${c}" data-stock="1">Planter</button>` : ""}<button class="ghost" id="seed-keep">${room ? "Garder" : "Oké"}</button></div></section>`;
 }
@@ -1376,7 +1391,7 @@ function gardenPanel(p, L) {
   const note = p.dried ? `Elle a séché après trois semaines sans eau.${L.alive.length ? " Tu peux la retirer pour faire de la place." : " Une graine gratuite t'attend."}`
     : p.g < BLOOM ? `Encore ${j} jour${s} arrosé${s} avant la fleur.${p.thirst ? " Elle a soif !" : ""}${idx > 0 ? ` Elle boit après ${et(L.alive.slice(0, idx).map(nmOf))} : ${state.goal * (idx + 1)} réponses par jour pour l'arroser.` : ""}`
     : `Elle a fleuri !${p.eng < 2 ? " Un engrais rendrait sa fleur encore plus belle." : ""} Rempote-la pour qu'elle rejoigne Mijn tuin.`;
-  const canGive = L.stock > 0 && !p.dried && !(p.g >= BLOOM && p.eng >= 2);
+  const wait = !engFull(p) && engWait(p.id), canGive = L.stock > 0 && !engFull(p) && !wait;
   return `<section class="panel plant-panel" data-plant data-id="${p.id}">
     <button class="ph-plant" data-tap aria-label="Chatouiller ${nm}">${mascotOf(p)}${pnameTag(p)}</button>
     <div>
@@ -1388,6 +1403,7 @@ function gardenPanel(p, L) {
         ${p.dried && L.alive.length ? `<button class="ghost" data-compost="${p.id}">Retirer cette plante</button>` : ""}
         ${!p.dried ? `<button class="ghost" data-rename>${p.name ? "Changer de nom" : "Lui donner un nom"}</button>` : ""}
       </div>
+      ${wait && L.stock > 0 ? `<p class="eng-wait">${BAG}<span><b lang="nl">Ik heb deze week al plantenvoeding gehad.</b> ${frNb(`Déjà de l'engrais cette semaine : prochain engrais possible ${engWhen(p.id)}.`)}</span></p>` : ""}
       <div class="own"><input maxlength="16" autocomplete="off" value="${esc(p.name || "")}" aria-label="Nom de la plante"><button class="cta">Oké</button></div>
     </div></section>`;
 }
@@ -2248,7 +2264,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
     ${eng ? engCard(L) : ""}
     ${mistakes.length && !prep ? `<h3>À retenir</h3><ul class="mistakes">${mistakes.slice(0, 8).map(m => `<li>${describe(m)}</li>`).join("")}</ul>
       ${mistakes.length > 8 ? `<details class="more"><summary>Voir les ${mistakes.length - 8} autres</summary><ul class="mistakes">${mistakes.slice(8).map(m => `<li>${describe(m)}</li>`).join("")}</ul></details>` : ""}` : ""}
-    <div class="row" style="justify-content:center"><button class="cta" id="home">${esc(backLabel)}</button>${toTower ? `<button class="ghost" id="to-tower">De watertoren</button>` : ""}${again ? `<button class="ghost" id="again">Encore une série</button>` : ""}</div></div>`;
+    <div class="row" style="justify-content:center"><button class="cta" id="home">${esc(backLabel)}</button>${toTower ? `<button class="ghost" id="to-tower">De watertoren</button>` : ""}${again ? `<button class="ghost" id="again">Encore une série${!exam && !pot && L.allWet && !seedC ? SEED_HINT : ""}</button>` : ""}</div></div>`;
   renderMe();
   if (vine) paintVine(document.getElementById("vine"), bloom ? vine.total : vine.done, vine.total, vine.leaves, { bloom });
   window.scrollTo(0, 0);
@@ -2351,8 +2367,8 @@ function home() {
     : `<b>${Math.max(0, th.total - goal * ni)}/${goal}</b> réponses · encore ${goal * (ni + 1) - th.total} pour arroser ${esc(nmOf(nx))}${ni > 0 ? ` (${esc(et(A.slice(0, ni).map(nmOf)))} : arrosée${ni > 1 ? "s" : ""})` : ""}`;
   const more = n ? "Continuer la séance" : "Encore une série";
   const cta = L.dried ? "" : !L.allWet ? `<button class="cta" id="go-water">Arroser ${esc(et(thirsty.map(nmOf)))} · ${minutes} min</button>${L.wet && ex === "ready" ? `<button class="ghost" data-go="watertoren">De watertoren</button>` : ""}`
-    : ex === "ready" ? `<button class="cta" data-go="watertoren">Passer à De watertoren</button><button class="ghost" id="go-water">${more}</button>`
-    : `<button class="ghost" id="go-water">${more}</button>`;
+    : ex === "ready" ? `<button class="cta" data-go="watertoren">Passer à De watertoren</button><button class="ghost" id="go-water">${more}${SEED_HINT}</button>`
+    : `<button class="ghost" id="go-water">${more}${SEED_HINT}</button>`;
   const lead = n ? `<b>${due.length}</b> à revoir · <b>${fresh.length}</b> nouveauté${fresh.length > 1 ? "s" : ""}` : "Rien de prévu aujourd'hui : une série dans tout ce que tu as vu.";
   const pots = state.pots, asking = potsAsking().length;
   const others = L.plants.filter(p => p !== M);
@@ -3104,7 +3120,7 @@ function thuis() {
     ${!L.alive.length ? `<div class="row"><button class="cta" data-plant-seed="${SEED0}">Planter une graine gratuite</button></div>` : ""}
     ${!L.stock ? `<p class="note">Pas d'engrais pour l'instant : tu en trouves en arrosant chaque jour.</p>` : ""}`;
   const seeds = `<section class="panel seeds-panel"><h2 class="sec">Mijn zaadjes</h2>
-      <p class="sec-sub">${frNb(`${groups.length ? "Touche une graine pour la planter. " : "Pas encore de graine de couleur. "}Tu en gagnes en terminant des séances (environ une sur dix) et grâce aux tulipes de Mijn tuin.${full ? " Tu as déjà 3 plantes qui poussent : rempote une fleur pour faire de la place." : ""}`)}</p>
+      <p class="sec-sub">${frNb(`${groups.length ? "Touche une graine pour la planter. " : "Pas encore de graine de couleur. "}Tu en trouves au hasard en terminant des séances (environ une sur sept, et jamais plus de 8 séances sans graine) et grâce aux tulipes de Mijn tuin.${full ? " Tu as déjà 3 plantes qui poussent : rempote une fleur pour faire de la place." : ""}`)}</p>
       ${groups.length ? `<div class="seed-pick">${groups.map(s => `<button class="ghost" data-plant-seed="${s.c}" data-stock="1"${full ? " disabled" : ""}>${seedPacket(s.c)}<span>Tulipe ${esc(s.fr)}${s.n > 1 ? ` ×${s.n}` : ""}</span></button>`).join("")}</div>` : ""}</section>`;
   placeView("thuis", `
     <section class="stats">
@@ -3315,5 +3331,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, get view() { return view; } };
+if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }

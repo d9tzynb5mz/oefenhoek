@@ -854,3 +854,22 @@ html.story-open, html.story-open body { overflow: hidden; }
 .place.tour-hl > g { animation: tour-hl 1.5s ease-in-out infinite; }
 .place.tour-hl .pill { stroke: var(--accent); stroke-width: 2.5; }
 @keyframes tour-hl { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) scale(1.06); } }
+/* Les graines : le sachet « ? » (peut-être une graine au bout de la série) et le sachet qui s'ouvre */
+.seed-hint { display: inline-flex; vertical-align: -8px; margin-left: 4px; }
+.seed-hint .packet { width: 24px; animation: hint-wiggle 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes hint-wiggle { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-12deg); } 92% { transform: rotate(10deg); } 96% { transform: rotate(-4deg); } }
+.pk-wrap { position: relative; display: block; width: 62px; margin: 0 auto 4px; }
+.pk-wrap .packet.big { margin: 0; }
+.packet.open { animation: pk-shake .45s ease-in-out .25s 2; transform-origin: 50% 90%; }
+.packet.open .pk-top { transform-box: fill-box; transform-origin: 100% 100%; animation: pk-lid .55s ease-out 1.15s both; }
+.packet.open .pk-tulip { transform-box: fill-box; transform-origin: 50% 70%; animation: pk-pop .7s cubic-bezier(.3, 1.6, .5, 1) 1.35s both; }
+.pk-spark { position: absolute; left: -9px; top: -6px; width: 80px; height: 64px; pointer-events: none; overflow: visible; }
+.pk-spark path { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pk-spark .9s ease-out both; }
+@keyframes pk-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes pk-lid { to { transform: translate(7px, -9px) rotate(28deg); opacity: 0; } }
+@keyframes pk-pop { 0% { transform: none; } 55% { transform: translateY(-7px) scale(1.45); } 100% { transform: translateY(-2px) scale(1.15); } }
+@keyframes pk-spark { 0% { opacity: 0; transform: scale(.2); } 40% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(.6) rotate(40deg); } }
+/* L'engrais : une fois par semaine et par plante */
+.eng-wait { display: flex; gap: 10px; align-items: center; margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--tint); font-size: 14px; color: var(--muted); text-align: left; }
+.eng-wait svg { flex: none; width: 28px; height: 32px; }
+.eng-wait b { display: block; color: var(--ink); }
