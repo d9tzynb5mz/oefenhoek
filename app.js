@@ -197,6 +197,9 @@ function grade(it, result) {
 
 // ═════════════════════════ Utilitaires ═════════════════════════
 const $app = document.getElementById("app");
+// Pendant une séance, la barre du bas se cache. Le style le fait avec :has(), que les vieux iPhone (avant iOS 15.4) ne connaissent pas :
+// on pose donc aussi une classe sur <body> dès qu'une séance est à l'écran.
+new MutationObserver(() => document.body.classList.toggle("in-sess", !!$app.querySelector(".sess-top:not(.done-top)"))).observe($app, { childList: true });
 const root = document.documentElement;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
