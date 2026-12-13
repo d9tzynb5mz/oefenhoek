@@ -266,16 +266,38 @@ const sfx = (name, ...a) => !!window.SFX?.play(name, ...a);
 if (window.SFX) SFX.on = state.sons !== false;
 let sfxRun = 0, sayTimer = 0;   // bonnes réponses d'affilée (le son monte) ; lecture de la réponse qui attend la fin du son
 const hush = () => clearTimeout(sayTimer);
+// Pas de voix néerlandaise sur l'appareil (fréquent sur Android tant qu'on ne l'a pas téléchargée) : le son ne démarre pas.
+// Une petite bulle le dit, une fois par ouverture de l'app, avec le chemin vers le guide de Réglages.
+let speakId = 0, noVoiceShown = false, noVoiceOn = !new URLSearchParams(location.search).has("test");
+function noVoiceHint() {
+  if (noVoiceShown || !noVoiceOn) return;
+  noVoiceShown = true;
+  document.querySelector(".novoice")?.remove();
+  const t = document.createElement("div");
+  t.className = "novoice"; t.setAttribute("role", "status");
+  t.innerHTML = `<p><b>Ton appareil n'a pas encore de voix néerlandaise</b>, c'est pour ça que tu n'entends rien.</p>`
+    + (inSession ? `<p class="nv-later">Tu trouveras comment l'installer dans Thuis › Réglages, après ta séance.</p><div class="nv-btns"><button class="ghost" data-nv="x">Oké</button></div>`
+      : `<div class="nv-btns"><button class="cta" data-nv="go">Voir comment l'installer</button><button class="ghost" data-nv="x">Plus tard</button></div>`);
+  t.addEventListener("click", e => { const b = e.target.closest("[data-nv]"); if (!b) return; t.remove(); if (b.dataset.nv === "go") go("voix"); });
+  document.body.append(t);
+}
 function speak(text, rate = 0) {
   hush();
-  if (!text || !("speechSynthesis" in window)) return;
+  if (!text) return;
+  if (!("speechSynthesis" in window)) return noVoiceHint();
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(text), id = ++speakId;
+    let started = false, cut = false;
     u.lang = nlVoice?.lang || "nl-BE"; if (nlVoice) u.voice = nlVoice;
     u.rate = rate || state.rate || 1; u.pitch = 1.08;
+    u.onstart = () => { started = true; };
+    u.onerror = e => { if (["canceled", "interrupted"].includes(e?.error)) cut = true; else if (id === speakId && !started) noVoiceHint(); };   // coupé (autre son, changement d'écran) : rien à signaler
     speechSynthesis.speak(u);
-  } catch {}
+    // Rien n'a commencé au bout de 2,5 s (et on n'a pas relancé un autre son entre-temps) : pas de voix utilisable
+    // (« speaking » peut rester bloqué à vrai sans aucun son quand l'appareil n'a aucune voix néerlandaise)
+    setTimeout(() => { if (!started && !cut && id === speakId && (!speechSynthesis.speaking || !voiceList.length) && !document.hidden) noVoiceHint(); }, 2500);
+  } catch { noVoiceHint(); }
 }
 const speakBtn = t => `<button class="speak" title="Écouter" aria-label="Écouter" data-say="${esc(t)}">${ICON.speak}</button>`;
 document.addEventListener("click", e => { const b = e.target.closest("[data-say]"); if (b) { e.stopPropagation(); speak(b.dataset.say, b.dataset.slow ? 0.7 : 0); } });
@@ -2083,9 +2105,9 @@ function renderTabs() {
   });
 }
 const VIEWS = { plant: home, kalender, kaart: village, thuis, reglages, markt, cafe, bib, station, park, sporthal, watertoren };
-const ALIAS = { tuin: "thuis", reglage: "reglages", parametres: "reglages", sauvegarde: "reglages", accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", verbes: "station", werkwoorden: "station", lijst: "station" };
+const ALIAS = { voix: "reglages", tuin: "thuis", reglage: "reglages", parametres: "reglages", sauvegarde: "reglages", accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", verbes: "station", werkwoorden: "station", lijst: "station" };
 // Ces adresses ouvrent une page directement sur une partie : la liste des verbes de Het station, l'étagère de Mijn tuin
-const SCROLL_TO = { verbes: "verbs-list", werkwoorden: "verbs-list", lijst: "verbs-list", tuin: "tuin", sauvegarde: "sauvegarde" };
+const SCROLL_TO = { voix: "vg-guide", verbes: "verbs-list", werkwoorden: "verbs-list", lijst: "verbs-list", tuin: "tuin", sauvegarde: "sauvegarde" };
 let view = "plant";
 function go(v, push = true) {
   stopLiveVoice();
@@ -2097,7 +2119,7 @@ function go(v, push = true) {
   if (push && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
   render();
   window.scrollTo(0, 0);
-  if (toPart) document.getElementById(toPart)?.scrollIntoView();
+  if (toPart) { const el = document.getElementById(toPart); if (el?.tagName === "DETAILS") el.open = true; el?.scrollIntoView(); }
 }
 function render() { renderMe(); VIEWS[view](); }
 document.getElementById("home-link").onclick = () => go("plant");
@@ -3583,7 +3605,7 @@ function reglages() {
         <select id="rate" aria-label="Vitesse de la voix"><option value="1" ${(state.rate || 1) === 1 ? "selected" : ""}>Vitesse normale</option>
           <option value="0.85" ${state.rate === 0.85 ? "selected" : ""}>Un peu plus lente</option></select>
         <button class="ghost" id="voice-test">${ICON.speak} Écouter</button></p>
-      <details class="vg-details"><summary class="note">Une voix plus naturelle ? Le guide pas à pas</summary>
+      <details class="vg-details" id="vg-guide"><summary class="note">Une voix plus naturelle ? Le guide pas à pas</summary>
         ${voiceWhy()}
         <div class="st-seg" role="group" aria-label="Type d'appareil">${[["ios", "iPhone"], ["android", "Android"], ["pc", "Ordinateur"]].map(([k, l]) => `<button data-vg-plat="${k}" class="${vgPlat === k ? "on" : ""}" aria-pressed="${vgPlat === k}">${l}</button>`).join("")}</div>
         <div id="vg-steps">${voiceSteps(vgPlat)}</div></details>
@@ -3764,5 +3786,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }
