@@ -1312,7 +1312,8 @@ function askCard(L) {
   if (L.foundToday && L.stock > 0 && state.engSeen !== k) return engCard(L);
   if (backupDue()) return `<section class="card ask"><p class="big">Maak je even een back-up van mij?</p>
     <p class="fr">${frNb(`Garde une copie de ta progression dans un fichier, sur ton appareil ou dans ton espace en ligne : si tu changes d'appareil ou supprimes l'app, tu récupères tout.${state.backupAt ? ` Dernière sauvegarde : le ${dateFr(fromKey(state.backupAt))}.` : ""}`)}</p>
-    <div class="row"><button class="cta" id="bk-ask">Sauvegarder</button><button class="ghost" id="bk-later">Plus tard</button></div></section>`;
+    <div class="row"><button class="cta" id="bk-ask">Sauvegarder</button><button class="ghost" id="bk-later">Plus tard</button></div>
+    <button class="bk-never" id="bk-never">Ne plus me le proposer</button></section>`;
   return "";
 }
 // Les plantes qui peuvent encore profiter d'un engrais
@@ -1376,11 +1377,16 @@ function bindAsk(after) {
   });
   document.getElementById("bk-ask")?.addEventListener("click", async () => {
     if (!(await saveBackupFile())) return;
-    plantFlash = ["Dankjewel! Nu ben ik veilig.", "Merci ! Maintenant, je suis en sécurité. Je te le redemanderai dans deux semaines.", "happy", "bounce"]; after();
+    plantFlash = ["Dankjewel! Nu ben ik veilig.", "Merci ! Maintenant, je suis en sécurité. Je te le redemanderai dans un mois.", "happy", "bounce"]; after();
   });
   document.getElementById("bk-later")?.addEventListener("click", () => {
     state.backupLater = k; save();
-    plantFlash = ["Oké, een andere keer.", "D'accord, une autre fois. Je te le redemanderai dans quelques jours."]; after();
+    plantFlash = ["Oké, een andere keer.", "D'accord, une autre fois. Je te le redemanderai dans une semaine."]; after();
+  });
+  document.getElementById("bk-never")?.addEventListener("click", () => {
+    if (!confirm(BACKUP_NEVER_WARN)) return;
+    state.backupNever = true; save();
+    plantFlash = ["Oké, ik vraag het niet meer.", "D'accord, je ne te le demanderai plus. Tu peux toujours sauvegarder dans Thuis › Sauvegarde."]; after();
   });
   bindEng(after);
 }
@@ -1390,7 +1396,9 @@ function bindAsk(after) {
 // puis une fois par mois s'il y a de quoi perdre (100 réponses depuis la dernière). « Plus tard » : une semaine de calme.
 const BACKUP_FIRST = 60, BACKUP_DAYS = 30, BACKUP_ANS = 100, BACKUP_LATER = 7;
 const answersSince = key => state.history.filter(h => !key || h.date > key).reduce((n, h) => n + h.total, 0);
+const BACKUP_NEVER_WARN = "Sans sauvegarde, si tu changes d'appareil ou supprimes l'app, ta progression est perdue. Tu pourras toujours sauvegarder dans Thuis › Sauvegarde.\n\nNe plus te proposer de sauvegarde ?";
 function backupDue() {
+  if (state.backupNever) return false;
   const t = fromKey(todayKey()), last = state.backupAt;
   if (state.backupLater && daysBetween(fromKey(state.backupLater), t) < BACKUP_LATER) return false;
   if (!last) return answersSince() >= BACKUP_FIRST;
@@ -3353,7 +3361,9 @@ function thuis() {
       <div class="backup">
         <h3>Sauvegarde</h3>
         <p class="note">Ta progression est enregistrée seulement sur cet appareil. Garde-en une copie dans un fichier, sur ton appareil ou dans ton espace en ligne : si tu changes d'appareil ou supprimes l'app, tu récupères tout.</p>
+        <p class="note bk-tip">${frNb("Conseil : crée une fois un dossier « Oefentuin » et range-y chaque sauvegarde. Le nom du fichier porte sa date : pour restaurer, prends la plus récente.")}</p>
         <p class="note"><b>${backupLine()}</b></p>
+        <label class="bk-remind"><input type="checkbox" id="bk-remind" ${state.backupNever ? "" : "checked"}> Me proposer une sauvegarde de temps en temps</label>
         <div class="row"><button class="cta" id="bk-save">Sauvegarder dans un fichier</button>
           <label class="ghost bk-open">Restaurer un fichier<input type="file" id="bk-file" accept="application/json,.json,text/plain"></label></div>
         <p class="note" id="bk-msg" role="status"></p>
@@ -3420,7 +3430,12 @@ function thuis() {
     catch { msg("Ce texte n'est pas une sauvegarde valide."); }
   };
   document.getElementById("story-again").onclick = () => openStory();
-  document.getElementById("bk-save").onclick = async () => { if (await saveBackupFile()) { render(); msg("Sauvegarde faite. Garde bien ce fichier !"); } };
+  document.getElementById("bk-remind").onchange = e => {
+    if (!e.target.checked && !confirm(BACKUP_NEVER_WARN)) { e.target.checked = true; return; }
+    state.backupNever = !e.target.checked; save();
+    if (!state.backupNever) state.backupLater = "";
+  };
+  document.getElementById("bk-save").onclick = async () => { if (await saveBackupFile()) { render(); msg("Sauvegarde faite. Range ce fichier dans ton dossier « Oefentuin » !"); } };
   document.getElementById("bk-file").onchange = async e => {
     const f = e.target.files?.[0];
     e.target.value = "";
