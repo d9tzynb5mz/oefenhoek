@@ -1006,6 +1006,43 @@ function startNews() {
   else startDaily();
 }
 
+// ── Rattraper un cours manqué ──
+// Si on a répondu « Nee » à « Was je in de les? » et que la mise à jour apporte des exercices de ce cours-là,
+// la carte « Nieuw » devient « Rattrape le cours ». Sinon (« Ja! », pas de réponse, autre contenu) : carte « Nieuw » normale.
+// Deux cours manqués : on nomme le plus récent (la séance prend toutes les nouveautés, celles du cours d'abord).
+const MISS_DAYS = 14;
+function missedLes() {
+  const N = state.news;
+  if (!N?.date || !N.lessons) return null;
+  const its = newsItems();
+  const days = Object.entries(state.les).filter(([d, v]) => v === false && d <= N.date && daysBetween(fromKey(d), fromKey(N.date)) <= MISS_DAYS).map(([d]) => d).sort().reverse();
+  for (const d of days) { const mine = its.filter(it => coursOf(it) === d); if (mine.length) return { day: d, items: mine }; }
+  return null;
+}
+const missFiche = M => LESSONS.some(l => (l.grammaire || []).some(f => f.cours === M.day));
+function missCard(M) {
+  const tot = KINDS.map(k => M.items.filter(it => it.kind === k).length);
+  return `<section class="card ask news-card miss-card" id="news-card"><p class="big">Je hebt de les gemist? Geen erg!</p>
+    <p class="fr">${frNb(`Tu as raté le cours ? Pas grave ! Rattrape le cours du jeudi ${dateFr(fromKey(M.day))} :`)}</p>
+    <ul class="news-list">${KINDS.map((k, i) => tot[i] ? `<li><b>${tot[i]}</b> ${KIND_FR[k][tot[i] > 1 ? 1 : 0]}</li>` : "").join("")}</ul>
+    <div class="row"><button class="cta" id="miss-go">Rattraper</button><button class="ghost" id="news-later">Plus tard</button></div>
+    ${missFiche(M) ? `<p class="row prep-row"><button class="ghost" id="miss-fiche">${BOOK}La fiche de grammaire</button></p>` : ""}</section>`;
+}
+function startMiss() {
+  const M = missedLes();
+  if (!M) return startNews();
+  const fresh = [...shuffle(M.items), ...shuffle(newsItems().filter(it => !M.items.includes(it)))].slice(0, NEWS_N);
+  state.news.done = true; save("profil");
+  runSession(buildQueue(fresh, []), items(), startDaily, "plant", { miss: true });
+}
+// La fiche du cours manqué : De bib, la fiche ouverte
+function openMissFiche() {
+  const M = missedLes();
+  go("bib");
+  const f = M && document.querySelector(`details.fiche[data-cours="${M.day}"]`);
+  if (f) { f.open = true; f.scrollIntoView({ block: "start" }); }
+}
+
 // Au premier lancement, la plante démarre au stade qui correspond au niveau déjà atteint
 function initPlant() {
   const t = todayKey(), was = JSON.stringify([state.plants, state.gifts, state.itemCount, state.counts, state.news]);
@@ -1354,7 +1391,9 @@ function plantSays(L, I) {
   if (I?.during) return ["Veel plezier in de les!", "Bon cours !", "happy", "bounce"];
   if (askLesToday()) return ["Dag! Was je in de les vandaag?", "Coucou ! Tu étais au cours aujourd'hui ?"];
   if (L.pendingLes) return ["Was je donderdag in de les?", "Tu étais au cours jeudi ?"];
-  if (newsOn() && state.news.later !== k && daysBetween(fromKey(state.news.date), nu()) <= 1) return newsFromLes()
+  if (newsOn() && state.news.later !== k && daysBetween(fromKey(state.news.date), nu()) <= 1) return missedLes()
+    ? ["Je was er niet donderdag? Ik heb de les voor je bewaard!", "Tu n'étais pas là jeudi ? Je t'ai gardé le cours !", "happy", "bounce"]
+    : newsFromLes()
     ? ["Joepie, daar zijn ze al! Nieuwe oefeningen van de les!", "Youpi, ils sont déjà là ! De nouveaux exercices du cours !", "happy", "bounce"]
     : ["Joepie! De app is bijgewerkt. Nieuwe oefeningen!", "Youpi ! L'app a été mise à jour. De nouveaux exercices !", "happy", "bounce"];
   if (state.les[k] === true) return [`Amai, wat een dag${nv}! Ik kijk er al naar uit om samen te herhalen wat je vandaag geleerd hebt. De nieuwe woordjes komen er snel aan!`,
@@ -1426,7 +1465,7 @@ function askCard(L) {
     : L.pendingLes ? [L.pendingLes, "Was je donderdag in de les?", `Tu étais au cours le jeudi ${dateFr(fromKey(L.pendingLes))} ? (sur l'honneur)`] : null;
   if (lesQ) return `<section class="card ask"><p class="big">${esc(lesQ[1])}</p><p class="fr">${frNb(lesQ[2])}</p>
     <div class="row"><button class="cta" data-les="${lesQ[0]}" data-yes="1">Ja!</button><button class="ghost" data-les="${lesQ[0]}" data-yes="">Nee</button></div></section>`;
-  if (newsOn() && state.news.later !== k) return newsCard();
+  if (newsOn() && state.news.later !== k) { const M = missedLes(); return M ? missCard(M) : newsCard(); }
   const ripe = L.alive.find(p => p.g >= BLOOM && state.later[p.id] !== k);
   if (ripe) { const nm = esc(ripe.name);
     return `<section class="card ask repot-card">${potSVG({ color: ripe.color, size: ripe.eng }, "happy", "mini")}<div><p class="big">${nm} is volgroeid!</p>
@@ -1499,6 +1538,8 @@ function bindAsk(after) {
     plantFlash = ["Goed, dan blijf ik nog even in de tuin.", "D'accord, je reste encore un peu au jardin. Mais n'oublie pas de m'arroser !"]; after();
   });
   document.getElementById("news-go")?.addEventListener("click", startNews);
+  document.getElementById("miss-go")?.addEventListener("click", startMiss);
+  document.getElementById("miss-fiche")?.addEventListener("click", openMissFiche);
   document.getElementById("news-later")?.addEventListener("click", () => {
     state.news.later = k; save("profil");
     plantFlash = ["Oké, dan oefenen we ze later.", "D'accord, on les travaillera plus tard. Je te les remontre demain."]; after();
@@ -2468,7 +2509,7 @@ function runSession(queue, pool, again, back, opts = {}) {
       if (hinted.has(it.key)) { hinted.delete(it.key); return setBuddy(null, "", SAY.hintBack); }
       if (canRelay) { const p = canRelay; canRelay = null; return setBuddy(null, "bounce", pickOf(WATER_SAY.turn[waterKind(p) === "calm" ? "calm" : "soif"], asked), p); }
       setBuddy(opts.exam ? "strict" : null, "", opts.exam ? (asked === 0 ? JUF.start : [`${ok} op ${asked} tot nu toe. Concentreer je!`, `${ok} sur ${asked} jusqu'ici. Concentre-toi !`])
-        : asked === 0 ? (opts.prep ? ["We frissen de vorige les op. Allee!", "On révise le dernier cours. C'est parti !"] : SAY.start) : SAY.think[i % SAY.think.length]);
+        : asked === 0 ? (opts.prep ? ["We frissen de vorige les op. Allee!", "On révise le dernier cours. C'est parti !"] : opts.miss ? ["We halen de les samen in. Allee!", "On rattrape le cours ensemble. C'est parti !"] : SAY.start) : SAY.think[i % SAY.think.length]);
     };
     ask();
   }
@@ -3284,7 +3325,7 @@ function bindLex(kinds) {
 }
 function fiches(lessons) {
   return lessons.map(l => (l.grammaire || []).map(f =>
-    `<details class="fiche"><summary>${esc(f.titre)}${norm(f.titre).includes(norm(l.titre)) ? "" : ` <span class="muted" style="font-weight:600;font-size:14px">· ${esc(l.titre)}</span>`}</summary><div>${f.texte}</div></details>`).join("")).join("");
+    `<details class="fiche"${f.cours ? ` data-cours="${esc(f.cours)}"` : ""}><summary>${esc(f.titre)}${norm(f.titre).includes(norm(l.titre)) ? "" : ` <span class="muted" style="font-weight:600;font-size:14px">· ${esc(l.titre)}</span>`}</summary><div>${f.texte}</div></details>`).join("")).join("");
 }
 
 function markt() {
@@ -3897,5 +3938,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { initDiag, orderTiles, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { initDiag, orderTiles, missedLes, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }

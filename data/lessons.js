@@ -6,6 +6,8 @@
 //   trous     : { phrase: "Ik ___ ...", reponse, indice?, explication? }
 //   qcm       : { question, options: [...], reponse, explication? }
 //   grammaire : { titre, texte }                             -> fiches (HTML simple)
+//   (fiche)   : cours?: "AAAA-MM-JJ" = le jeudi où la fiche a été vue en classe : ceux qui ont manqué ce cours
+//               ont alors un bouton « La fiche de grammaire » sur la carte « Rattrape le cours ». À mettre sur chaque nouvelle fiche.
 
 window.LESSONS = [
   // ───────────────────────────── Chapitre 1 ─────────────────────────────
