@@ -951,3 +951,27 @@ html.story-open, html.story-open body { overflow: hidden; }
 @keyframes rv-in { 0%, 32% { opacity: 0; } 46%, 100% { opacity: 1; } }
 @keyframes rv-spring { 0%, 34% { transform: rotate(30deg); } 50% { transform: rotate(-13deg) scale(1.05); } 62% { transform: rotate(7deg); } 74% { transform: rotate(-3deg); } 86%, 100% { transform: rotate(0); } }
 @keyframes rv-drop { 0% { transform: translateY(-34px); opacity: 0; } 15% { opacity: 1; } 85% { transform: translateY(18px); opacity: 1; } 100% { transform: translateY(22px); opacity: 0; } }
+/* L'arrosoir (maquette : maquettes/arrosoir.html) : il se remplit à chaque réponse, et se renverse sur la plante à l'objectif */
+.sb-scene { display: flex; align-items: flex-end; flex: none; }
+.sb-scene .can { margin: 0 0 16px -4px; }
+.can { display: inline-grid; justify-items: center; width: 64px; flex: none; transition: translate .5s ease; }
+.can-svg { width: 100%; height: auto; overflow: visible; display: block; }
+.can-n { font: 800 12.5px/1.2 Nunito, sans-serif; color: #3f7aa0; margin-top: -2px; }
+.night .can-n { color: #9cc3f0; }
+.can-water { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .45s ease; }
+.can-tilt { transform-box: view-box; transform-origin: 44px 82px; transition: transform .5s ease; }
+.can.pour .can-tilt { transform: rotate(-38deg); }
+.can-stream { opacity: 0; transition: opacity .2s; }
+.can.pour .can-stream { opacity: 1; transition-delay: .4s; }
+.can-stream circle { animation: can-rain .55s linear infinite; }
+.can-stream circle:nth-child(3) { animation-delay: -.11s; } .can-stream circle:nth-child(4) { animation-delay: -.22s; }
+.can-stream circle:nth-child(5) { animation-delay: -.33s; } .can-stream circle:nth-child(6) { animation-delay: -.44s; }
+@keyframes can-rain { from { transform: translateY(0); opacity: 1; } to { transform: translateY(46px); opacity: .2; } }
+.can-in { opacity: 0; }
+.can-in.go { animation: can-in .5s ease-in; }
+@keyframes can-in { 0% { transform: translateY(-40px); opacity: 0; } 20% { opacity: 1; } 90% { transform: translateY(6px); opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+/* Sur l'accueil : l'arrosoir à côté de la phrase « 12/20 réponses… » */
+.water.can-row { display: flex; align-items: center; gap: 12px; }
+.water.can-row .can { width: 58px; }
+.water.can-row p { margin: 0; }
+.water.can-row .can-n { display: none; }

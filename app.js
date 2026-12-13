@@ -1114,10 +1114,64 @@ const STAR = `<svg class="drop" viewBox="0 0 16 16" aria-hidden="true"><path d="
 const BAG = `<svg class="bag" viewBox="0 0 60 70" aria-hidden="true"><path d="M10 16h40l4 50H6z" fill="#d9b580"/><path d="M10 16l4-7 4 7 4-7 4 7 4-7 4 7 4-7 4 7 4-7 4 7z" fill="#c99d63"/><circle cx="30" cy="41" r="12.5" fill="#fbf6ec"/><path d="M30 50c-5 0-7-3.4-7-7.2 4.2 0 7 2.4 7 7.2zm0 0c0-5.4 2.8-8.4 7.2-8.4 0 4.2-2.4 8.4-7.2 8.4z" fill="#5f9e6e"/></svg>`;
 const dayIcon = c => c === "c" ? STAR : c === "t" ? TOWER_I : drop(c === "w" ? "full" : c === "p" ? "half" : c === "m" ? "miss" : "empty");
 const DAY_FR = { w: "arrosée", c: "jour de cours", p: "un peu d'eau", t: "protégée par la réserve", m: "sans eau", "?": "cours : réponse attendue", "": "pas encore arrosée" };
-function gauge(n, goal = state.goal) {
-  let s = "";
-  for (let k = 0; k < 10; k++) { const v = n / (goal / 10) - k; s += drop(v >= 1 ? "full" : v >= .5 ? "half" : "empty"); }
-  return `<div class="gauge" role="img" aria-label="${Math.min(n, goal)} réponses sur ${goal}">${s}</div>`;
+// ── L'arrosoir (maquette : maquettes/arrosoir.html) : chaque réponse y verse un peu d'eau ;
+// à l'objectif du jour (20), il se renverse sur la plante, puis c'est le tour de la suivante. Le trait = 5 réponses (un peu d'eau).
+function canSVG(level, goal = state.goal) {
+  const H = 50, top = 82 - H;
+  return `<svg class="can-svg" viewBox="0 0 100 92" aria-hidden="true">
+    <defs><clipPath id="can-clip"><path d="M42 32h44l-4 50H46z"/></clipPath></defs>
+    <path class="can-in" d="M64 4c1.8 2.6 2.7 4.1 2.7 5.2a2.7 2.7 0 0 1-5.4 0c0-1.1.9-2.6 2.7-5.2z" fill="#5aa7dc"/>
+    <g class="can-tilt">
+      <path d="M50 32c1-15 30-15 32 0" fill="none" stroke="#5f97b8" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M86 40c13 0 13 30-3 32" fill="none" stroke="#5f97b8" stroke-width="5" stroke-linecap="round"/>
+      <path d="M46 66L14 36" stroke="#5f97b8" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="11" cy="33" rx="7" ry="4.2" transform="rotate(-48 11 33)" fill="#7fb0cf"/>
+      <path d="M42 32h44l-4 50H46z" fill="#eaf4f9"/>
+      <g clip-path="url(#can-clip)"><rect class="can-water" x="40" y="${top}" width="50" height="${H}" fill="#5aa7dc" style="transform:scaleY(${f2(level)})"/></g>
+      <path d="M42 32h44l-4 50H46z" fill="none" stroke="#5f97b8" stroke-width="2.6" stroke-linejoin="round"/>
+      ${PARTIAL < goal ? `<path d="M45 ${f2(82 - H * PARTIAL / goal)}h38" stroke="#2f6d93" stroke-width="1.6" stroke-dasharray="3 2.4"/>` : ""}
+      <path d="M50 38v34" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    </g>
+    <g class="can-stream" fill="#3f93d1"><path d="M-17 62v40" stroke="#5aa7dc" stroke-width="2" stroke-dasharray="4 5" opacity=".7"/><circle cx="-17" cy="64" r="3.4"/><circle cx="-12" cy="64" r="2.8"/><circle cx="-22" cy="64" r="2.8"/><circle cx="-15" cy="64" r="2.4"/><circle cx="-20" cy="64" r="2.2"/></g>
+  </svg>`;
+}
+// La plante qu'on arrose maintenant et où en est son arrosoir (c réponses sur goal)
+function waterNow(L = life()) {
+  const h = todayH(), goal = h.goal || state.goal, t = h.total;
+  if (L.dried || !L.alive.length) return { done: true, goal, c: 0 };
+  if (L.today === "c") return { done: true, goal, c: goal, p: L.alive[0] };
+  const i = Math.floor(t / goal);
+  if (i >= L.alive.length) return { done: true, goal, c: goal, p: L.alive[L.alive.length - 1] };
+  return { p: L.alive[i], i, c: t - goal * i, goal };
+}
+const canLabel = w => w.done ? "✓" : `${w.c}/${w.goal}`;
+const canBox = (w, cls = "") => `<span class="can ${cls}" role="img" aria-label="${w.done ? "arrosée pour aujourd'hui" : `${w.c} réponses sur ${w.goal}`}">${canSVG(w.done ? 0 : w.c / w.goal, w.goal)}<b class="can-n">${canLabel(w)}</b></span>`;
+function setCan(box, level, label) {
+  if (!box) return;
+  box.querySelector(".can-water").style.transform = `scaleY(${f2(level)})`;
+  box.querySelector(".can-n").textContent = label;
+}
+// Ce que dit la plante aux paliers d'eau : 1re, 5e, mi-chemin et dernière réponse. « kind » = son état au début de la journée.
+const WATER_SAY = {
+  first: { calm: [["Mmm, de eerste druppel!", "Mmm, la première goutte !"], ["Hé, daar is de gieter!", "Hé, voilà l'arrosoir !"]],
+    soif: [["Ah, eindelijk water!", "Ah ! Enfin, de l'eau !"], ["Joepie, water! Ik had dorst.", "Youpi, de l'eau ! J'avais soif."]],
+    drame: [["Water! Ik voel mijn blaadjes al!", "De l'eau ! Je sens déjà mes feuilles !"], ["Is dat… water? Ik ben gered!", "C'est… de l'eau ? Je suis sauvée !"]] },
+  partial: { calm: [["Dat doet deugd!", "Ça fait du bien ! Avec ça, je ne perds rien aujourd'hui."], ["Al een beetje water, merci!", "Déjà un peu d'eau, merci ! Ma journée n'est plus perdue."]],
+    drame: [["Hé, ik sta weer recht!", "Hé, je tiens de nouveau debout ! Avec ça, je ne perds rien aujourd'hui."]] },
+  turn: { calm: [["Ik ben aan de beurt!", "C'est mon tour !"]], soif: [["Eindelijk mijn beurt! Ik heb zo'n dorst…", "Enfin mon tour ! J'ai tellement soif…"]] }
+};
+const waterKind = p => !p ? "calm" : p.dryStart >= 2 ? "drame" : p.dryStart >= 1 ? "soif" : "calm";
+const pickOf = (a, n) => a[n % a.length];
+function waterLine(L, total) {
+  const goal = todayH().goal || state.goal, i = Math.ceil(total / goal) - 1, c = total - goal * i, p = L.alive[i];
+  if (L.today === "c" || !p || total < 1) return null;
+  const kind = waterKind(p), half = Math.round(goal / 2), n = total + (state.updated % 7);
+  if (c === 1) return { p, c, line: pickOf(WATER_SAY.first[kind], n) };
+  if (c === PARTIAL && PARTIAL < goal) return { p, c, line: pickOf(WATER_SAY.partial[kind === "drame" ? "drame" : "calm"], n) };
+  if (c === half && half > PARTIAL && half < goal) return { p, c, line: pickOf([[`Halfweg! Nog ${goal - c} druppels.`, `À mi-chemin ! Encore ${goal - c} gouttes.`], ["De gieter is al half vol!", "L'arrosoir est déjà à moitié plein !"]], n) };
+  if (c === goal) { const nx = L.alive[i + 1];
+    return { p, c, pour: true, next: nx || null, line: nx ? [`Merci! Nu is ${nmOf(nx)} aan de beurt.`, `Merci ! Maintenant, c'est le tour de ${nmOf(nx)}.`] : ["Joepie, genoeg water voor vandaag!", "Youpi, assez d'eau pour aujourd'hui !"] }; }
+  return null;
 }
 // La lumière en haut du château d'eau, dessinée depuis le sommet du toit : éteinte, allumée (l'examen t'attend),
 // ou éteinte avec un petit drapeau vert (examen fait pour aujourd'hui)
@@ -1987,14 +2041,40 @@ const SAY = {
   oops: [["Oei! Volgende keer beter.", "Oups ! Ce sera pour la prochaine fois."], ["Niet erg, zo leer je het!", "Pas grave, c'est comme ça qu'on apprend !"]]
 };
 let sessPlant = null;   // pendant une demande de Mijn tuin, c'est cette tulipe qui t'accompagne
-function setBuddy(mood, cls, [nl, fr]) {
+let sessCan = false, canRelay = null;   // l'arrosoir pendant les séances ordinaires (pas l'examen ni les demandes de Mijn tuin)
+// mood null = sa mine du moment (soif, drame…), sans la mettre au lit la nuit pendant une séance
+function setBuddy(mood, cls, [nl, fr], who = null) {
   const sb = document.getElementById("sb");
-  if (sb) sb.innerHTML = `${sessPlant ? potSVG(sessPlant, mood, cls) : mascot(mood, cls)}<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div>`;
+  if (!sb) return;
+  const w = sessCan && !sessPlant ? waterNow() : null, p = who || w?.p || mainOf();
+  const m = mood || (p && dramaOf(p) ? DRAMA_MOOD[dramaOf(p)] : "awake");
+  if (!sb.querySelector(".sb-pic")) sb.innerHTML = `<div class="sb-scene${w ? " with-can" : ""}"><div class="sb-pic"></div>${w ? canBox(w) : ""}</div><div class="bubble"></div>`;
+  sb.querySelector(".sb-pic").innerHTML = sessPlant ? potSVG(sessPlant, m, cls) : mascotOf(p, m, cls);
+  if (w) setCan(sb.querySelector(".can"), w.done ? 0 : w.c / w.goal, canLabel(w));
+  sb.querySelector(".bubble").outerHTML = `<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div>`;
+}
+// À l'objectif : l'arrosoir plein se penche et verse sur la plante, puis revient vide pour la suivante
+function pourCan(goal) {
+  const box = document.querySelector("#sb .can");
+  if (!box) return;
+  const w = waterNow();
+  setCan(box, 1, `${goal}/${goal}`);
+  // il se place pour que l'eau (dessinée à x = -17 dans l'arrosoir) tombe au milieu du pot (x = 32 sur 88 dans la plante)
+  const pic = document.querySelector("#sb .sb-pic svg")?.getBoundingClientRect(), cr = box.getBoundingClientRect();
+  if (pic && cr.width) box.style.translate = `${Math.round(pic.left + pic.width * 44 / 88 - (cr.left - .17 * cr.width))}px ${-Math.round(cr.width * .55)}px`;
+  box.classList.add("pour");
+  setTimeout(() => setCan(box, 0, `${goal}/${goal}`), 500);
+  setTimeout(() => { box.classList.remove("pour"); box.style.translate = ""; setCan(box, 0, canLabel(w)); }, 2300);
+}
+function dripCan() {
+  const d = document.querySelector("#sb .can-in");
+  if (d) { d.classList.remove("go"); void d.getBoundingClientRect(); d.classList.add("go"); }
 }
 
 // ═════════════════════════ Déroulement d'une séance ═════════════════════════
 function runSession(queue, pool, again, back, opts = {}) {
   inSession = true; oralLeft = opts.exam ? 0 : 5;   // pas d'autocorrection pendant l'examen
+  sessCan = !opts.exam && !opts.quest; canRelay = null;
   let i = 0, ok = 0, asked = 0, combo = 0, best = 0, xpGained = 0;
   const before = life();
   const retried = new Set(), mistakes = [], leaves = [];
@@ -2016,7 +2096,7 @@ function runSession(queue, pool, again, back, opts = {}) {
     if (intro) {
       showIntro(it, top(), () => { addXp(2); next(); });
       bindQuit(); vineNow();
-      setBuddy("awake", "", SAY.nieuw[it.kind] || SAY.nieuw.vocab);
+      setBuddy(null, "", SAY.nieuw[it.kind] || SAY.nieuw.vocab);
       return;
     }
     const onAnswer = result => {
@@ -2041,13 +2121,18 @@ function runSession(queue, pool, again, back, opts = {}) {
       grade(it, result);
       renderMe();
       vineNow(1, result === true ? i : -1);
-      setBuddy(...say);
+      // L'arrosoir : une goutte de plus, et aux paliers la plante parle d'eau
+      const wl = sessCan && !sessPlant ? waterLine(life(), todayH().total) : null;
+      if (wl) { setBuddy("happy", "bounce", wl.line, wl.p); if (wl.pour) { pourCan(todayH().goal || state.goal); canRelay = wl.next; } }
+      else setBuddy(...say);
+      if (sessCan) dripCan();
     };
     // « Je ne peux pas parler maintenant » : la même question revient, en silence
     const ask = () => {
       showQuestion(makeQuestion(it, pool), top(), onAnswer, next, ask);
       bindQuit(); vineNow();
-      setBuddy("awake", "", opts.exam ? (asked === 0 ? ["Het examen begint. Veel succes!", "L'examen commence. Bonne chance !"] : [`${ok} op ${asked} tot nu toe.`, `${ok} sur ${asked} jusqu'ici.`])
+      if (canRelay) { const p = canRelay; canRelay = null; return setBuddy(null, "bounce", pickOf(WATER_SAY.turn[waterKind(p) === "calm" ? "calm" : "soif"], asked), p); }
+      setBuddy(opts.exam ? "awake" : null, "", opts.exam ? (asked === 0 ? ["Het examen begint. Veel succes!", "L'examen commence. Bonne chance !"] : [`${ok} op ${asked} tot nu toe.`, `${ok} sur ${asked} jusqu'ici.`])
         : asked === 0 ? (opts.prep ? ["We frissen de vorige les op. Allee!", "On révise le dernier cours. C'est parti !"] : SAY.start) : SAY.think[i % SAY.think.length]);
     };
     ask();
@@ -2236,7 +2321,7 @@ function describe(it) {
 
 function done({ ok, asked, best, mistakes, again, back, before, vine, exam, quest, prep }) {
   stopLiveVoice();
-  inSession = false; keyHandler = null; sessPlant = null;
+  inSession = false; keyHandler = null; sessPlant = null; sessCan = false; canRelay = null;
   const k = todayKey(), pot = quest ? state.pots.find(p => p.id === quest) : null;
   if (exam && !asked) delete state.exams[k];   // quitté avant la première question : la tentative ne compte pas
   const prepDone = !!(prep && asked && vine?.completed), lesToday = prep === k;   // séance finie jusqu'au bout
@@ -2423,7 +2508,7 @@ function home() {
         <button class="ph-plant" data-tap aria-label="Chatouiller ${name}">${mascotOf(M, mood, cls || "")}${pnameTag(M)}</button>
         <div class="ph-side${row ? " with-row" : ""}"><div class="bubble" aria-live="polite">${esc(say)}<small>${frNb(sayFr)}</small></div>${row}</div>
       </div>
-      ${L.dried ? "" : `<div class="water">${gauge(L.allWet ? goal : Math.max(0, th.total - goal * ni))}<p>${sub}</p></div>`}
+      ${L.dried ? "" : `<div class="water can-row">${canBox(waterNow(L), "home-can")}<p>${sub}</p></div>`}
       ${cta && state.talkMode !== "never" ? talkAsk() : ""}
       ${cta ? `<div class="row cta-row">${cta}</div>` : ""}
       ${!L.allWet && !L.dried ? `<p class="lead">${lead}</p>` : ""}
