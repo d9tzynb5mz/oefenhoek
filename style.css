@@ -1123,3 +1123,7 @@ html.story-open, html.story-open body { overflow: hidden; }
 /* L'habitant que Moeke propose de toucher sautille (jusqu'à ce qu'on le touche) */
 .map .fig.poke .anim { animation: folk-poke 1.4s ease-in-out infinite; }
 @keyframes folk-poke { 0%, 55%, 100% { transform: translateY(0); } 20% { transform: translateY(-4px); } 35% { transform: translateY(0); } 45% { transform: translateY(-1.5px); } }
+/* Bulle de Moeke à deux volets (expression / « Tik eens op… ») : superposés, la bulle garde la taille du plus grand */
+.mk-panes { display: grid; }
+.mk-pane { grid-area: 1 / 1; transition: opacity .45s ease, visibility .45s; }
+.mk-pane:not(.on) { opacity: 0; visibility: hidden; }

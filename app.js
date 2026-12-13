@@ -1947,6 +1947,21 @@ function folkHint() {
   const [nl, frq] = FOLK_HINT[w] || [`Tik eens op ${w}!`, `Touche ${fr}, pour voir ?`];
   return { nl, fr: frq, mood: "talk", poke: w };
 }
+// Quand Moeke a aussi une invitation : son expression 8 s, l'invitation 5 s, en boucle.
+// Ça s'arrête dès qu'on touche la bulle ou Moeke (on lit, on écoute : rien ne doit disparaître) ou l'habitant signalé.
+const FOLK_MS = [8000, 5000];
+let folkCycle = null;
+function startFolkCycle(mk) {
+  clearTimeout(folkCycle?.t); folkCycle = null;
+  const box = $app.querySelector(".map-moeke"), panes = box ? [...box.querySelectorAll(".mk-pane")] : [];
+  if (!mk?.alt || panes.length !== 2) return;
+  const c = folkCycle = { i: 0 };
+  c.show = i => { c.i = i; panes.forEach((p, j) => { p.classList.toggle("on", i === j); p.setAttribute("aria-hidden", i !== j); }); };
+  c.stop = (i = c.i) => { clearTimeout(c.t); c.show(i); if (folkCycle === c) folkCycle = null; };
+  const tick = () => { if (!box.isConnected) return c.stop(); c.show(1 - c.i); c.t = setTimeout(tick, FOLK_MS[c.i]); };
+  c.t = setTimeout(tick, FOLK_MS[0]);
+  box.addEventListener("click", e => c.stop(e.target.closest(".mk-btn, .mk-why") ? 0 : c.i), true);
+}
 const FOLK_FR = { "de eend": "le canard", "de boot": "le bateau", "de kerstboom": "le sapin de Noël" };   // complété par folkFig : le mot néerlandais → sa traduction
 // La bulle d'un habitant touché : le mot (avec « de » en bleu), la traduction ; elle s'en va toute seule
 function folkBubble(g) {
@@ -1960,7 +1975,7 @@ function folkBubble(g) {
     + `<rect x="${-w / 2}" y="-34" width="${w}" height="30" rx="10" fill="${pal().lbl}" stroke="${pal().night ? "#2d3a35" : "#dfe8da"}"/><path d="M-5 -4.5L0 1L5 -4.5z" fill="${pal().lbl}"/>`
     + `<text x="${-w / 2 + 10}" y="-21" font-size="11" font-weight="800" fill="${pal().lblInk}">${word}</text><text x="${-w / 2 + 10}" y="-10" font-size="9" font-weight="600" fill="${pal().lblMuted}">${esc(fr)}</text></g>`);
   const b = svg.lastElementChild;
-  g.classList.remove("poke");
+  if (g.classList.contains("poke")) { folkCycle?.stop(0); $app.querySelectorAll(".map .fig.poke").forEach(f => f.classList.remove("poke")); }
   if (!(state.folkSeen ||= []).includes(nl)) { state.folkSeen.push(nl); save(); }
   if (nl === "de schaatser" || nl === "de schaatster") for (const x of ["de schaatser", "de schaatster"]) if (!state.folkSeen.includes(x)) state.folkSeen.push(x);
   clearTimeout(folkBubble.t); folkBubble.t = setTimeout(() => b.remove(), 4000);
@@ -2911,9 +2926,8 @@ function moekeOnMap(fest) {
   const k = dayKey(nu()), first = state.moekeDay !== k;
   if (first) { state.moekeDay = k; save(); }   // première visite du jour : elle est toujours là (et te dit bonjour par ton prénom)
   else if (Math.random() >= 1 / 2) return null;
-  else if (Math.random() < 1 / 2) { const h = folkHint(); if (h) return h; }   // une fois sur deux : « Tik eens op… » (un habitant jamais touché)
   return { ...MOEKE_ZEGT[((daysBetween(new Date(2026, 0, 1), nu()) % MOEKE_ZEGT.length) + MOEKE_ZEGT.length) % MOEKE_ZEGT.length], mood: "talk",
-    hi: first && n ? greeting(n)[0] : "" };
+    hi: first && n ? greeting(n)[0] : "", alt: folkHint() };   // alt : « Tik eens op… », en alternance avec l'expression (startFolkCycle)
 }
 // La bulle de Moeke sur la carte (et Moeke elle-même, qu'on touche pour l'explication)
 function moekeBubble(mk) {
@@ -2925,13 +2939,12 @@ function moekeBubble(mk) {
         <button class="cta" id="mk-next">${last ? `Begrepen! <span class="mk-fr">(compris)</span>` : `Verder <span class="mk-fr">(suivant)</span>`}</button></div></div>
     <button class="mk-btn" aria-label="Moeke Tulp : la suite">${moekeSVG(mk.mood)}</button>`;
   }
-  if (mk.poke) return `<div class="mk-bubble"><p class="nl">${esc(mk.nl)}${speakBtn(say)}</p><p class="fr">${frNb(mk.fr)}</p></div>
-    <button class="mk-btn" aria-label="Moeke Tulp">${moekeSVG(mk.mood)}</button>`;
-  return `<div class="mk-bubble">${mk.hi ? `<p class="mk-hi">${esc(mk.hi)}</p>` : ""}<p class="nl">${esc(mk.nl)}${speakBtn(say)}</p><p class="fr">${frNb(mk.fr)}</p>
+  const tik = mk.alt ? `</div><div class="mk-pane mk-tik" aria-hidden="true"><p class="nl">${esc(mk.alt.nl)}${speakBtn(mk.alt.nl)}</p><p class="fr">${frNb(mk.alt.fr)}</p></div></div>` : "";
+  return `<div class="mk-bubble">${tik ? `<div class="mk-panes"><div class="mk-pane on">` : ""}${mk.hi ? `<p class="mk-hi">${esc(mk.hi)}</p>` : ""}<p class="nl">${esc(mk.nl)}${speakBtn(say)}</p><p class="fr">${frNb(mk.fr)}</p>
       ${mk.ask ? `<div class="own show mk-name"><input type="text" id="mk-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Je voornaam…" aria-label="Ton prénom"><button class="cta" id="mk-name-ok">Oké</button></div>
         <button class="mk-why" id="mk-noname">Liever niet <span class="mk-fr">(plutôt pas)</span></button>`
       : `<button class="mk-why" aria-expanded="false" aria-controls="mk-uitleg">${MK_WHY}</button>
-        <div class="mk-uitleg" id="mk-uitleg" hidden>${mk.lit ? `<p><b>Mot à mot :</b> ${frNb(mk.lit)}</p>` : ""}<p><b>Quand on le dit :</b> ${frNb(mk.quand)}</p>${mk.tags?.length ? `<p class="mk-tags">${mk.tags.map(t => `<span>${t}</span>`).join("")}</p>` : ""}</div>`}</div>
+        <div class="mk-uitleg" id="mk-uitleg" hidden>${mk.lit ? `<p><b>Mot à mot :</b> ${frNb(mk.lit)}</p>` : ""}<p><b>Quand on le dit :</b> ${frNb(mk.quand)}</p>${mk.tags?.length ? `<p class="mk-tags">${mk.tags.map(t => `<span>${t}</span>`).join("")}</p>` : ""}</div>`}${tik}</div>
     <button class="mk-btn" ${mk.ask ? `aria-label="Moeke Tulp te demande ton prénom"` : `aria-expanded="false" aria-controls="mk-uitleg" aria-label="Moeke Tulp : ce que veut dire « ${esc(mk.nl)} »"`}>${moekeSVG(mk.mood)}</button>`;
 }
 // Les fanions de la fête, tendus entre deux points
@@ -3010,7 +3023,8 @@ function village() {
     </section>
   </div>`;
   bindMap(); bindMoeke(mk);
-  if (mk?.poke) $app.querySelectorAll(".map .fig").forEach(g => { if (g.dataset.say === mk.poke || (/schaats/.test(mk.poke) && /schaats/.test(g.dataset.say))) g.classList.add("poke"); });
+  const pk = mk?.alt?.poke; startFolkCycle(mk);
+  if (pk) $app.querySelectorAll(".map .fig").forEach(g => { if (g.dataset.say === pk || (/schaats/.test(pk) && /schaats/.test(g.dataset.say))) g.classList.add("poke"); });
 }
 
 // ═════════════════════════ Kalender : les jours d'affilée, le prochain cours, les congés ═════════════════════════
@@ -3749,5 +3763,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { folkWords, folkHint, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }
