@@ -271,7 +271,7 @@ const hush = () => clearTimeout(sayTimer);
 let speakId = 0, noVoiceShown = false, noVoiceOn = !new URLSearchParams(location.search).has("test");
 function noVoiceHint() {
   if (noVoiceShown || !noVoiceOn) return;
-  noVoiceShown = true;
+  noVoiceShown = true; diagLog?.("→ bulle « pas encore de voix néerlandaise » affichée");
   document.querySelector(".novoice")?.remove();
   const t = document.createElement("div");
   t.className = "novoice"; t.setAttribute("role", "status");
@@ -281,23 +281,41 @@ function noVoiceHint() {
   t.addEventListener("click", e => { const b = e.target.closest("[data-nv]"); if (!b) return; t.remove(); if (b.dataset.nv === "go") go("voix"); });
   document.body.append(t);
 }
+// Trois signes qu'on n'entend rien (vus sur Android quand la voix néerlandaise manque) :
+// - l'appareil répond par une erreur (autre que « coupé ») ;
+// - rien n'a commencé au bout de 3 s, même s'il prétend être en train de parler ;
+// - il annonce « fini » bien trop vite pour la phrase (moins d'un quart du temps normal).
+// Un son coupé par un autre son ou par un changement d'écran ne compte pas (speakId change avant de couper).
+const stopSpeech = () => { speakId++; try { speechSynthesis.cancel(); } catch {} };
+let diagLog = null;   // la page de diagnostic (?diag) note ce que répond l'appareil
 function speak(text, rate = 0) {
   hush();
   if (!text) return;
-  if (!("speechSynthesis" in window)) return noVoiceHint();
+  if (!("speechSynthesis" in window)) { diagLog?.("Cet appareil ne sait pas faire parler l'app (pas de synthèse vocale)."); return noVoiceHint(); }
   try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text), id = ++speakId;
+    stopSpeech();
+    const u = new SpeechSynthesisUtterance(text), id = speakId, t0 = Date.now();
     let started = false, cut = false;
+    const rt = rate || state.rate || 1, expected = text.length * 55 / rt;   // environ 55 ms par lettre à vitesse normale
     u.lang = nlVoice?.lang || "nl-BE"; if (nlVoice) u.voice = nlVoice;
-    u.rate = rate || state.rate || 1; u.pitch = 1.08;
-    u.onstart = () => { started = true; };
-    u.onerror = e => { if (["canceled", "interrupted"].includes(e?.error)) cut = true; else if (id === speakId && !started) noVoiceHint(); };   // coupé (autre son, changement d'écran) : rien à signaler
+    u.rate = rt; u.pitch = 1.08;
+    const mine = () => id === speakId && !cut;
+    u.onstart = () => { started = true; diagLog?.(`commencé (+${Date.now() - t0} ms)`); };
+    u.onend = () => {
+      const dt = Date.now() - t0; diagLog?.(`fini (+${dt} ms, attendu ~${Math.round(expected)} ms)`);
+      if (mine() && text.length >= 8 && dt < expected / 4) noVoiceHint();
+    };
+    u.onerror = e => {
+      diagLog?.(`erreur : ${e?.error || "?"} (+${Date.now() - t0} ms)`);
+      if (["canceled", "interrupted"].includes(e?.error)) cut = true; else if (id === speakId && !started) noVoiceHint();
+    };
+    diagLog?.(`▶ « ${text.slice(0, 40)} » · voix : ${nlVoice ? `${nlVoice.name} (${nlVoice.lang})` : "aucune choisie, langue nl-BE demandée"}`);
     speechSynthesis.speak(u);
-    // Rien n'a commencé au bout de 2,5 s (et on n'a pas relancé un autre son entre-temps) : pas de voix utilisable
-    // (« speaking » peut rester bloqué à vrai sans aucun son quand l'appareil n'a aucune voix néerlandaise)
-    setTimeout(() => { if (!started && !cut && id === speakId && (!speechSynthesis.speaking || !voiceList.length) && !document.hidden) noVoiceHint(); }, 2500);
-  } catch { noVoiceHint(); }
+    setTimeout(() => {
+      if (!started && mine()) diagLog?.(`rien n'a commencé après 3 s (en train de parler : ${speechSynthesis.speaking ? "oui" : "non"}, en attente : ${speechSynthesis.pending ? "oui" : "non"})`);
+      if (!started && mine() && !document.hidden) noVoiceHint();
+    }, 3000);
+  } catch (e) { diagLog?.(`plantage : ${e?.message}`); noVoiceHint(); }
 }
 const speakBtn = t => `<button class="speak" title="Écouter" aria-label="Écouter" data-say="${esc(t)}">${ICON.speak}</button>`;
 document.addEventListener("click", e => { const b = e.target.closest("[data-say]"); if (b) { e.stopPropagation(); speak(b.dataset.say, b.dataset.slow ? 0.7 : 0); } });
@@ -743,7 +761,7 @@ function bindStoryName(el) {
 function closeStory(finished = false) {
   const el = document.querySelector(".story");
   if (!el) return;
-  try { speechSynthesis.cancel(); } catch {}
+  stopSpeech();
   const planted = finished && storyList[storyAt]?.id === "graine";
   storyAt = -1;
   for (const n of document.body.children) n.inert = false;
@@ -3242,7 +3260,7 @@ function makeRecorder() {
     if (!slot || !voiceUrl) return;
     slot.innerHTML = `<button class="ghost" id="play-me">${ICON.speak}Écouter ma voix</button>`;
     document.getElementById("play-me").onclick = () => {
-      try { speechSynthesis.cancel(); } catch {}
+      stopSpeech();
       player?.pause(); player = new Audio(voiceUrl); player.play().catch(() => {});
     };
   };
@@ -3786,5 +3804,29 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+// ── Diagnostic de la voix (page cachée : l'adresse de l'app suivie de ?diag) ──
+// Montre les voix que l'appareil annonce, et ce qu'il répond quand on le fait parler (commencé, fini, erreur, en combien de temps).
+// Rien n'est envoyé nulle part : c'est juste affiché, pour une capture d'écran.
+function initDiag() {
+  if (document.getElementById("diag")) return;
+  const S = window.speechSynthesis, box = document.createElement("div");
+  box.id = "diag";
+  box.innerHTML = `<div class="dg-head"><b>Diagnostic de la voix</b><button class="ghost" id="dg-x" aria-label="Fermer">✕</button></div>
+    <p class="dg-info"></p><button class="cta" id="dg-say">Tester : « Dag! Ik ben Moeke Tulp. »</button>
+    <p class="dg-hint">Touche le bouton, attends 5 secondes, puis fais une capture d'écran. Le plus récent est en haut.</p><ul class="dg-log"></ul>`;
+  document.body.append(box);
+  const info = () => {
+    const all = S?.getVoices?.() || [], nl = all.filter(v => /^nl[-_]/i.test(v.lang));
+    box.querySelector(".dg-info").innerHTML = `${esc(navigator.userAgent)}<br><b>Synthèse vocale :</b> ${S ? "oui" : "non"} · <b>voix en tout :</b> ${all.length} · <b>néerlandaises :</b> ${nl.length}`
+      + nl.map(v => `<br>– ${esc(v.name)} · ${esc(v.lang)}${v.localService ? "" : " · en ligne"}${v === nlVoice ? " <b>← choisie</b>" : ""}`).join("");
+  };
+  info(); S?.addEventListener?.("voiceschanged", info);
+  const log = box.querySelector(".dg-log");
+  diagLog = m => { const li = document.createElement("li"); li.textContent = m; log.prepend(li); };
+  box.querySelector("#dg-say").onclick = () => { noVoiceShown = false; info(); speak("Dag! Ik ben Moeke Tulp."); };
+  box.querySelector("#dg-x").onclick = () => { box.remove(); diagLog = null; };
+}
+if (QS.has("diag")) initDiag();
+
+if (QS.has("test")) window.__oef = { initDiag, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }
