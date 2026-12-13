@@ -372,16 +372,26 @@ const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 
 const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 const f2 = n => Math.round(n * 100) / 100;
 let uid = 0;
+// Le drame des plantes qui ont soif (maquette : maquettes/plante-drame.html). Étape selon les jours sans eau d'affilée
+// (les jours où elle boit dans le watertoren ne comptent pas) : 1 = soupir, 2-3 = elle tangue, 4-7 = la tragédienne, 8-20 = elle se dessèche.
+const dramaOf = p => !p || p.dried ? 0 : p.dry >= 8 ? 4 : p.dry >= 4 ? 3 : p.dry >= 2 ? 2 : p.dry >= 1 || p.thirst ? 1 : 0;
+const DRAMA_MOOD = [null, "thirsty", "woozy", "faint", "limp"], DRAMA_DROOP = [0, .35, .75, 1, 1.25], DRAMA_TT = [0, .33, .6, .8, 1];
+const DR_SWEAT = `<path class="dr-sweat" d="M16.6 37c1.5 2.1 2.2 3.4 2.2 4.3a2.2 2.2 0 0 1-4.4 0c0-.9.7-2.2 2.2-4.3z" fill="#9cc3f0"/>`;
+const DR_DROPS = [24, 33, 42].map(x => `<path class="rv-drop" d="M${x} -6c1.8 2.6 2.7 4.1 2.7 5.2a2.7 2.7 0 0 1-5.4 0c0-1.1.9-2.6 2.7-5.2z" fill="#7cb6e6"/>`).join("");
+const DRAMA_ACC = ["", DR_SWEAT, DR_SWEAT,
+  `<g transform="translate(19 41.4) rotate(-3)"><g class="dr-compress"><path d="${LEAF}" transform="scale(1.6 .78)" fill="#b7cc8a" stroke="#8fa462" stroke-width=".6"/><path d="${VEIN}" transform="scale(1.6 .78)" stroke="#97a868" stroke-width=".8" fill="none"/></g></g>`,
+  `<g transform="translate(46 8)"><path class="dr-fall" d="${LEAF}" transform="scale(.7)" fill="#c2c4ad"/></g>`];
 // g : jours de pousse (0 graine → 14 fleur) · eng : engrais reçus (taille de la fleur) · thirst : jours sans eau
 function plantSVG(o = {}) {
   const g = Math.max(0, Math.min(14, o.g ?? 2)), eng = Math.min(2, o.eng || 0), dried = !!o.dried;
-  const thirst = dried ? 3 : Math.min(3, o.thirst || 0), d = dried ? 1 : thirst * .28, tt = thirst / 3;
+  const thirst = dried ? 3 : Math.min(3, o.thirst || 0), dr = dried ? 0 : o.drama || 0;
+  const d = dried ? 1 : dr ? DRAMA_DROOP[dr] : thirst * .28, tt = dr ? DRAMA_TT[dr] : thirst / 3, G = dr === 4 ? .55 : 0, gy = c => G ? mixHex(c, "#aeb0a2", G) : c;
   const mood = o.mood || "awake", ink = "#3a3a3a", LS = 1.45;
   const H = g === 0 ? 0 : 7 + (g - 1) * 4.3, H2 = H * (1 - d * .12);
   const bx = 32, by = 29, tip = [bx + d * H * .24, by - H2], c = [bx - d * 2, by - H2 * .55];
   const at = t => [(1 - t) ** 2 * bx + 2 * (1 - t) * t * c[0] + t * t * tip[0], (1 - t) ** 2 * by + 2 * (1 - t) * t * c[1] + t * t * tip[1]];
-  const stem = dried ? "#a7804f" : mixHex("#4f8a62", "#8f9a5a", tt);
-  const la = dried ? "#c9a46a" : mixHex("#7fbf8f", "#c6c98d", tt), lb = dried ? "#b8905f" : mixHex("#9ad3a6", "#d3d49c", tt);
+  const stem = dried ? "#a7804f" : gy(mixHex("#4f8a62", "#8f9a5a", tt));
+  const la = dried ? "#c9a46a" : gy(mixHex("#7fbf8f", "#c6c98d", tt)), lb = dried ? "#b8905f" : gy(mixHex("#9ad3a6", "#d3d49c", tt));
   const vein = dried ? "#9a7446" : mixHex("#5f9e6e", "#9aa064", tt);
   const leaf = (p, side, size, col, rot = 0, cls = "") =>
     `<g transform="translate(${f2(p[0])} ${f2(p[1])}) scale(${side} 1) rotate(${f2(-8 + d * 48 + rot)})"><g class="${cls}"><g transform="scale(${f2(size * LS)})"><path d="${LEAF}" fill="${col}"/><path d="${VEIN}" stroke="${vein}" stroke-width=".8" fill="none" stroke-linecap="round"/></g></g></g>`;
@@ -422,6 +432,9 @@ function plantSVG(o = {}) {
   const pot = o.pot === "big" ? `<path d="M10 34h44l-5 26H15z" fill="#f4ead8"/><rect x="8" y="27" width="48" height="9" rx="4.5" fill="#e3d3b6"/><path d="M13.6 54.4h36.8" stroke="#7aa6c9" stroke-width="2.4"/><path d="M14.2 57.4h35.6" stroke="#7aa6c9" stroke-width="1" opacity=".6"/>`
     : `<rect x="13" y="28" width="38" height="8" rx="4" fill="#e7b9a0"/><path d="M16 35h32l-4 23H20z" fill="#f2cdb6"/>`;
   const eyes = {
+    woozy: `<path d="M23.6 44.2a2.4 2.4 0 0 0 4.8 0zM35.6 44.2a2.4 2.4 0 0 0 4.8 0z" fill="${ink}"/><path d="M23 44.2h6M35 44.2h6" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`,
+    faint: `<path d="M23.4 44.2q2.6 2 5.2 0M35.4 44.2q2.6 2 5.2 0" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/><path d="M23 41.4l5-1.8M41 41.4l-5-1.8" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`,
+    limp: `<path d="M23.5 45q2.5 1 5 0M35.5 45q2.5 1 5 0" fill="none" stroke="${ink}" stroke-width="1.7" stroke-linecap="round"/>`,
     sleepy: `<path d="M23.5 44q2.5 2.2 5 0M35.5 44q2.5 2.2 5 0" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`,
     happy: `<path d="M23.5 45q2.5-3.2 5 0M35.5 45q2.5-3.2 5 0" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>`,
     oops: `<circle cx="26" cy="44.5" r="2.1" fill="${ink}"/><circle cx="38" cy="44.5" r="2.1" fill="${ink}"/><path d="M22.8 40.6l5.4-1.8M41.2 40.6l-5.4-1.8" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`,
@@ -430,6 +443,9 @@ function plantSVG(o = {}) {
     awake: `<circle cx="26" cy="44" r="2.3" fill="${ink}"/><circle cx="38" cy="44" r="2.3" fill="${ink}"/>`
   };
   const mouths = {
+    woozy: `<path d="M28.6 50.4q1.1-1.4 2.3 0t2.3 0t2.3 0" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`,
+    faint: `<ellipse cx="32" cy="50.6" rx="2.3" ry="2.8" fill="${ink}"/>`,
+    limp: `<path d="M29.6 50.8h4.8" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`,
     happy: `<path d="M28.5 48.5q3.5 4.5 7 0z" fill="${ink}"/>`,
     oops: `<path d="M28 50.5q1-1.6 2 0t2 0t2 0t2 0" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`,
     thirsty: `<ellipse cx="32" cy="50.2" rx="2" ry="1.7" fill="${ink}"/>`,
@@ -437,7 +453,7 @@ function plantSVG(o = {}) {
     sleepy: `<path d="M29.5 49q2.5 2.4 5 0" fill="none" stroke="${ink}" stroke-width="1.7" stroke-linecap="round"/>`,
     awake: `<path d="M29 49q3 3 6 0" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`
   };
-  const cheekOp = mood === "dried" ? .35 : .75;
+  const cheekOp = mood === "dried" || mood === "limp" ? .3 : .75;
   const cheeks = `<ellipse cx="21.5" cy="49" rx="3" ry="1.9" fill="#f2939b" opacity="${cheekOp}"/><ellipse cx="42.5" cy="49" rx="3" ry="1.9" fill="#f2939b" opacity="${cheekOp}"/>`;
   let acc = "";
   if (o.acc === "scarf") acc = `<path d="M13.6 32.4h36.8v4.8H13.6z" fill="#e0645c"/><path d="M18.5 32.4v4.8M24.5 32.4v4.8M30.5 32.4v4.8M36.5 32.4v4.8M42.5 32.4v4.8" stroke="#fff" stroke-width="1.6" opacity=".7"/><path d="M42.4 36.6l3.2 11.8 4.6-1.3-2.8-10.5z" fill="#e0645c"/><path d="M45.6 48.4l.7 2.3M47.8 47.8l.7 2.3M50 47.2l.7 2.3" stroke="#e0645c" stroke-width="1.1" stroke-linecap="round"/>`;
@@ -445,7 +461,10 @@ function plantSVG(o = {}) {
   let extra = "";
   if (mood === "happy") extra = `<path d="M6 18l1.2 2.6 2.6 1.2-2.6 1.2L6 25.6 4.8 23l-2.6-1.2 2.6-1.2zM58 12l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#f6d36b"/>`;
   if (mood === "oops") extra = `<path d="M50 28c1.8 2.6 2.6 4.2 2.6 5.3a2.6 2.6 0 0 1-5.2 0c0-1.1.8-2.7 2.6-5.3z" fill="#9cc3f0"/>`;
-  if (mood === "thirsty") extra = `<path d="M52 27c1.9 2.7 2.8 4.4 2.8 5.6a2.8 2.8 0 0 1-5.6 0c0-1.2.9-2.9 2.8-5.6z" fill="none" stroke="#7cb6e6" stroke-width="1.3" stroke-dasharray="2 1.6"/>`;
+  if (mood === "thirsty" && !dr) extra = `<path d="M52 27c1.9 2.7 2.8 4.4 2.8 5.6a2.8 2.8 0 0 1-5.6 0c0-1.2.9-2.9 2.8-5.6z" fill="none" stroke="#7cb6e6" stroke-width="1.3" stroke-dasharray="2 1.6"/>`;
+  // Le drame ne se joue que si la mine va avec (une plante « happy » dans une liste reste calme)
+  const act = dr && mood === DRAMA_MOOD[dr];
+  if (act) extra = DRAMA_ACC[dr];
   if (mood === "sleepy") extra = `<g class="zz"><text x="50" y="22" font-size="10" font-weight="800" fill="#9ad3a6" font-family="Nunito">z</text><text x="56" y="14" font-size="7.5" font-weight="800" fill="#9ad3a6" font-family="Nunito">z</text></g>`;
   const face = (o.acc === "shades" ? "" : eyes[mood] || eyes.awake) + cheeks + (mouths[mood] || mouths.awake);
   // Cadre ajusté à la hauteur de la plante : le pot garde la même taille à l'écran, quel que soit le stade
@@ -453,7 +472,7 @@ function plantSVG(o = {}) {
   if (g >= 11 && g < 14) top = Math.min(top, tip[1] - 2 * [4.8, 6, 7.2][g - 11] - 4);
   if (g >= 14) top = Math.min(top, tip[1] - 13 * FLOWER_SIZE[eng] - 6, eng >= 2 ? tip[1] - 26 : 0);
   top = Math.floor(Math.max(-78, top));
-  return `<svg class="mascot ${o.cls || ""}" viewBox="-12 ${top} 88 ${60 - top}" style="--vr:${f2((60 - top) / 134)}" aria-hidden="true">${s}${pot}${face}${acc}${extra}</svg>`;
+  return `<svg class="mascot ${o.cls || ""}${act ? ` dr${dr}` : ""}" viewBox="-12 ${top} 88 ${60 - top}" style="--vr:${f2((60 - top) / 134)}" aria-hidden="true"><g class="pl-body">${s}</g>${pot}${face}${acc}${extra}${o.after || ""}</svg>`;
 }
 const frNb = s => esc(s).replace(/ ([!?:;»])/g, "&nbsp;$1").replace(/« /g, "«&nbsp;");
 const buddy = (nl, fr, mood) => `<div class="buddy">${mascot(mood)}<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>`;
@@ -920,7 +939,7 @@ function simulate(until, now = nu()) {
       if (k < s.P.born || s.dried) continue;
       const need = goal * slot++;
       const mine = c === "c" ? "w" : t >= need + goal ? "w" : t >= need + PARTIAL ? "p" : isToday ? "" : c === "?" || c === "t" ? "t" : "m";
-      if (isToday) s.today = c === "c" ? "c" : mine;
+      if (isToday) { s.today = c === "c" ? "c" : mine; s.dryStart = s.dry; }   // dryStart : ses jours sans eau au début de la journée (pour le réveil)
       if (mine === "w") { s.g = Math.min(BLOOM, s.g + 1); s.thirst = 0; s.dry = 0; }
       else if (mine === "p") { s.thirst = isToday ? Math.max(0, s.thirst - 1) : 0; s.dry = 0; }
       else if (mine === "m") { s.g = Math.max(Math.min(s.g, 1), s.g - 2); s.thirst = Math.min(3, s.thirst + 1); if (++s.dry >= DRY_DAYS) s.dried = true; }
@@ -951,7 +970,7 @@ function life() {
 }
 const mainOf = () => life().main;
 const pName = () => nmOf(mainOf());
-const plantNow = (p = mainOf()) => p ? { g: p.g, eng: p.eng, thirst: p.thirst, dried: p.dried, color: p.color } : { g: 0, eng: 0, thirst: 0, dried: false, color: SEED0 };
+const plantNow = (p = mainOf()) => p ? { g: p.g, eng: p.eng, thirst: p.thirst, dried: p.dried, color: p.color, drama: dramaOf(p) } : { g: 0, eng: 0, thirst: 0, dried: false, color: SEED0 };
 const streak = () => life().streak;
 // Jeudi, à partir de 17u45 : « Was je in de les vandaag? »
 const askLesToday = () => { const t = nu(), k = dayKey(t); return isLesDay(t) && t >= atTime(t, LES.start) && state.les[k] === undefined && k >= (state.since || k); };
@@ -1162,6 +1181,11 @@ function plantSays(L, I) {
   if (L.wet) return night && lateNight() ? [L.alive.length > 1 ? `Slaapwel${nv}! We hebben allemaal genoeg water.` : `Slaapwel${nv}! Morgen geven we weer water.`, L.alive.length > 1 ? `Bonne nuit${nv} ! Nous avons toutes assez d'eau.` : `Bonne nuit${nv} ! Demain, on arrose à nouveau.`, "sleepy"]
     : ["Ik heb genoeg water! Nog een reeks? Misschien zit er een zaadje in!", "J'ai assez d'eau ! Encore une série ? Il y a peut-être une graine dedans !", "happy"];
   if (L.today === "p") return ["Merci! Nog een beetje water en ik groei.", "Merci ! Encore un peu d'eau et je grandis."];
+  const dr = dramaOf(M), left = DRY_DAYS - M.dry;
+  if (dr === 4) return [`Mijn laatste wens: een glaasje water… Nog ${left} dag${left > 1 ? "en" : ""}.`, `Mon dernier vœu : un verre d'eau… Encore ${left} jour${left > 1 ? "s" : ""} sans eau et je sèche.`];
+  if (dr === 3) return mix01(k + M.id) < .5 ? ["Ach! Ik bezwijk! Zeg aan de cactus dat ik hem graag zag…", "Ah ! Je succombe ! Dis au cactus que je l'aimais…"]
+    : ["Ik zie een wit licht… Is dat de watertoren?", "Je vois une lumière blanche… C'est le château d'eau ?"];
+  if (dr === 2) return ["Ik hang er maar slapjes bij… Een beetje water, alstublieft?", "Je suis toute molle… Un peu d'eau, s'il te plaît ?"];
   if (M.thirst >= 2) return ["Ik hang er maar slapjes bij… Geef je me wat water?", "Je suis toute molle… Tu me donnes un peu d'eau ?"];
   if (M.thirst === 1) return M.g >= 2 ? ["Oei, gisteren kreeg ik geen water… Ik ben een blaadje kwijt.", "Aïe, hier je n'ai pas eu d'eau… J'ai perdu une feuille."]
     : ["Oei, gisteren kreeg ik geen water… Geef je me wat?", "Aïe, hier je n'ai pas eu d'eau… Tu m'en donnes un peu ?"];
@@ -1355,8 +1379,8 @@ function bindEng(after) {
 // ── Les dessins : une plante du jardin, une plante en grand pot ──
 function mascotOf(p, mood, cls = "", extra = {}) {
   const P = plantNow(p ?? null), S = seasonOf(), night = isNight();
-  mood ||= P.dried ? "dried" : P.thirst ? "thirsty" : night && lateNight() ? "sleepy" : "awake";
-  const acc = S.name === "winter" ? "scarf" : S.name === "zomer" && !night && !["sleepy", "dried", "thirsty", "oops"].includes(mood) ? "shades" : "";
+  mood ||= P.dried ? "dried" : P.drama ? DRAMA_MOOD[P.drama] : night && lateNight() ? "sleepy" : "awake";
+  const acc = S.name === "winter" ? "scarf" : S.name === "zomer" && !night && !["sleepy", "dried", "thirsty", "woozy", "faint", "limp", "oops"].includes(mood) ? "shades" : "";
   return plantSVG({ ...P, mood, cls, acc, ...extra });
 }
 function mascot(mood, cls = "", extra = {}) { return mascotOf(mainOf(), mood, cls, extra); }
@@ -1397,7 +1421,7 @@ function seedCard(c, L) {
 function gardenPanel(p, L) {
   const nm = esc(cap(nmOf(p))), [stNl, stFr] = plantStage(p), idx = L.alive.indexOf(p), j = BLOOM - p.g, s = j > 1 ? "s" : "";
   const note = p.dried ? `Elle a séché après trois semaines sans eau.${L.alive.length ? " Tu peux la retirer pour faire de la place." : " Une graine gratuite t'attend."}`
-    : p.g < BLOOM ? `Encore ${j} jour${s} arrosé${s} avant la fleur.${p.thirst ? " Elle a soif !" : ""}${idx > 0 ? ` Elle boit après ${et(L.alive.slice(0, idx).map(nmOf))} : ${state.goal * (idx + 1)} réponses par jour pour l'arroser.` : ""}`
+    : p.g < BLOOM ? `Encore ${j} jour${s} arrosé${s} avant la fleur.${p.dry >= 8 ? ` Encore ${DRY_DAYS - p.dry} jour${DRY_DAYS - p.dry > 1 ? "s" : ""} sans eau et elle sèche !` : p.thirst ? " Elle a soif !" : ""}${idx > 0 ? ` Elle boit après ${et(L.alive.slice(0, idx).map(nmOf))} : ${state.goal * (idx + 1)} réponses par jour pour l'arroser.` : ""}`
     : `Elle a fleuri !${p.eng < 2 ? " Un engrais rendrait sa fleur encore plus belle." : ""} Rempote-la pour qu'elle rejoigne Mijn tuin.`;
   const wait = !engFull(p) && engWait(p.id), canGive = L.stock > 0 && !engFull(p) && !wait;
   return `<section class="panel plant-panel" data-plant data-id="${p.id}">
@@ -2227,6 +2251,9 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   const bud = fb.g < 11 && fg >= 11 && fg < BLOOM, bloomed = fb.g < BLOOM && fg >= BLOOM;
   const fi = L.alive.indexOf(F), left = Math.max(0, goal * (fi + 1) - th.total), nog = `${left} réponse${left > 1 ? "s" : ""}`;
   const together = newly.length > 1;
+  // Le réveil : une plante faisait son drame (2 jours sans eau ou plus) et cette séance vient de l'arroser.
+  // Si plusieurs se réveillent, c'est la plus dramatique qui parle.
+  const R = pot || exam ? null : newly.filter(p => p.dryStart >= 2).sort((a, b) => b.dryStart - a.dryStart)[0] || null, revived = !!R;
   // Le petit air de fin : plus festif pour une fleur, un bouton ou un examen réussi
   if (asked) { if (bloomed || bud || passed) sfx("bloom"); else if (watered || qres) sfx("water"); }
   const nv = myName() ? `, ${myName()}` : "";   // ton prénom, pour le merci et le bravo
@@ -2237,6 +2264,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
     : bloomed ? ["Kijk, ik bloei!", "Regarde, je fleuris !", "happy"]
     : bud ? ["Kijk, een knopje!", "Regarde, un bouton de fleur !", "happy"]
     : prepDone ? (lesToday ? ["Tot straks in de les!", "À tout à l'heure au cours !", "happy"] : ["Tot morgen in de les!", "À demain au cours !", "happy"])
+    : revived ? ["Ik leef nog! Merci, merci!", "Je suis vivante ! Merci, merci !", "happy"]
     : together ? [`Amai, we hebben ${newly.length === 2 ? "allebei" : "allemaal"} genoeg water!`, `Waouh, nous avons ${newly.length === 2 ? "toutes les deux" : "toutes"} assez d'eau !`, "happy"]
     : watered && leaf ? ["Amai, ik heb genoeg water! Kijk, een nieuw blaadje!", "Waouh, j'ai assez d'eau ! Regarde, une nouvelle feuille !", "happy"]
     : watered ? [`Mmm, lekker! Dank je wel${nv}. Ik heb genoeg water voor vandaag.`, `Miam ! Merci beaucoup${nv}. J'ai assez d'eau pour aujourd'hui, je grandis.`, "happy"]
@@ -2254,8 +2282,9 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   const eng = asked && L.foundToday && L.stock > 0 && state.engSeen !== k && !L.dried;
   const toTower = !exam && !pot && L.wet && examState(L) === "ready";
   const seedC = seed ? seed.c : qres?.r.startsWith("seed:") ? qres.r.slice(5) : null;
-  const who = pot ? { name: pot.name } : F;
-  const pic = pot ? potSVG(pot, mood, "bounce") : mascotOf(F, mood, watered || bloomed || passed ? "bounce" : "", { newLeaf: leaf, bloom: bloomed });
+  const who = pot ? { name: pot.name } : R || F;
+  const pic = pot ? potSVG(pot, mood, "bounce") : revived ? `<span class="revive">${mascotOf(was(R.id), DRAMA_MOOD[dramaOf(was(R.id))] || "thirsty", "rv-old", { after: DR_DROPS })}${mascotOf(R, "happy", "rv-new")}</span>`
+    : mascotOf(F, mood, watered || bloomed || passed ? "bounce" : "", { newLeaf: leaf, bloom: bloomed });
   $app.innerHTML = `${vine ? `<div class="sess-top done-top">${vineBox(vine.done, vine.total)}</div>` : ""}<div class="qcard done">
     <div class="done-plant" data-plant><button class="ph-plant" data-tap aria-label="Chatouiller ${esc(nmOf(who))}">${pic}${pnameTag(who)}</button>
       <div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>
