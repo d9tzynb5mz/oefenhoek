@@ -18,7 +18,7 @@ const state = readLocal() || {};
 state.srs ??= {};            // clé d'élément -> { box, due, lapses, last }
 state.history ??= [];        // { date, ok, total }
 state.newLog ??= {};         // date -> nouveautés introduites
-state.newPerDay ??= 20;
+state.newPerDay ??= 20;         // plus utilisé depuis le 13 décembre (la séance mêle elle-même questions jamais posées et à revoir)
 state.goal ??= 20;           // réponses par jour pour arroser la plante
 state.xp ??= 0;
 state.mode ??= "sun";        // sun (lever / coucher du soleil) | auto (comme l'appareil) | light | dark
@@ -182,9 +182,10 @@ function levelOf(xp) {
 function grade(it, result) {
   const first = !state.srs[it.key];
   const s = state.srs[it.key] || { box: 0, lapses: 0 };
-  if (result === true) s.box = Math.min(s.box + 1, INTERVALS.length - 1);
+  // Tout a déjà été vu en cours : réussie dès la première fois, elle est connue et revient dans 3 jours
+  if (result === true) s.box = first ? 2 : Math.min(s.box + 1, INTERVALS.length - 1);
   else if (result === false) { s.box = Math.max(0, s.box - 2); s.lapses = (s.lapses || 0) + 1; }
-  s.due = startOfToday() + INTERVALS[s.box] * DAY;
+  s.due = startOfToday() + Math.max(1, INTERVALS[s.box]) * DAY;   // ratée : reprise dans la séance, puis demain (pas dans la séance d'après)
   s.last = Date.now();
   state.srs[it.key] = s;
   if (first) state.newLog[dayKey()] = newToday() + 1;
@@ -1888,10 +1889,10 @@ document.getElementById("home-link").onclick = () => go("plant");
 addEventListener("hashchange", () => { const h = location.hash.slice(1), v = ALIAS[h] || h; if ((v !== view || SCROLL_TO[h]) && VIEWS[v]) go(h, false); });
 
 // ═════════════════════════ Séances ═════════════════════════
-// Nouveautés : chaque leçon cochée à tour de rôle, en alternant les types
+// Questions jamais posées (tout a déjà été vu en cours) : chaque leçon cochée à tour de rôle, en alternant les types
 function newQueue(pool) {
   const perLesson = LESSONS.filter(l => state.selected.includes(l.id)).map(l => {
-    const groups = ["vocab", "phrase", "trou", "qcm", "verbe"].map(k => pool.filter(it => it.lesson === l && it.kind === k && isNew(it)));
+    const groups = ["vocab", "phrase", "trou", "qcm", "verbe"].map(k => shuffle(pool.filter(it => it.lesson === l && it.kind === k && isNew(it))));
     const out = [];
     while (groups.some(g => g.length)) for (const g of groups) if (g.length) out.push(g.shift());
     return out;
@@ -1900,23 +1901,21 @@ function newQueue(pool) {
   while (perLesson.some(q => q.length)) for (const q of perLesson) if (q.length) out.push(q.shift());
   return out;
 }
+// Une séance : 20 questions, ou jusqu'à 40 s'il en faut plus pour arroser tout le rebord.
+// Environ la moitié jamais posées (plus s'il y a peu à revoir), le reste à revoir, en commençant par le moins connu.
+const SESSION_MIN = 20, SESSION_MAX = 40;
 function dailyPlan() {
-  const pool = items();
-  const due = pool.filter(isDue).sort((a, b) => srsOf(a).box - srsOf(b).box || srsOf(a).due - srsOf(b).due).slice(0, 40);
-  const fresh = newQueue(pool).slice(0, Math.max(0, state.newPerDay - newToday()));
-  return { pool, due, fresh };
+  const pool = items(), L = life(), h = todayH();
+  const left = Math.max(0, (h.goal || state.goal) * L.alive.length - h.total);
+  const size = Math.max(SESSION_MIN, Math.min(SESSION_MAX, left));
+  const dueAll = pool.filter(isDue).sort((a, b) => srsOf(a).box - srsOf(b).box || srsOf(a).due - srsOf(b).due), freshAll = newQueue(pool);
+  const nf = Math.min(freshAll.length, Math.max(Math.ceil(size / 2), size - dueAll.length));
+  return { pool, due: dueAll.slice(0, size - nf), fresh: freshAll.slice(0, nf) };
 }
-const needsIntro = it => it.kind === "vocab" || it.kind === "phrase" || it.kind === "verbe";
-// Par groupes de 3 nouveautés : présentation, 3 révisions, puis les 3 questions
+// Les questions jamais posées et celles à revoir, en alternance (plus de cartes de présentation : tout a été vu en cours)
 function buildQueue(fresh, others) {
-  const rest = [...others], q = [];
-  for (let g = 0; g < fresh.length; g += 3) {
-    const grp = fresh.slice(g, g + 3);
-    grp.filter(needsIntro).forEach(it => q.push({ it, intro: true }));
-    q.push(...rest.splice(0, 3).map(it => ({ it })));
-    q.push(...shuffle(grp).map(it => ({ it })));
-  }
-  q.push(...rest.map(it => ({ it })));
+  const a = shuffle([...fresh]), b = [...others], q = [];
+  while (a.length || b.length) { if (a.length) q.push({ it: a.shift() }); if (b.length) q.push({ it: b.shift() }); }
   return q;
 }
 function startDaily() {
@@ -1946,8 +1945,8 @@ function practice(placeId, source = placeId) {
 let oralLeft = 5;   // questions à voix haute encore possibles dans cette séance
 function makeQuestion(it, pool) {
   const box = srsOf(it)?.box || 0;
-  // À voix haute, si tu peux parler : des phrases déjà rencontrées et des mots bien connus, 5 par séance au plus
-  if (talkOn() && oralLeft > 0 && ((it.kind === "phrase" && box >= 1 && Math.random() < 0.35) || (it.kind === "vocab" && box >= 2 && Math.random() < 0.2))) {
+  // À voix haute, si tu peux parler : des expressions (toutes vues en cours) et des mots bien connus, 5 par séance au plus
+  if (talkOn() && oralLeft > 0 && ((it.kind === "phrase" && Math.random() < 0.35) || (it.kind === "vocab" && box >= 2 && Math.random() < 0.2))) {
     oralLeft--;
     const nl = it.kind === "vocab" ? withArt(it) : it.nl;
     return { type: "oral", it, label: "Dis-le à voix haute", prompt: esc(it.fr) + (it.kind === "vocab" && it.article ? `<span class="hint">avec de / het</span>` : ""), show: nl, say: nl };
@@ -2034,7 +2033,6 @@ const vineBox = (done, total) => `<div class="vine" id="vine" role="progressbar"
 const SAY = {
   start: ["Allee, daar gaan we!", "Allez, c'est parti !"],
   think: [["Hmm… jij kan dat!", "Tu peux le faire !"], ["Neem je tijd.", "Prends ton temps."], ["Even nadenken…", "On réfléchit un instant…"], ["Komaan, probeer maar!", "Allez, essaie !"]],
-  nieuw: { vocab: ["Een nieuw woordje!", "Un nouveau mot !"], phrase: ["Een nieuwe uitdrukking!", "Une nouvelle expression !"], verbe: ["Een nieuw werkwoord!", "Un nouveau verbe !"] },
   cheer: [["Amai, goed zo!", "Waouh, bien joué !"], ["Straf!", "Impressionnant !"], ["Allee, zo gaat dat!", "Allez, c'est comme ça qu'on fait !"], ["Super, dat zit erin!", "Super, c'est acquis !"], ["Chapeau!", "Chapeau !"]],
   almost: ["Bijna! Nog een klein detail.", "Presque ! Il manque un petit détail."],
   again: ["Geen erg, we zien dat straks nog eens.", "Pas grave, on le revoit tout à l'heure."],
@@ -2092,13 +2090,7 @@ function runSession(queue, pool, again, back, opts = {}) {
   function step() {
     keyHandler = null;
     if (i >= queue.length) return finish();
-    const { it, intro } = queue[i];
-    if (intro) {
-      showIntro(it, top(), () => { addXp(2); next(); });
-      bindQuit(); vineNow();
-      setBuddy(null, "", SAY.nieuw[it.kind] || SAY.nieuw.vocab);
-      return;
-    }
+    const { it } = queue[i];
     const onAnswer = result => {
       asked++;
       let say;
@@ -2140,25 +2132,6 @@ function runSession(queue, pool, again, back, opts = {}) {
   step();
 }
 
-function showIntro(it, top, onNext) {
-  let body;
-  if (it.kind === "verbe") {
-    body = `<div class="prompt">${esc(it.inf)} ${speakBtn(it.inf)}</div><p class="sub-prompt">${esc(it.fr)}</p>
-      <div class="verb-row"><span><small>OVT sing.</small>${esc(it.sg.join(" / "))}</span><span><small>OVT plur.</small>${esc(it.pl.join(" / "))}</span>
-      <span><small>Participe</small>${esc(ppLine(it))}</span></div>`;
-  } else {
-    const nl = it.kind === "vocab" ? withArt(it) : it.nl;
-    body = `<div class="prompt">${esc(nl)} ${speakBtn(nl)}</div><p class="sub-prompt">${esc(it.fr)}</p>
-      ${it.ex ? `<p class="ex">« ${esc(it.ex)} » ${speakBtn(it.ex)}</p>` : ""}`;
-  }
-  $app.innerHTML = `${top}<div class="qcard"><div class="kind new">Nieuw · ${esc(it.lesson.titre)}</div>${body}
-    <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="cta" id="next">C'est noté</button></div></div>
-    <div class="sess-buddy" id="sb" aria-hidden="true"></div>`;
-  speak(it.kind === "verbe" ? verbSpeech(it) : it.nl);
-  document.getElementById("next").onclick = onNext;
-  document.getElementById("next").focus();
-  keyHandler = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNext(); } else if (e.key === "Escape") document.getElementById("quit")?.click(); };
-}
 
 // ── Où est l'erreur : ta réponse et la bonne, lettre par lettre ──
 // Les majuscules, les accents et la ponctuation ne comptent pas (comme pour la correction).
@@ -2497,7 +2470,7 @@ function home() {
   const cta = L.dried ? "" : !L.allWet ? `<button class="cta" id="go-water">Arroser ${esc(et(thirsty.map(nmOf)))} · ${minutes} min</button>${L.wet && ex === "ready" ? `<button class="ghost" data-go="watertoren">De watertoren</button>` : ""}`
     : ex === "ready" ? `<button class="cta" data-go="watertoren">Passer à De watertoren</button><button class="ghost" id="go-water">${more}${SEED_HINT}</button>`
     : `<button class="ghost" id="go-water">${more}${SEED_HINT}</button>`;
-  const lead = n ? `<b>${due.length}</b> à revoir · <b>${fresh.length}</b> nouveauté${fresh.length > 1 ? "s" : ""}` : "Rien de prévu aujourd'hui : une série dans tout ce que tu as vu.";
+  const lead = n ? `<b>${due.length}</b> à revoir · <b>${fresh.length}</b> jamais posée${fresh.length > 1 ? "s" : ""}` : "Rien de prévu aujourd'hui : une série dans tout ce que tu as vu.";
   const pots = state.pots, asking = potsAsking().length;
   const others = L.plants.filter(p => p !== M);
   const row = others.length ? `<div class="garden-row">${others.map(p => `<button class="gr-plant" data-tap data-who="${esc(nmOf(p))}" aria-label="Chatouiller ${esc(nmOf(p))}">${mascotOf(p)}${pnameTag(p)}${p.dried ? "" : `<i class="gr-w" title="${esc(DAY_FR[p.today] ?? "")}">${drop(p.wet ? "full" : p.today === "p" ? "half" : "empty")}</i>`}</button>`).join("")}</div>` : "";
@@ -3305,8 +3278,6 @@ function thuis() {
       <h2 class="sec">Réglages</h2>
       <p class="row"><label for="my-name">Ton prénom</label><input type="text" id="my-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Pas de prénom" value="${esc(myName())}"></p>
       <p class="note">Moeke Tulp et tes plantes l'utilisent de temps en temps. Il reste sur ce téléphone.</p>
-      <p class="row"><label for="npd">Nouveautés par jour</label>
-        <select id="npd">${[10, 20, 30, 50].map(v => `<option ${v === state.newPerDay ? "selected" : ""}>${v}</option>`).join("")}</select></p>
       <p class="row"><label for="goal">Arrosage quotidien</label>
         <select id="goal">${[...new Set([10, 20, 30, 50, state.goal])].sort((x, y) => x - y).map(v => `<option value="${v}" ${v === state.goal ? "selected" : ""}>${v} réponses</option>`).join("")}</select></p>
       <p class="row"><label for="mode">Jour ou nuit</label>
@@ -3351,7 +3322,6 @@ function thuis() {
     state.selected = [...$app.querySelectorAll("[data-lesson]:checked")].map(c => c.dataset.lesson);
     save("profil"); thuis();
   });
-  document.getElementById("npd").onchange = e => { state.newPerDay = +e.target.value; save("profil"); };
   document.getElementById("goal").onchange = e => {
     state.goal = +e.target.value;
     const h = state.history.find(h => h.date === todayKey()); if (h) h.goal = state.goal;
@@ -3488,5 +3458,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }
