@@ -631,11 +631,11 @@ function storyScreens() {
         <button class="cta st-listen" data-say="Dag! Ik ben Moeke Tulp. Alles goed met jou?" ${nlVoice ? "" : "disabled"}>${ICON.speak}Écouter Moeke</button>
         ${voiceWhy()}<h3 class="vg-h">Gratuit, à télécharger une seule fois</h3>${stSeg()}${voiceSteps(storyPlat)}` },
     { id: "sauvegarde", mood: "wink",
-      nl: "Ik woon in je telefoon. Maak af en toe een back-up!", fr: "J'habite dans ton téléphone. Fais une sauvegarde de temps en temps !",
+      nl: "Ik woon in dit toestel. Maak af en toe een back-up!", fr: "J'habite dans cet appareil. Fais une sauvegarde de temps en temps !",
       card: () => `<h2>Ta progression</h2>
         <div class="st-save">${ST_ICON.phone}${ST_ICON.arrow}${ST_ICON.file}${ST_ICON.arrow}${ST_ICON.phone}</div>
-        <p>Tout reste sur ce téléphone : rien n'est envoyé sur internet.</p>
-        <p>Si tu changes de téléphone, ou si tu supprimes l'app, garde une <b>sauvegarde</b> : Thuis › Sauvegarde. Je te le rappellerai toutes les deux semaines.</p>` },
+        <p>Tout reste sur cet appareil : rien n'est envoyé sur internet.</p>
+        <p>Si tu changes d'appareil, ou si tu supprimes l'app, garde une <b>sauvegarde</b> : Thuis › Sauvegarde. Je te le rappellerai de temps en temps.</p>` },
     fresh ? { id: "graine", mood: "happy", wave: true, seed: true, last: "Planter ma graine",
       nl: "Hier is een zaadje van mij. Zorg er goed voor!", fr: "Voici une petite graine de moi. Prends-en bien soin !",
       card: () => `<h2>À toi de jouer</h2>
@@ -1311,7 +1311,7 @@ function askCard(L) {
       <div class="row"><button class="cta" data-repot="${ripe.id}">Rempoter ${nm}</button><button class="ghost" data-later="${ripe.id}">Plus tard</button></div></div></section>`; }
   if (L.foundToday && L.stock > 0 && state.engSeen !== k) return engCard(L);
   if (backupDue()) return `<section class="card ask"><p class="big">Maak je even een back-up van mij?</p>
-    <p class="fr">${frNb(`Sauvegarde ta progression dans un fichier (Fichiers, iCloud…) : si tu changes de téléphone ou supprimes l'app, tu récupères tout.${state.backupAt ? ` Dernière sauvegarde : le ${dateFr(fromKey(state.backupAt))}.` : ""}`)}</p>
+    <p class="fr">${frNb(`Garde une copie de ta progression dans un fichier, sur ton appareil ou dans ton espace en ligne : si tu changes d'appareil ou supprimes l'app, tu récupères tout.${state.backupAt ? ` Dernière sauvegarde : le ${dateFr(fromKey(state.backupAt))}.` : ""}`)}</p>
     <div class="row"><button class="cta" id="bk-ask">Sauvegarder</button><button class="ghost" id="bk-later">Plus tard</button></div></section>`;
   return "";
 }
@@ -1386,15 +1386,18 @@ function bindAsk(after) {
 }
 
 // ── Sauvegarde dans un fichier ──
-// La progression n'existe que sur l'appareil : toutes les deux semaines (dès qu'il y a de quoi perdre), la plante demande une copie.
+// La progression n'existe que sur l'appareil : la plante demande une copie après les 60 premières réponses,
+// puis une fois par mois s'il y a de quoi perdre (100 réponses depuis la dernière). « Plus tard » : une semaine de calme.
+const BACKUP_FIRST = 60, BACKUP_DAYS = 30, BACKUP_ANS = 100, BACKUP_LATER = 7;
+const answersSince = key => state.history.filter(h => !key || h.date > key).reduce((n, h) => n + h.total, 0);
 function backupDue() {
-  const t = fromKey(todayKey()), answers = state.history.reduce((n, h) => n + h.total, 0);
-  if (answers < 60) return false;
-  if (state.backupLater && daysBetween(fromKey(state.backupLater), t) < 3) return false;
-  return !state.backupAt || daysBetween(fromKey(state.backupAt), t) >= 14;
+  const t = fromKey(todayKey()), last = state.backupAt;
+  if (state.backupLater && daysBetween(fromKey(state.backupLater), t) < BACKUP_LATER) return false;
+  if (!last) return answersSince() >= BACKUP_FIRST;
+  return daysBetween(fromKey(last), t) >= BACKUP_DAYS && answersSince(last) >= BACKUP_ANS;
 }
 const backupLine = () => state.backupAt
-  ? `Dernière sauvegarde : le ${dateFr(fromKey(state.backupAt))}${daysBetween(fromKey(state.backupAt), fromKey(todayKey())) >= 14 ? ", il est temps d'en refaire une." : "."}`
+  ? `Dernière sauvegarde : le ${dateFr(fromKey(state.backupAt))}${backupDue() ? ", il est temps d'en refaire une." : "."}`
   : "Aucune sauvegarde pour l'instant.";
 function downloadFile(file) {
   const url = URL.createObjectURL(file), a = document.createElement("a");
@@ -3349,7 +3352,7 @@ function thuis() {
       <div id="install-slot"></div>
       <div class="backup">
         <h3>Sauvegarde</h3>
-        <p class="note">Ta progression est enregistrée seulement sur cet appareil. Garde-en une copie dans un fichier (Fichiers, iCloud Drive, Google Drive…) : si tu changes de téléphone ou supprimes l'app, tu récupères tout.</p>
+        <p class="note">Ta progression est enregistrée seulement sur cet appareil. Garde-en une copie dans un fichier, sur ton appareil ou dans ton espace en ligne : si tu changes d'appareil ou supprimes l'app, tu récupères tout.</p>
         <p class="note"><b>${backupLine()}</b></p>
         <div class="row"><button class="cta" id="bk-save">Sauvegarder dans un fichier</button>
           <label class="ghost bk-open">Restaurer un fichier<input type="file" id="bk-file" accept="application/json,.json,text/plain"></label></div>
