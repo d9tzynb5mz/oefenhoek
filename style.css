@@ -243,6 +243,16 @@ details.fiche > summary::before { width: 24px; height: 24px; vertical-align: -6p
 @keyframes tilt { 0% { transform: rotate(0); } 35% { transform: rotate(-11deg); } 65% { transform: rotate(-3deg); } 100% { transform: rotate(-7deg); } }
 .combo { flex: none; font: 600 16px Fredoka, sans-serif; color: var(--accent); min-width: 52px; text-align: right; }
 .combo.pop { animation: pop .35s ease; }
+/* L'examen : les pastilles des erreurs encore permises, et Moeke en juf */
+.lives { flex: none; display: inline-flex; gap: 5px; align-items: center; min-width: 52px; justify-content: flex-end; }
+.lives i { width: 13px; height: 13px; border-radius: 50%; background: #e0605a; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .15); }
+.lives i.off { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
+.lives i.lost { animation: pop .35s ease; }
+.sb-pic .moeke { height: 128px; width: auto; display: block; }
+.done-plant .juf-pic { flex: none; }
+.done-plant .juf-pic .moeke { height: 150px; width: auto; display: block; }
+.mk-wag { transform-box: view-box; transform-origin: 46px 112px; animation: mk-wag .45s ease-in-out 3; }
+@keyframes mk-wag { 0%, 100% { rotate: 0deg; } 50% { rotate: -14deg; } }
 @keyframes pop { 50% { transform: scale(1.35); } }
 .qcard { background: var(--card); border-radius: 30px; padding: 28px 26px 24px; box-shadow: var(--shadow); max-width: 760px; margin: 0 auto; }
 .kind { font-size: 13px; font-weight: 800; color: var(--accent); text-align: center; letter-spacing: .03em; text-transform: uppercase; }

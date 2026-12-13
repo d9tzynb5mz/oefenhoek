@@ -481,6 +481,7 @@ const buddy = (nl, fr, mood) => `<div class="buddy">${mascot(mood)}<div class="b
 
 // ═════════════════════════ L'histoire de Moeke Tulp (premier lancement, à revoir dans Thuis) ═════════════════════════
 // Moeke Tulp, la moederplant de l'Oefentuin : une grande tulipe à trois fleurs, avec ses lunettes, dans un pot « boerenbont ».
+// À l'examen du watertoren, elle devient « juf » (humeurs strict, doubt, tss, tease, proud) : maquettes/examen-juf.html
 // « Moeke » = maman en flamand. Maquette : maquettes/moeke-tulp.html
 function bloemetje(x, y, r) {   // une petite fleur du pot boerenbont
   let g = "";
@@ -500,18 +501,29 @@ function moekeSVG(mood = "talk", o = {}) {
   const mouths = {
     talk: `<path d="M93 203.5q7 9.5 14 0z" fill="${ink}"/><ellipse cx="100" cy="207" rx="3.4" ry="1.5" fill="#f28b9b"/>`,
     happy: `<path d="M92 203q8 10 16 0z" fill="${ink}"/><ellipse cx="100" cy="207.3" rx="4" ry="1.7" fill="#f28b9b"/>`,
-    smile: `<path d="M93 204q7 6.5 14 0" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`
+    smile: `<path d="M93 204q7 6.5 14 0" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`,
+    flat: `<path d="M93.5 205h13" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`,
+    smirk: `<path d="M93 206.5q8 2 14-4.5" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`,
+    oh: `<ellipse cx="100" cy="206" rx="3.1" ry="3.8" fill="${ink}"/>`,
+    tongue: `<path d="M92 203q8 8.5 16 0z" fill="${ink}"/><path d="M99.5 206.2h8.6v2.6a4.3 4.3 0 0 1-8.6 0z" fill="#f28b9b"/><path d="M103.8 206.6v3" stroke="#d96f80" stroke-width="1" stroke-linecap="round"/>`
   };
-  const [e, m] = { talk: ["awake", "talk"], happy: ["happy", "happy"], wink: ["wink", "smile"] }[mood] || ["awake", "smile"];
-  const sparks = mood === "happy" ? `<g fill="#f6d36b"><path class="mk-spark" d="M34 44l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z"/><path class="mk-spark" d="M166 40l1.2 2.7 2.7 1.2-2.7 1.2-1.2 2.7-1.2-2.7-2.7-1.2 2.7-1.2z"/><path class="mk-spark" d="M170 128l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z"/></g>` : "";
-  return `<svg class="moeke" viewBox="18 14 164 230" aria-hidden="true">${sparks}
+  // Moeke en juf (l'examen du watertoren) : sourcils, toque et baguette
+  const BROWS = { strict: "M77 176.5l15 4.5M123 176.5l-15 4.5", doubt: "M77 179.5h14M109 177q7-7.5 15-2", tss: "M77 175l15 6M123 175l-15 6",
+    tease: "M77 178.5q7-5 14 0M109 178.5q7-5 14 0", proud: "M77 178.5q7-4 14-1M109 176.5q7-4 14 1.5" };
+  const juf = BROWS[mood];
+  const [e, m] = { talk: ["awake", "talk"], happy: ["happy", "happy"], wink: ["wink", "smile"],
+    strict: ["awake", "flat"], doubt: ["awake", "smirk"], tss: ["awake", "oh"], tease: ["wink", "tongue"], proud: ["happy", "smirk"] }[mood] || ["awake", "smile"];
+  const sparks = mood === "happy" || mood === "proud" ? `<g fill="#f6d36b"><path class="mk-spark" d="M34 44l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z"/><path class="mk-spark" d="M166 40l1.2 2.7 2.7 1.2-2.7 1.2-1.2 2.7-1.2-2.7-2.7-1.2 2.7-1.2z"/><path class="mk-spark" d="M170 128l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z"/></g>` : "";
+  const stick = juf ? `<g class="${mood === "tss" ? "mk-wag" : ""}"><path d="M46 112L23 38" stroke="#8a6446" stroke-width="3.4" stroke-linecap="round"/><circle cx="23" cy="38" r="3.4" fill="#fff" stroke="#8a6446" stroke-width="1.6"/></g>` : "";
+  const cap = juf ? `<path d="M88.5 29.5v7.5q11.5 6 23 0v-7.5" fill="#2f3540"/><path d="M75 27L100 17L125 27L100 37Z" fill="#3b4250"/><path d="M100 27L119 31.5V41" fill="none" stroke="#f6c453" stroke-width="1.8" stroke-linecap="round"/><circle cx="119" cy="42.5" r="2.4" fill="#f6c453"/>` : "";
+  return `<svg class="moeke${juf ? " juf" : ""}" viewBox="18 14 164 230" aria-hidden="true">${sparks}${stick}
     <path d="M46 156Q100 140 154 156Z" fill="#8a6446"/>
     <path d="M86 156C66 138 46 112 36 78C56 94 78 120 94 152Z" fill="${la}"/><path d="M88 150C72 132 57 112 45 91" stroke="${vein}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
     <path d="M97 156C84 140 82 124 88 108C98 120 102 136 101 156Z" fill="${lb}"/>
     <path d="M100 156C100 124 99 96 100 64" stroke="${stem}" stroke-width="4.6" fill="none" stroke-linecap="round"/>
     <path d="M97 156C90 128 76 108 64 92M103 156C112 130 126 112 138 98" stroke="${stem}" stroke-width="4" fill="none" stroke-linecap="round"/>
     <g class="${o.wave ? "mk-wave" : ""}"><path d="M114 156C134 138 156 114 166 82C146 96 124 120 106 152Z" fill="${lb}"/><path d="M112 150C128 132 144 114 157 92" stroke="${vein}" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>
-    ${tulp(64, 92, 2.6, -18, "#f6c453", "#fff3c2")}${tulp(138, 98, 2.6, 16, "#c9a7e8", "#f1e6fb")}${tulp(100, 64, 3.3, 0, "#f28b9b", "#ffd6dc")}
+    ${tulp(64, 92, 2.6, -18, "#f6c453", "#fff3c2")}${tulp(138, 98, 2.6, 16, "#c9a7e8", "#f1e6fb")}${tulp(100, 64, 3.3, 0, "#f28b9b", "#ffd6dc")}${cap}
     <path d="M44 166H156L146.5 231Q145 240 136 240H64Q55 240 53.5 231Z" fill="#f7eedc"/>
     <path d="M149 166H156L146.5 231Q145 240 136 240H131Q139 238 140.5 230Z" fill="#000" opacity=".05"/>
     <path d="M52.6 222H147.4" stroke="#4a78b5" stroke-width="3"/><path d="M53.5 228H146.5" stroke="#4a78b5" stroke-width="1.2" opacity=".7"/>
@@ -522,6 +534,7 @@ function moekeSVG(mood = "talk", o = {}) {
     ${eyes[e]}<path d="M80.4 188.6l-2.7-1.9M119.6 188.6l2.7-1.9" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
     <g fill="#fff" fill-opacity=".22" stroke="#a0764e" stroke-width="2"><circle cx="86" cy="192" r="10"/><circle cx="114" cy="192" r="10"/></g>
     <path d="M96 191q4-3 8 0M76 190l-7-3M124 190l7-3" fill="none" stroke="#a0764e" stroke-width="2" stroke-linecap="round"/>
+    ${juf ? `<path d="${juf}" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>` : ""}
     ${mouths[m]}</svg>`;
 }
 // « Verder » avec sa traduction, pour que chacun sache où toucher
@@ -835,7 +848,7 @@ function lesCard(I, withStreak = true) {
 // 5 à 19 réponses = un peu d'eau : rien ne bouge. Moins de 5 = jour raté : elle a soif, et dès le 2e jour d'affilée elle perd 1 jour de pousse par jour
 // (une plante en fleur garde sa fleur),
 // sauf si le watertoren a de la réserve. Séchée après 3 semaines sans rien.
-const BLOOM = 14, PARTIAL = 5, DRY_DAYS = 21, RESERVE_MAX = 3, EXAM_N = 20, EXAM_PASS = 16;
+const BLOOM = 14, PARTIAL = 5, DRY_DAYS = 21, RESERVE_MAX = 3, EXAM_N = 20, EXAM_PASS = 16, EXAM_ERRS = EXAM_N - EXAM_PASS;   // à la 5e erreur, l'examen s'arrête
 const todayKey = () => dayKey(nu());
 const fromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const hash01 = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -2053,13 +2066,26 @@ const SAY = {
   oops: [["Oei! Volgende keer beter.", "Oups ! Ce sera pour la prochaine fois."], ["Niet erg, zo leer je het!", "Pas grave, c'est comme ça qu'on apprend !"]]
 };
 let sessPlant = null;   // pendant une demande de Mijn tuin, c'est cette tulipe qui t'accompagne
-let sessCan = false, canRelay = null;   // l'arrosoir pendant les séances ordinaires (pas l'examen ni les demandes de Mijn tuin)
+// L'examen du watertoren : Moeke en juf exigeante, et les pastilles des erreurs encore permises
+const JUF = {
+  start: ["Zo! Vandaag ben ik streng. Toon maar wat je kunt!", "Aujourd'hui, je suis sévère. Montre-moi ce que tu sais faire !"],
+  ok: [["Hm. Niet slecht…", "Hum. Pas mal…"], ["Mja, dat was te makkelijk.", "Bof, c'était trop facile."], ["Goed. Maar het examen is nog niet gedaan!", "Bien. Mais l'examen n'est pas fini !"]],
+  passed: ["Hmpf… Je bent geslaagd. Maar we doen verder!", "Hmpf… Tu as réussi. Mais on continue !"],
+  left: [["Tss tss… Nog één fout en je bent gebuisd!", "Tss tss… Encore une erreur et c'est raté !"], ["Tss tss… Nog één fout mag je maken.", "Tss tss… Plus qu'une erreur permise."],
+    ["Tss tss… Nog twee fouten mag je maken.", "Tss tss… Plus que deux erreurs permises."], ["Tss tss… Nog drie fouten mag je maken.", "Tss tss… Plus que trois erreurs permises."]],
+  failed: ["Jammer, gebuisd voor vandaag! Morgen mag je opnieuw, hé!", "Dommage, c'est raté pour aujourd'hui ! Tu retenteras demain !"],
+  won: ["Hmpf… Geslaagd. Proficiat!", "Hmpf… Réussi. Bravo !"]
+};
+const livesBox = (errs, pop = false) => { const left = Math.max(0, EXAM_ERRS - errs);
+  return `<span class="lives" id="lives" role="img" aria-label="${left ? `Encore ${left} erreur${left > 1 ? "s" : ""} permise${left > 1 ? "s" : ""}` : "Plus aucune erreur permise"}">${Array.from({ length: EXAM_ERRS }, (_, k) => `<i class="${k >= left ? "off" : ""}${pop && k === left ? " lost" : ""}"></i>`).join("")}</span>`; };
+let sessJuf = false, sessCan = false, canRelay = null;   // l'arrosoir pendant les séances ordinaires (pas l'examen ni les demandes de Mijn tuin)
 // mood null = sa mine du moment (soif, drame…), sans la mettre au lit la nuit pendant une séance
 function setBuddy(mood, cls, [nl, fr], who = null) {
   const sb = document.getElementById("sb");
   if (!sb) return;
   const w = sessCan && !sessPlant ? waterNow() : null, p = who || w?.p || mainOf();
   const m = mood || (p && dramaOf(p) ? DRAMA_MOOD[dramaOf(p)] : "awake");
+  if (sessJuf) { sb.innerHTML = `<div class="sb-scene"><div class="sb-pic">${moekeSVG(m)}</div></div><div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div>`; return; }
   if (!sb.querySelector(".sb-pic")) sb.innerHTML = `<div class="sb-scene${w ? " with-can" : ""}"><div class="sb-pic"></div>${w ? canBox(w) : ""}</div><div class="bubble"></div>`;
   sb.querySelector(".sb-pic").innerHTML = sessPlant ? potSVG(sessPlant, m, cls) : mascotOf(p, m, cls);
   if (w) setCan(sb.querySelector(".can"), w.done ? 0 : w.c / w.goal, canLabel(w));
@@ -2090,13 +2116,15 @@ function runSession(queue, pool, again, back, opts = {}) {
   let i = 0, ok = 0, asked = 0, combo = 0, best = 0, xpGained = 0;
   const before = life();
   const retried = new Set(), hinted = new Set(), mistakes = [], leaves = [];
+  let errs = 0, failed = false;   // l'examen : les erreurs (EXAM_N - EXAM_PASS permises), puis c'est raté
+  sessJuf = !!opts.exam;
   const top = () => `<div class="sess-top">
       <button class="x" id="quit" aria-label="Quitter la séance">${ICON.close}</button>
       ${vineBox(i, queue.length)}
-      <span class="combo" id="combo">${combo >= 3 ? "×" + combo : ""}</span></div>`;
+      ${opts.exam ? livesBox(errs) : `<span class="combo" id="combo">${combo >= 3 ? "×" + combo : ""}</span>`}</div>`;
   const vineNow = (extra = 0, pop = -1) => paintVine(document.getElementById("vine"), i + extra, queue.length, leaves, { pop });
   const bindQuit = () => document.getElementById("quit").onclick = () => finish();
-  const next = () => { i++; step(); };
+  const next = () => { i++; if (failed) return finish(); step(); };
   // Après un rappel : pas encore sue, elle revient quatre questions plus loin, puis demain
   const remindLater = it => {
     hinted.add(it.key); retried.add(it.key);
@@ -2105,7 +2133,7 @@ function runSession(queue, pool, again, back, opts = {}) {
     save("srs-" + it.lesson.id);
   };
   const addXp = n => { xpGained += n; state.xp += n; };
-  const finish = () => done({ ok, asked, best, mistakes, again, back, before, exam: opts.exam, quest: opts.quest, prep: opts.prep,
+  const finish = () => done({ ok, asked, best, mistakes, again, back, before, exam: opts.exam, quest: opts.quest, prep: opts.prep, failed,
     vine: { leaves, total: queue.length, done: i, completed: i >= queue.length } });
 
   function step() {
@@ -2131,7 +2159,13 @@ function runSession(queue, pool, again, back, opts = {}) {
         if (requeued) { retried.add(it.key); queue.push({ it }); }
         say = result === "almost" ? ["awake", "", SAY.almost] : ["oops", "wobble", requeued ? SAY.again : SAY.oops[asked % SAY.oops.length]];
       }
-      if (opts.exam) state.exams[todayKey()] = ok;
+      if (opts.exam) {
+        state.exams[todayKey()] = ok;
+        if (result !== true) { errs++; failed = errs > EXAM_ERRS; const lv = document.getElementById("lives"); if (lv) lv.outerHTML = livesBox(errs, true); }
+        say = result === true ? ["doubt", "", ok === EXAM_PASS ? JUF.passed : JUF.ok[(ok - 1) % JUF.ok.length]]
+          : failed ? ["tease", "", JUF.failed] : ["tss", "", JUF.left[EXAM_ERRS - errs]];
+        if (failed) setTimeout(() => { const nx = document.getElementById("next"); if (nx) nx.textContent = "Voir le résultat"; });
+      }
       grade(it, result);
       renderMe();
       vineNow(1, result === true ? i : -1);
@@ -2156,7 +2190,7 @@ function runSession(queue, pool, again, back, opts = {}) {
       }
       if (hinted.has(it.key)) { hinted.delete(it.key); return setBuddy(null, "", SAY.hintBack); }
       if (canRelay) { const p = canRelay; canRelay = null; return setBuddy(null, "bounce", pickOf(WATER_SAY.turn[waterKind(p) === "calm" ? "calm" : "soif"], asked), p); }
-      setBuddy(opts.exam ? "awake" : null, "", opts.exam ? (asked === 0 ? ["Het examen begint. Veel succes!", "L'examen commence. Bonne chance !"] : [`${ok} op ${asked} tot nu toe.`, `${ok} sur ${asked} jusqu'ici.`])
+      setBuddy(opts.exam ? "strict" : null, "", opts.exam ? (asked === 0 ? JUF.start : [`${ok} op ${asked} tot nu toe. Concentreer je!`, `${ok} sur ${asked} jusqu'ici. Concentre-toi !`])
         : asked === 0 ? (opts.prep ? ["We frissen de vorige les op. Allee!", "On révise le dernier cours. C'est parti !"] : SAY.start) : SAY.think[i % SAY.think.length]);
     };
     ask();
@@ -2347,9 +2381,9 @@ function describe(it) {
   return `${esc(it.question)} → <b>${esc(it.reponse)}</b>${it.explication ? ` <span class="muted">· ${esc(it.explication)}</span>` : ""}`;
 }
 
-function done({ ok, asked, best, mistakes, again, back, before, vine, exam, quest, prep }) {
+function done({ ok, asked, best, mistakes, again, back, before, vine, exam, quest, prep, failed }) {
   stopLiveVoice();
-  inSession = false; keyHandler = null; sessPlant = null; sessCan = false; canRelay = null;
+  inSession = false; keyHandler = null; sessPlant = null; sessCan = false; canRelay = null; sessJuf = false;
   const k = todayKey(), pot = quest ? state.pots.find(p => p.id === quest) : null;
   if (exam && !asked) delete state.exams[k];   // quitté avant la première question : la tentative ne compte pas
   const prepDone = !!(prep && asked && vine?.completed), lesToday = prep === k;   // séance finie jusqu'au bout
@@ -2377,8 +2411,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   const nv = myName() ? `, ${myName()}` : "";   // ton prénom, pour le merci et le bravo
   const [nl, fr, mood] = !asked ? ["Tot straks!", "À tout à l'heure !"]
     : pot ? (qres ? questLine(pot, qres) : ["Tot straks! Ik wacht op je.", "À tout à l'heure ! Je t'attends."])
-    : exam ? (passed ? ["Geslaagd! Er zit extra water in de watertoren.", `Réussi ! Un jour de réserve en plus : ${L.reserve}/${RESERVE_MAX}.`, "happy"]
-      : ["Net niet… Morgen mag je opnieuw!", `Il fallait ${EXAM_PASS} bonnes réponses. Demain, nouvelle tentative !`, "oops"])
+    : exam ? (passed ? JUF.won : JUF.failed)   // Moeke juf : fausse bougonne si c'est réussi, taquine si c'est raté
     : bloomed ? ["Kijk, ik bloei!", "Regarde, je fleuris !", "happy"]
     : bud ? ["Kijk, een knopje!", "Regarde, un bouton de fleur !", "happy"]
     : prepDone ? (lesToday ? ["Tot straks in de les!", "À tout à l'heure au cours !", "happy"] : ["Tot morgen in de les!", "À demain au cours !", "happy"])
@@ -2389,8 +2422,8 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
     : F && !F.wet && !F.dried ? ["Merci! Nog een beetje water en ik groei.", `Merci ! Encore ${nog} et je grandis.`]
     : pct >= 85 ? [`Proficiat${nv}! Dat was straf.`, `Bravo${nv} ! C'était impressionnant.`, "happy"]
     : pct >= 60 ? ["Goed bezig!", "Bien joué !", "happy"] : ["Niet opgeven! Zo leer je het.", "On ne lâche rien ! C'est comme ça qu'on apprend."];
-  const title = exam ? `${ok}/${EXAM_N}` : !asked ? "Tot straks!" : prepDone ? "Klaar voor de les!" : pot ? (qres ? "Dankjewel!" : "Tot straks!") : pct >= 85 ? "Proficiat!" : pct >= 60 ? "Goed bezig!" : "Niet opgeven!";
-  const sub = exam ? (passed ? "Examen réussi : +1 jour de réserve." : `Examen : ${EXAM_PASS} bonnes réponses pour réussir.`)
+  const title = exam ? (passed ? `${ok}/${EXAM_N}` : "Gebuisd!") : !asked ? "Tot straks!" : prepDone ? "Klaar voor de les!" : pot ? (qres ? "Dankjewel!" : "Tot straks!") : pct >= 85 ? "Proficiat!" : pct >= 60 ? "Goed bezig!" : "Niet opgeven!";
+  const sub = exam ? (passed ? "Examen réussi : +1 jour de réserve." : failed ? `${EXAM_ERRS + 1} erreurs : l'examen s'arrête là. ${ok} bonne(s) réponse(s) sur ${asked}.` : `${ok}/${EXAM_N} : il fallait ${EXAM_PASS} bonnes réponses.`)
     : !asked ? "Séance interrompue avant la première question."
     : pot && qres ? `${pot.name} est arrosée : ${ok} bonne(s) réponse(s) sur ${asked}.${qres.grew ? ` Sa fleur est maintenant ${SIZE_FR[potState(pot).size]}.` : ""}`
     : pot ? `${pot.name} attend toujours : termine les ${QUEST_N} questions pour l'arroser.`
@@ -2401,10 +2434,10 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   const toTower = !exam && !pot && L.wet && examState(L) === "ready";
   const seedC = seed ? seed.c : qres?.r.startsWith("seed:") ? qres.r.slice(5) : null;
   const who = pot ? { name: pot.name } : R || F;
-  const pic = pot ? potSVG(pot, mood, "bounce") : revived ? `<span class="revive">${mascotOf(was(R.id), DRAMA_MOOD[dramaOf(was(R.id))] || "thirsty", "rv-old", { after: DR_DROPS })}${mascotOf(R, "happy", "rv-new")}</span>`
+  const pic = exam && asked ? moekeSVG(passed ? "proud" : "tease") : pot ? potSVG(pot, mood, "bounce") : revived ? `<span class="revive">${mascotOf(was(R.id), DRAMA_MOOD[dramaOf(was(R.id))] || "thirsty", "rv-old", { after: DR_DROPS })}${mascotOf(R, "happy", "rv-new")}</span>`
     : mascotOf(F, mood, watered || bloomed || passed ? "bounce" : "", { newLeaf: leaf, bloom: bloomed });
   $app.innerHTML = `${vine ? `<div class="sess-top done-top">${vineBox(vine.done, vine.total)}</div>` : ""}<div class="qcard done">
-    <div class="done-plant" data-plant><button class="ph-plant" data-tap aria-label="Chatouiller ${esc(nmOf(who))}">${pic}${pnameTag(who)}</button>
+    <div class="done-plant" data-plant>${exam && asked ? `<div class="ph-plant juf-pic">${pic}</div>` : `<button class="ph-plant" data-tap aria-label="Chatouiller ${esc(nmOf(who))}">${pic}${pnameTag(who)}</button>`}
       <div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>
     ${watered ? `<span class="badge-goal">${drop("full")} ${esc(et(newly.map(nmOf)))} ${newly.length > 1 ? "sont arrosées" : "est arrosée"} !</span>` : ""}${exam ? `<div class="done-tower">${towerSVG(L.reserve)}<small>${L.reserve}/${RESERVE_MAX} jour${L.reserve > 1 ? "s" : ""} de réserve</small></div>` : ""}
     <div class="big">${esc(title)}</div>
@@ -2865,10 +2898,10 @@ function watertoren() {
   const T = {
     locked: ["Geef eerst je plantje water.", `La lumière s'allume quand ${pName()} est arrosée pour aujourd'hui (${Math.min(th.total, state.goal)}/${state.goal}).`, `<button class="cta" id="tw-water">Arroser ${name}</button>`],
     few: ["Nog niet genoeg woordjes gezien", `L'examen pioche dans ce que tu as déjà vu : il faut au moins ${EXAM_N} éléments. Ça vient vite !`, ""],
-    ready: ["Het examen van de dag", `La lumière est allumée : l'examen t'attend ! ${EXAM_N} questions, ${EXAM_PASS} bonnes réponses pour gagner un jour de réserve.`, `<button class="cta" id="tw-start">Commencer l'examen</button>`],
+    ready: ["Het examen van de dag", `La lumière est allumée : l'examen t'attend ! ${EXAM_N} questions, ${EXAM_PASS} bonnes réponses pour gagner un jour de réserve. Attention : à la ${EXAM_ERRS + 1}e erreur, Moeke arrête l'examen.`, `<button class="cta" id="tw-start">Commencer l'examen</button>`],
     full: ["De watertoren zit vol!", `${RESERVE_MAX}/${RESERVE_MAX} : réserve pleine. L'examen reste possible pour le plaisir, sans réserve en plus.`, `<button class="ghost" id="tw-start">Faire l'examen quand même</button>`],
     done: sc >= EXAM_PASS ? [`Geslaagd! ${sc}/${EXAM_N}`, "Bravo ! Reviens demain pour un nouvel examen.", ""]
-      : [`Net niet… ${sc}/${EXAM_N}`, `Il fallait ${EXAM_PASS} bonnes réponses. Morgen mag je opnieuw ! (demain, nouvelle tentative)`, ""]
+      : [`Gebuisd! ${sc}/${EXAM_N}`, `Il fallait ${EXAM_PASS} bonnes réponses. Morgen mag je opnieuw ! (demain, nouvelle tentative)`, ""]
   }[st];
   const now = st === "done" ? "done" : st === "ready" || st === "full" ? "ready" : "locked", p = pal();
   const mini = s => `<svg viewBox="-22 -20 44 31" aria-hidden="true"><path d="M-20 9Q0 -9 20 9z" fill="${p.tw[2]}"/><rect x="-25" y="7" width="50" height="16" rx="8" fill="${p.tw[0]}"/>${beacon(s, p.tw[2], p.night)}</svg>`;
@@ -2880,7 +2913,7 @@ function watertoren() {
       <ul class="tw-legend" aria-label="La lumière en haut de la tour">${legend}</ul>
       <ol class="st-steps">
         ${[`Arrose **${pName()}** pour aujourd'hui : la lumière en haut de la tour s'allume.`,
-          `L'examen : **${EXAM_N} questions** sur ce que tu as déjà vu, sans deuxième chance. **Une seule tentative par jour.**`,
+          `L'examen : **${EXAM_N} questions** sur ce que tu as déjà vu, sans deuxième chance. Moeke Tulp fait la juf : **à la ${EXAM_ERRS + 1}e erreur, c'est raté** et l'examen s'arrête. **Une seule tentative par jour.**`,
           `**${EXAM_PASS} bonnes réponses** ou plus : +1 jour de réserve dans le château d'eau (${RESERVE_MAX} au maximum).`,
           `Un jour sans exercices, ${pName()} boit dans la réserve au lieu de rester sans eau, et ta série est en pause au lieu de repartir à zéro.`]
           .map(t => `<li><span>${frNb(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</span></li>`).join("")}
@@ -3534,5 +3567,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }
