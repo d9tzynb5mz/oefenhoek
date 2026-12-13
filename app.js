@@ -2036,6 +2036,8 @@ const SAY = {
   cheer: [["Amai, goed zo!", "Waouh, bien joué !"], ["Straf!", "Impressionnant !"], ["Allee, zo gaat dat!", "Allez, c'est comme ça qu'on fait !"], ["Super, dat zit erin!", "Super, c'est acquis !"], ["Chapeau!", "Chapeau !"]],
   almost: ["Bijna! Nog een klein detail.", "Presque ! Il manque un petit détail."],
   again: ["Geen erg, we zien dat straks nog eens.", "Pas grave, on le revoit tout à l'heure."],
+  hint: ["Geen probleem, hier is een geheugensteuntje.", "Pas de souci, voici un petit rappel."],
+  hintBack: ["Weet je het nog? Dat zagen we daarnet.", "Tu t'en souviens ? On l'a vu tout à l'heure."],
   oops: [["Oei! Volgende keer beter.", "Oups ! Ce sera pour la prochaine fois."], ["Niet erg, zo leer je het!", "Pas grave, c'est comme ça qu'on apprend !"]]
 };
 let sessPlant = null;   // pendant une demande de Mijn tuin, c'est cette tulipe qui t'accompagne
@@ -2075,7 +2077,7 @@ function runSession(queue, pool, again, back, opts = {}) {
   sessCan = !opts.exam && !opts.quest; canRelay = null;
   let i = 0, ok = 0, asked = 0, combo = 0, best = 0, xpGained = 0;
   const before = life();
-  const retried = new Set(), mistakes = [], leaves = [];
+  const retried = new Set(), hinted = new Set(), mistakes = [], leaves = [];
   const top = () => `<div class="sess-top">
       <button class="x" id="quit" aria-label="Quitter la séance">${ICON.close}</button>
       ${vineBox(i, queue.length)}
@@ -2083,6 +2085,13 @@ function runSession(queue, pool, again, back, opts = {}) {
   const vineNow = (extra = 0, pop = -1) => paintVine(document.getElementById("vine"), i + extra, queue.length, leaves, { pop });
   const bindQuit = () => document.getElementById("quit").onclick = () => finish();
   const next = () => { i++; step(); };
+  // Après un rappel : pas encore sue, elle revient quatre questions plus loin, puis demain
+  const remindLater = it => {
+    hinted.add(it.key); retried.add(it.key);
+    queue.splice(Math.min(queue.length, i + 5), 0, { it });
+    state.srs[it.key] = { box: 0, lapses: 0, due: startOfToday() + DAY, last: Date.now() };
+    save("srs-" + it.lesson.id);
+  };
   const addXp = n => { xpGained += n; state.xp += n; };
   const finish = () => done({ ok, asked, best, mistakes, again, back, before, exam: opts.exam, quest: opts.quest, prep: opts.prep,
     vine: { leaves, total: queue.length, done: i, completed: i >= queue.length } });
@@ -2092,6 +2101,7 @@ function runSession(queue, pool, again, back, opts = {}) {
     if (i >= queue.length) return finish();
     const { it } = queue[i];
     const onAnswer = result => {
+      document.getElementById("hint")?.remove();
       asked++;
       let say;
       if (result === true) {
@@ -2123,6 +2133,16 @@ function runSession(queue, pool, again, back, opts = {}) {
     const ask = () => {
       showQuestion(makeQuestion(it, pool), top(), onAnswer, next, ask);
       bindQuit(); vineNow();
+      // Une question jamais posée : un petit « Rappel » si ça fait longtemps qu'on l'a vue en cours
+      if (!opts.exam && isNew(it) && needsHint(it)) {
+        document.querySelector(".qcard").insertAdjacentHTML("beforeend", `<p class="hint-row"><button class="hint-btn" id="hint">💡 Rappel</button></p>`);
+        document.getElementById("hint").onclick = () => {
+          hush(); stopLiveVoice(); remindLater(it);
+          showReminder(it, top(), next); bindQuit(); vineNow();
+          setBuddy(null, "", SAY.hint);
+        };
+      }
+      if (hinted.has(it.key)) { hinted.delete(it.key); return setBuddy(null, "", SAY.hintBack); }
       if (canRelay) { const p = canRelay; canRelay = null; return setBuddy(null, "bounce", pickOf(WATER_SAY.turn[waterKind(p) === "calm" ? "calm" : "soif"], asked), p); }
       setBuddy(opts.exam ? "awake" : null, "", opts.exam ? (asked === 0 ? ["Het examen begint. Veel succes!", "L'examen commence. Bonne chance !"] : [`${ok} op ${asked} tot nu toe.`, `${ok} sur ${asked} jusqu'ici.`])
         : asked === 0 ? (opts.prep ? ["We frissen de vorige les op. Allee!", "On révise le dernier cours. C'est parti !"] : SAY.start) : SAY.think[i % SAY.think.length]);
@@ -2132,6 +2152,29 @@ function runSession(queue, pool, again, back, opts = {}) {
   step();
 }
 
+
+// Le rappel d'une question jamais posée : le mot (ou l'expression, le verbe), sa traduction, un exemple, le son
+const needsHint = it => it.kind === "vocab" || it.kind === "phrase" || it.kind === "verbe";
+function showReminder(it, top, onNext) {
+  let body;
+  if (it.kind === "verbe") {
+    body = `<div class="prompt">${esc(it.inf)} ${speakBtn(it.inf)}</div><p class="sub-prompt">${esc(it.fr)}</p>
+      <div class="verb-row"><span><small>OVT sing.</small>${esc(it.sg.join(" / "))}</span><span><small>OVT plur.</small>${esc(it.pl.join(" / "))}</span>
+      <span><small>Participe</small>${esc(ppLine(it))}</span></div>`;
+  } else {
+    const nl = it.kind === "vocab" ? withArt(it) : it.nl;
+    body = `<div class="prompt">${esc(nl)} ${speakBtn(nl)}</div><p class="sub-prompt">${esc(it.fr)}</p>
+      ${it.ex ? `<p class="ex">« ${esc(it.ex)} » ${speakBtn(it.ex)}</p>` : ""}`;
+  }
+  $app.innerHTML = `${top}<div class="qcard reminder"><div class="kind new">Rappel · ${esc(it.lesson.titre)}</div>${body}
+    <p class="note" style="text-align:center">La question revient un peu plus loin.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="cta" id="next">Compris</button></div></div>
+    <div class="sess-buddy" id="sb" aria-hidden="true"></div>`;
+  speak(it.kind === "verbe" ? verbSpeech(it) : it.nl);
+  document.getElementById("next").onclick = onNext;
+  document.getElementById("next").focus();
+  keyHandler = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNext(); } else if (e.key === "Escape") document.getElementById("quit")?.click(); };
+}
 
 // ── Où est l'erreur : ta réponse et la bonne, lettre par lettre ──
 // Les majuscules, les accents et la ponctuation ne comptent pas (comme pour la correction).
