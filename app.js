@@ -585,6 +585,7 @@ const VG = {
   gear: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2l1.8 1.8M6 18l1.8-1.8M16.2 7.8L18 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
   access: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.8" r="2" fill="#fff"/><path d="M6 9.3l6 1.3 6-1.3M12 10.6v4.2l-3 5M12 14.8l3 5" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   bubble: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-8l-4 3.3v-3.3H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" fill="#fff"/><path d="M7.5 9.6h9M7.5 12.6h6" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M14.6 14.6L19 19" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`,
   dl: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 const vgRow = (label, o = {}) => `<span class="vg-row" aria-hidden="true">${o.ico ? `<i class="vg-app" style="background:${o.bg}">${VG[o.ico]}</i>` : ""}<b>${label}</b>${o.val ? `<span class="vg-val">${o.val}</span>` : ""}${o.dl ? `<span class="vg-dl">${VG.dl}</span>` : `<span class="vg-chev">›</span>`}</span>`;
@@ -596,10 +597,9 @@ const VOICE_STEPS = {
     ["Néerlandais", {}, "Choisis <b>Néerlandais</b> (et <b>Belgique</b> s'il y a le choix)."],
     ["Ellen", { val: "Améliorée", dl: true }, "Touche <b>Ellen</b>, puis le nuage à côté de la version <b>améliorée</b> (ou <b>Premium</b>) pour la télécharger."]],
   android: [["Paramètres", { ico: "gear", bg: "#8e8e93" }, "Ouvre les <b>Paramètres</b> du téléphone."],
-    ["Accessibilité", { ico: "access", bg: "#1f7aec" }, "Touche <b>Accessibilité</b>."],
-    ["Synthèse vocale", { ico: "bubble", bg: "#5e5ce6" }, "Puis <b>Synthèse vocale</b>."],
-    ["Moteur préféré", { val: "Google" }, "Choisis le moteur de <b>Google</b>."],
-    ["Installer des données vocales", {}, "Touche la roue dentée à côté de Google, puis <b>Installer des données vocales</b>."],
+    ["synthèse vocale", { ico: "search", bg: "#5e5ce6" }, "Tape <b>synthèse vocale</b> dans la recherche, en haut, et ouvre le résultat.<br><span class=\"vg-alt\">Sinon : <b>Accessibilité › Synthèse vocale</b>, ou <b>Accessibilité › TalkBack › Paramètres › Synthèse vocale</b> (sans activer TalkBack !).</span>"],
+    ["Moteur préféré", { val: "Google" }, "Touche la <b>roue dentée</b> à côté du moteur (souvent Google)."],
+    ["Installer des données vocales", {}, "Puis <b>Installer des données vocales</b>."],
     ["Néerlandais (Belgique)", { dl: true }, "Choisis <b>Néerlandais (Belgique)</b> et télécharge la voix."]]
 };
 function voiceSteps(plat, inStory = false) {
@@ -607,7 +607,7 @@ function voiceSteps(plat, inStory = false) {
     <p class="note"><b>Windows</b> : ouvre l'app dans <b>Edge</b>, qui a des voix belges naturelles (Dena, Arnaud) sans rien installer.</p>
     <p class="vg-after"><b>Ensuite</b>, ferme et rouvre l'app. <b>Rien d'autre à changer</b> : elle prend toute seule la meilleure voix belge${inStory ? "" : " (sauf si tu as choisi une voix toi-même dans la liste au-dessus : choisis alors la nouvelle)"}.</p>`;
   return `<ol class="st-steps vg-steps">${VOICE_STEPS[plat].map(([l, o, t]) => `<li><span>${vgRow(l, o)}<span class="vg-say">${t}</span></span></li>`).join("")}</ol>
-    <p class="st-tip">${plat === "ios" ? "<b>Astuce :</b> tape « Lire et énoncer » dans la recherche, en haut des Réglages." : "<b>Les noms changent selon la marque.</b> Astuce : tape « synthèse vocale » dans la recherche des Paramètres."}
+    <p class="st-tip">${plat === "ios" ? "<b>Astuce :</b> tape « Lire et énoncer » dans la recherche, en haut des Réglages." : "<b>Les menus changent selon la marque</b>, mais la fin du chemin (roue dentée, données vocales, langue) est la même partout."}
       Le téléchargement est assez gros : mieux vaut être en Wi-Fi.</p>
     <p class="vg-after"><b>Ensuite</b>, ferme et rouvre l'app. <b>Rien d'autre à changer</b> : elle prend toute seule la meilleure voix belge${inStory ? "" : " (sauf si tu as choisi une voix toi-même dans la liste au-dessus : choisis alors la nouvelle)"}.</p>`;
 }

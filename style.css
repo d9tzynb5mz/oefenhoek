@@ -1137,3 +1137,4 @@ body.in-sess .novoice { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 12p
 .novoice .nv-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 @keyframes nv-in { from { opacity: 0; transform: translateY(12px); } }
 .novoice .nv-btns button { width: auto; min-width: 0; margin: 0; padding: 9px 14px; font-size: .92rem; }
+.vg-say .vg-alt { display: inline-block; margin-top: 4px; font-size: .86rem; color: var(--muted); }
