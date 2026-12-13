@@ -2233,10 +2233,10 @@ function startExam() {
   state.exams[todayKey()] = 0; save("profil");
   runSession(picked.map(it => ({ it })), items(), null, "watertoren", { exam: true });
 }
-// Série de 15 questions dans un lieu, en priorité sur ce que tu connais le moins
+// Série de 10 questions dans un lieu, en priorité sur ce que tu connais le moins
 function practice(placeId, source = placeId) {
   const sel = poolFor[source]();
-  const picked = shuffle(sel).sort((a, b) => (srsOf(a)?.box ?? -1) - (srsOf(b)?.box ?? -1)).slice(0, 15);
+  const picked = shuffle(sel).sort((a, b) => (srsOf(a)?.box ?? -1) - (srsOf(b)?.box ?? -1)).slice(0, 10);
   if (!picked.length) return;
   const queue = buildQueue(shuffle(picked.filter(isNew)), shuffle(picked.filter(it => !isNew(it))));
   runSession(queue, items(), () => practice(placeId, source), placeId);
@@ -3263,7 +3263,7 @@ function fiches(lessons) {
 
 function markt() {
   const pool = poolFor.markt();
-  placeView("markt", practicePanel("markt", pool, "S'entraîner · 15 mots") + lexPanel("Tous les mots", ["vocab"]));
+  placeView("markt", practicePanel("markt", pool, "S'entraîner · 10 mots") + lexPanel("Tous les mots", ["vocab"]));
   document.getElementById("practice").onclick = () => practice("markt");
   bindLex(["vocab"]);
 }
@@ -3411,7 +3411,7 @@ function oral() {
 
 function cafe() {
   const pool = poolFor.cafe();
-  placeView("cafe", practicePanel("cafe", pool, "S'entraîner · 15 phrases")
+  placeView("cafe", practicePanel("cafe", pool, "S'entraîner · 10 phrases")
     + `<section class="panel oral-panel"><h2 class="sec">Dis-le à voix haute</h2>
        <p class="sec-sub">Tu lis la phrase en français et tu la dis en néerlandais, à voix haute. Puis tu écoutes la voix flamande et tu dis honnêtement si c'était juste. Tu peux aussi t'enregistrer pour comparer ta prononciation.</p>
        <div class="row"><button class="cta" id="oral" ${pool.length ? "" : "disabled"}>${MIC}Parler · 10 phrases</button></div></section>`
@@ -3423,7 +3423,7 @@ function cafe() {
 function bib() {
   const pool = poolFor.bib();
   const ls = LESSONS.filter(l => l.id !== PIEGES && l.id !== VERBES && (l.grammaire || []).length);
-  placeView("bib", practicePanel("bib", pool, "S'entraîner · 15 exercices")
+  placeView("bib", practicePanel("bib", pool, "S'entraîner · 10 exercices")
     + `<section><h2 class="sec">Fiches de grammaire</h2><p class="sec-sub">Des résumés courts, à relire avant de t'entraîner.</p>${fiches(ls)}</section>`);
   document.getElementById("practice").onclick = () => practice("bib");
 }
@@ -3432,7 +3432,7 @@ function bib() {
 function station() {
   const pool = poolFor.station();
   const vl = LESSONS.filter(l => l.id === VERBES);
-  placeView("station", practicePanel("station", pool, "S'entraîner · 15 verbes")
+  placeView("station", practicePanel("station", pool, "S'entraîner · 10 verbes")
     + (vl.some(l => (l.grammaire || []).length) ? `<section><h2 class="sec">Fiches</h2>${fiches(vl)}</section>` : "")
     + verbsPanel());
   document.getElementById("practice").onclick = () => practice("station");
