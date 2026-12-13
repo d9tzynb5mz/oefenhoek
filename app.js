@@ -1947,9 +1947,9 @@ function folkHint() {
   const [nl, frq] = FOLK_HINT[w] || [`Tik eens op ${w}!`, `Touche ${fr}, pour voir ?`];
   return { nl, fr: frq, mood: "talk", poke: w };
 }
-// Quand Moeke a aussi une invitation : son expression 8 s, l'invitation 5 s, en boucle.
+// Quand Moeke a aussi une invitation : son expression 4 s, l'invitation 4 s, en boucle (on reste peu de temps sur la carte).
 // Ça s'arrête dès qu'on touche la bulle ou Moeke (on lit, on écoute : rien ne doit disparaître) ou l'habitant signalé.
-const FOLK_MS = [8000, 5000];
+const FOLK_MS = [4000, 4000];
 let folkCycle = null;
 const folkPane = i => $app.querySelectorAll(".map-moeke .mk-pane").forEach((p, j) => { p.classList.toggle("on", i === j); p.setAttribute("aria-hidden", i !== j); });
 function startFolkCycle(mk) {
