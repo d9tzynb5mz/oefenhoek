@@ -199,7 +199,7 @@ function grade(it, result) {
 const $app = document.getElementById("app");
 // Pendant une séance, la barre du bas se cache. Le style le fait avec :has(), que les vieux iPhone (avant iOS 15.4) ne connaissent pas :
 // on pose donc aussi une classe sur <body> dès qu'une séance est à l'écran.
-new MutationObserver(() => document.body.classList.toggle("in-sess", !!$app.querySelector(".sess-top:not(.done-top)"))).observe($app, { childList: true });
+new MutationObserver(() => { document.body.classList.toggle("in-sess", !!$app.querySelector(".sess-top:not(.done-top)")); syncBack(); }).observe($app, { childList: true });
 const root = document.documentElement;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -2128,21 +2128,63 @@ const ALIAS = { voix: "reglages", tuin: "thuis", reglage: "reglages", parametres
 // Ces adresses ouvrent une page directement sur une partie : la liste des verbes de Het station, l'étagère de Mijn tuin
 const SCROLL_TO = { voix: "vg-guide", verbes: "verbs-list", werkwoorden: "verbs-list", lijst: "verbs-list", tuin: "tuin", sauvegarde: "sauvegarde" };
 let view = "plant";
-function go(v, push = true) {
+const backFrom = {};   // Thuis et Réglages : l'écran d'où on y est venu (pour le bouton « retour »)
+function go(v, push = true, { back = false } = {}) {
   stopLiveVoice();
   const toPart = SCROLL_TO[v];
   v = ALIAS[v] || v;
   if (!VIEWS[v]) v = "plant";
   if (v === "kalender" && view !== "kalender") kalOff = 0;
+  if (!back && v !== view && (v === "thuis" || v === "reglages")) backFrom[v] = view;
   view = v; inSession = false; keyHandler = null; hush();
-  if (push && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
+  if (push && location.hash !== "#" + v) { try { history.replaceState(history.state, "", "#" + v); } catch { location.hash = v; } }
   render();
   window.scrollTo(0, 0);
   if (toPart) { const el = document.getElementById(toPart); if (el?.tagName === "DETAILS") el.open = true; el?.scrollIntoView(); }
+  syncBack();
 }
 function render() { renderMe(); VIEWS[view](); }
 document.getElementById("home-link").onclick = () => go("plant");
 addEventListener("hashchange", () => { const h = location.hash.slice(1), v = ALIAS[h] || h; if ((v !== view || SCROLL_TO[h]) && VIEWS[v]) go(h, false); });
+// Les liens « #… » dans les textes passent par go(), comme les boutons (une seule entrée d'historique)
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]'), h = a?.getAttribute("href").slice(1);
+  if (h && VIEWS[ALIAS[h] || h]) { e.preventDefault(); go(h); }
+});
+
+// ── Le bouton « retour » (Android, ou glisser depuis le bord dans un navigateur) ──
+// L'historique a au plus deux entrées à nous : « base », et « top » quand on n'est pas à l'accueil.
+// Un « retour » depuis « top » revient sur « base » et déclenche popstate : on fait alors le retour dans l'app.
+// À l'accueil (Plantje, sans séance), on n'a pas de « top » : le « retour » ferme l'app, comme toute app.
+// Les cas : séance en cours → comme ✕ (écran de fin) ; écran de fin → l'écran normal du même endroit ;
+// un lieu du village → Kaart ; Kaart et Kalender → Plantje ; Thuis et Réglages → l'écran d'où on venait.
+const LIEUX = ["markt", "cafe", "bib", "station", "park", "sporthal", "watertoren"];
+const backParent = v => LIEUX.includes(v) ? "kaart" : v === "kaart" || v === "kalender" ? "plant"
+  : v === "thuis" ? (backFrom.thuis && backFrom.thuis !== "thuis" ? backFrom.thuis : "plant")
+  : v === "reglages" ? (backFrom.reglages && backFrom.reglages !== "reglages" ? backFrom.reglages : "thuis") : null;
+let silentPop = false;
+const armed = () => history.state?.oef === "top";
+function syncBack() {
+  if (silentPop) return;
+  try {
+    const need = view !== "plant" || !!$app.querySelector(".sess-top");
+    if (need && !armed()) history.pushState({ oef: "top" }, "", "#" + view);
+    else if (!need && armed()) { silentPop = true; history.back(); }   // revenu à l'accueil : un seul « retour » fermera l'app
+  } catch {}
+}
+function backAction() {
+  if ($app.querySelector(".sess-top:not(.done-top)")) { document.getElementById("quit")?.click(); return syncBack(); }
+  if ($app.querySelector(".sess-top")) return go(view, true, { back: true });
+  const p = backParent(view);
+  if (p) go(p, true, { back: true }); else syncBack();
+}
+addEventListener("popstate", e => {
+  if (e.state?.oef !== "base") return;   // entrée créée autrement (ancienne version, lien) : hashchange s'en occupe
+  try { history.replaceState(e.state, "", "#" + view); } catch {}   // l'adresse reste celle de l'écran affiché (hashchange ne navigue pas)
+  if (silentPop) { silentPop = false; return syncBack(); }   // (si on a changé d'écran entre-temps, le « retour » se réarme)
+  backAction();
+});
+try { if (!armed()) history.replaceState({ oef: "base" }, "", location.href); } catch {}
 
 // ═════════════════════════ Séances ═════════════════════════
 // Questions jamais posées (tout a déjà été vu en cours) : chaque leçon cochée à tour de rôle, en alternant les types
