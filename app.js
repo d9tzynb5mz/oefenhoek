@@ -1951,12 +1951,13 @@ function folkHint() {
 // Ça s'arrête dès qu'on touche la bulle ou Moeke (on lit, on écoute : rien ne doit disparaître) ou l'habitant signalé.
 const FOLK_MS = [8000, 5000];
 let folkCycle = null;
+const folkPane = i => $app.querySelectorAll(".map-moeke .mk-pane").forEach((p, j) => { p.classList.toggle("on", i === j); p.setAttribute("aria-hidden", i !== j); });
 function startFolkCycle(mk) {
   clearTimeout(folkCycle?.t); folkCycle = null;
   const box = $app.querySelector(".map-moeke"), panes = box ? [...box.querySelectorAll(".mk-pane")] : [];
   if (!mk?.alt || panes.length !== 2) return;
   const c = folkCycle = { i: 0 };
-  c.show = i => { c.i = i; panes.forEach((p, j) => { p.classList.toggle("on", i === j); p.setAttribute("aria-hidden", i !== j); }); };
+  c.show = i => { c.i = i; folkPane(i); };
   c.stop = (i = c.i) => { clearTimeout(c.t); c.show(i); if (folkCycle === c) folkCycle = null; };
   const tick = () => { if (!box.isConnected) return c.stop(); c.show(1 - c.i); c.t = setTimeout(tick, FOLK_MS[c.i]); };
   c.t = setTimeout(tick, FOLK_MS[0]);
@@ -1975,7 +1976,7 @@ function folkBubble(g) {
     + `<rect x="${-w / 2}" y="-34" width="${w}" height="30" rx="10" fill="${pal().lbl}" stroke="${pal().night ? "#2d3a35" : "#dfe8da"}"/><path d="M-5 -4.5L0 1L5 -4.5z" fill="${pal().lbl}"/>`
     + `<text x="${-w / 2 + 10}" y="-21" font-size="11" font-weight="800" fill="${pal().lblInk}">${word}</text><text x="${-w / 2 + 10}" y="-10" font-size="9" font-weight="600" fill="${pal().lblMuted}">${esc(fr)}</text></g>`);
   const b = svg.lastElementChild;
-  if (g.classList.contains("poke")) { folkCycle?.stop(0); $app.querySelectorAll(".map .fig.poke").forEach(f => f.classList.remove("poke")); }
+  if (g.classList.contains("poke")) { folkCycle?.stop(0); folkPane(0); $app.querySelectorAll(".map .fig.poke").forEach(f => f.classList.remove("poke")); }
   if (!(state.folkSeen ||= []).includes(nl)) { state.folkSeen.push(nl); save(); }
   if (nl === "de schaatser" || nl === "de schaatster") for (const x of ["de schaatser", "de schaatster"]) if (!state.folkSeen.includes(x)) state.folkSeen.push(x);
   clearTimeout(folkBubble.t); folkBubble.t = setTimeout(() => b.remove(), 4000);
