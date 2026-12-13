@@ -506,6 +506,7 @@ function moekeSVG(mood = "talk", o = {}) {
 // « Verder » avec sa traduction, pour que chacun sache où toucher
 const ST_NEXT = `Verder <span class="st-fr">(suivant)</span>`;
 const ST_ICON = {
+  home: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7V20H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 16.6s-3.2-2-3.2-3.9a1.7 1.7 0 0 1 3.2-.8 1.7 1.7 0 0 1 3.2.8c0 1.9-3.2 3.9-3.2 3.9z" fill="currentColor"/></svg>`,
   share: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   kebab: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="18.5" r="2" fill="currentColor"/></svg>`,
@@ -602,6 +603,7 @@ function storyScreens() {
       card: () => `<h2>Comment ça marche</h2><ul class="st-how">
         <li><span class="pic">${ST_ICON.drop}</span><p><b>Arrose ta plante chaque jour.</b> ${frNb(String(state.goal))} réponses par jour, et elle a assez d'eau. Les mots reviennent juste avant que tu les oublies.</p></li>
         <li><span class="pic">${ST_ICON.map}</span><p><b>Kaart, le village</b> : chaque lieu, un exercice. De markt pour les mots, Het station pour les verbes, Het café pour les expressions…</p></li>
+        <li><span class="pic">${ST_ICON.home}</span><p><b>Thuis, la maison</b> : tes plantes sur le rebord de la fenêtre, et Mijn tuin pour les tulipes rempotées.</p></li>
         <li><span class="pic">${ST_ICON.cal}</span><p><b>Kalender</b> : tes jours d'affilée et les cours du jeudi.</p></li></ul>` },
     { id: "voix", mood: "talk",
       nl: "Luister goed! Zo klinkt het Vlaams.", fr: "Écoute bien ! Voilà comment sonne le flamand.",
@@ -1492,7 +1494,7 @@ async function shareGarden() {
 
 // ═════════════════════════ Le village ═════════════════════════
 const PLACES = {
-  thuis:    { nl: "Thuis", tag: "progression", fr: "Ta progression et tes réglages", bg: ["#f8eedb", "#2e2a22"],
+  thuis:    { nl: "Thuis", tag: "tes plantes", fr: "Tes plantes, ton jardin et tes réglages", bg: ["#f8eedb", "#2e2a22"],
               say: ["Welkom thuis! Hier zie je hoe je plantje groeit.", "Bienvenue à la maison ! Ici, tu vois ta plante grandir."] },
   markt:    { nl: "De markt", tag: "vocabulaire", fr: "Vocabulaire", bg: ["#e2efdc", "#1f3328"],
               say: ["Wat mag het zijn? Verse woordjes vandaag!", "Qu'est-ce que ce sera ? Des mots tout frais aujourd'hui !"] },
@@ -1655,7 +1657,7 @@ const GROW = {
   }
 };
 // Étape d'un lieu : 0, puis 1 à 30 % maîtrisé, puis 2 à 75 %
-const GROW_UNIT = { markt: ["mot", "mots"], bib: ["exercice", "exercices"], station: ["verbe", "verbes"], cafe: ["expression", "expressions"] };
+const GROW_UNIT = { markt: ["mot", "mots"], bib: ["exercice", "exercices"], station: ["verbe", "verbes"], cafe: ["expression", "expressions", "e"] };   // 3e case : l'accord au féminin
 function growth(id) {
   if (!GROW[id]) return null;
   const pool = poolFor[id](), total = pool.length, m = pool.filter(isMastered).length;
@@ -2749,7 +2751,7 @@ function placeView(id, body) {
   if (gr && gr.total) {
     const [one, many] = GROW_UNIT[id], left = gr.next ? gr.next - gr.m : 0;
     note = `<p class="grow-note"><span class="steps" aria-hidden="true">${[0, 1, 2].map(k => `<i class="${k <= gr.st ? "on" : ""}"></i>`).join("")}</span>
-      ${gr.next ? `Encore ${left} ${left > 1 ? many : one} maîtrisé${left > 1 ? "s" : ""} pour que ${esc(P.nl)} s'agrandisse` : `${esc(P.nl)} est au complet. Amai!`}</p>`;
+      ${gr.next ? `Encore ${left} ${left > 1 ? many : one} maîtrisé${GROW_UNIT[id][2] || ""}${left > 1 ? "s" : ""} pour que ${esc(P.nl)} s'agrandisse` : `${esc(P.nl)} est au complet. Amai!`}</p>`;
   }
   $app.innerHTML = `<section class="place-head" style="--place:${P.bg[p.night ? 1 : 0]}">
       <button class="back" id="back">${ICON.back}Kaart</button>
@@ -2795,7 +2797,7 @@ function bindLex(kinds) {
 }
 function fiches(lessons) {
   return lessons.map(l => (l.grammaire || []).map(f =>
-    `<details class="fiche"><summary>${esc(f.titre)} <span class="muted" style="font-weight:600;font-size:14px">· ${esc(l.titre)}</span></summary><div>${f.texte}</div></details>`).join("")).join("");
+    `<details class="fiche"><summary>${esc(f.titre)}${norm(f.titre).includes(norm(l.titre)) ? "" : ` <span class="muted" style="font-weight:600;font-size:14px">· ${esc(l.titre)}</span>`}</summary><div>${f.texte}</div></details>`).join("")).join("");
 }
 
 function markt() {
@@ -3146,7 +3148,7 @@ function shelf(pots, L, sel) {
     <p class="sec-sub">${frNb(pots.length ? "Tes tulipes rempotées vivent ici, sans jamais sécher. De temps en temps, l'une d'elles te demande de l'eau ou de l'engrais (elle a un « ! »). Touche-en une pour la voir." : "Vide pour l'instant : quand une plante a fleuri, rempote-la et elle viendra vivre ici, sur l'étagère.")}</p>
     <div class="shelf">${rows.join("")}</div>
     ${(() => { const open = pots.filter(p => p.id === sel || potState(p).asking); return open.length ? `<div class="pots" id="pot-cards">${open.map(p => potCard(p, L)).join("")}</div>` : ""; })()}
-    <div class="tuin-foot"><span>Record : <b>${Math.max(L.best, L.streak)}</b> jour${Math.max(L.best, L.streak) > 1 ? "s" : ""} arrosé${Math.max(L.best, L.streak) > 1 ? "s" : ""} d'affilée</span><button class="ghost" id="share">Partager mon jardin</button></div>
+    <div class="tuin-foot"><button class="ghost" id="share">Partager mon jardin</button></div>
     <div id="share-box" class="share-box"></div></section>`;
 }
 function thuis() {
@@ -3154,18 +3156,17 @@ function thuis() {
   const last7 = state.history.filter(h => daysBetween(fromKey(h.date), nu()) < 7);
   const tot7 = last7.reduce((s, h) => s + h.total, 0), ok7 = last7.reduce((s, h) => s + h.ok, 0);
   const full = L.alive.length >= MAX_PLANTS, groups = seedGroups(), pots = state.pots, rec = Math.max(L.best, L.streak);
-  const seeds = `<section class="panel seeds-panel"><h2 class="sec">Mijn zaadjes</h2>
-      <p class="sec-sub">${frNb(`${groups.length ? "Touche une graine pour la planter. " : "Pas encore de graine de couleur. "}Tu en trouves au hasard en terminant des séances (environ une sur sept, et jamais plus de 8 séances sans graine) et grâce aux tulipes de Mijn tuin.${full ? " Tu as déjà 3 plantes qui poussent : rempote une fleur pour faire de la place." : ""}`)}</p>
-      ${groups.length ? `<div class="seed-pick">${groups.map(s => `<button class="ghost" data-plant-seed="${s.c}" data-stock="1"${full ? " disabled" : ""}>${seedPacket(s.c)}<span>Tulipe ${esc(s.fr)}${s.n > 1 ? ` ×${s.n}` : ""}</span></button>`).join("")}</div>` : ""}</section>`;
+  const seeds = `<section class="panel seeds-panel"><h2 class="sec">Mijn zaadjes${groups.length ? ` <small>· ${state.seeds.length} sachet${state.seeds.length > 1 ? "s" : ""}</small>` : ""}</h2>
+      <p class="sec-sub">${frNb(`${groups.length ? (full ? "Tes 3 emplacements sont pris : rempote une fleur pour faire de la place. " : "Pour en planter une, touche un pot vide sur le rebord. ") : "Pas encore de graine de couleur. "}Tu en trouves au hasard en terminant des séances (environ une sur sept, et jamais plus de 8 séances sans graine) et grâce aux tulipes de Mijn tuin.`)}</p>
+      ${groups.length ? `<div class="seed-show">${groups.map(g => `<span>${seedPacket(g.c)}<small>Tulipe ${esc(g.fr)}${g.n > 1 ? ` ×${g.n}` : ""}</small></span>`).join("")}</div>` : ""}</section>`;
   placeView("thuis", `
     ${(() => { const sel = thuisSel === "empty" && L.alive.length < MAX_PLANTS ? "empty" : (L.plants.find(p => p.id === thuisSel) || L.plants[0])?.id || "empty";
       return sill(L, sel) + sillDetail(L, sel) + (!L.stock && L.alive.length ? `<p class="note eng-none">Pas d'engrais pour l'instant : tu en trouves en arrosant chaque jour.</p>` : "")
         + shelf(pots, L, pots.some(p => p.id === potSel) ? potSel : null) + seeds; })()}
     <section class="stats">
-      <div class="stat"><span class="num">${L.streak}</span><span>jour${L.streak > 1 ? "s" : ""} arrosé${L.streak > 1 ? "s" : ""} d'affilée · record ${rec}</span></div>
+      <div class="stat"><span class="num">${L.streak}</span><span>jour${L.streak > 1 ? "s" : ""} d'affilée · record ${rec}</span></div>
       <div class="stat"><span class="num">${all.filter(isMastered).length}</span><span>maîtrisés sur ${all.length}</span></div>
       <div class="stat"><span class="num">${tot7 ? Math.round(ok7 / tot7 * 100) + "%" : "—"}</span><span>réussite sur 7 jours</span></div>
-      <div class="stat"><span class="num">${L.reserve}/${RESERVE_MAX}</span><span>jours de réserve au watertoren</span></div>
     </section>
     <section><h2 class="sec">Ce que tu révises</h2><p class="sec-sub">Décoche une leçon pour la mettre en pause partout dans le village.</p></section>
     ${GROUPS.map(g => {
@@ -3178,7 +3179,7 @@ function thuis() {
           <span class="tile-top"><b>${esc(l.titre)}</b><span class="switch"></span></span>
           <span class="sub">${esc(l.chapitre || "")}</span>
           <span class="bar"><i class="seen" style="width:${s / its.length * 100}%"></i><i class="mast" style="width:${m / its.length * 100}%"></i></span>
-          <span class="tile-foot">${s}/${its.length} vus · ${m} maîtrisés</span></label>`;
+          <span class="tile-foot">${s}/${its.length} vus · ${m} maîtrisé${m > 1 ? "s" : ""}</span></label>`;
       }).join("")}</div></section>`;
     }).join("")}
     <section class="panel settings">
