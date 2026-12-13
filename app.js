@@ -217,6 +217,7 @@ function lev(a, b) {
   return d[m][n];
 }
 const ICON = {
+  gear: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`,
   speak: `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   flame: `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2c1 4 5.5 5.5 5.5 11.2A5.5 5.5 0 0 1 6.5 13.2c0-2.6 1.3-4.3 2.7-5.3.2 1.9 1.1 3 2.1 3.4C10.9 8.6 11 5 12 2z" fill="#f2a35e"/></svg>`,
   leaf: `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15z" fill="#7fbf8f"/><path d="M5 19 13 11" stroke="#4f8a62" stroke-width="1.6" stroke-linecap="round"/></svg>`,
@@ -540,7 +541,7 @@ const ST_ICON = {
 let storyPlat = /Android/i.test(navigator.userAgent) ? "android" : "ios";
 // ── La voix : pourquoi c'est important, et le chemin pas à pas (avec de petits dessins des réglages) ──
 const voiceWhy = () => `<ul class="st-how vg-why">
-    <li><span class="pic">${ICON.speak}</span><p><b>Le bon accent.</b> Sans voix belge, ton téléphone prend une voix des Pays-Bas : ce n'est pas l'accent du cours (en Flandre, le « g » est doux).</p></li>
+    <li><span class="pic">${ICON.speak}</span><p><b>Le bon accent.</b> Sans voix belge, ton appareil prend une voix des Pays-Bas : ce n'est pas l'accent du cours (en Flandre, le « g » est doux).</p></li>
     <li><span class="pic">${MIC}</span><p><b>Une meilleure prononciation.</b> La version de base sonne robotique. Tu imites ce que tu entends : avec une voix naturelle, c'est ta prononciation qui progresse.</p></li></ul>`;
 const VG = {
   gear: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2l1.8 1.8M6 18l1.8-1.8M16.2 7.8L18 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
@@ -574,7 +575,7 @@ function voiceSteps(plat) {
 }
 // Thuis propose aussi « Ordinateur »
 let vgPlat = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) ? storyPlat : "pc";
-const stSeg = () => `<div class="st-seg" role="group" aria-label="Type de téléphone">${[["ios", "iPhone"], ["android", "Android"]].map(([k, l]) => `<button data-st-plat="${k}" class="${storyPlat === k ? "on" : ""}" aria-pressed="${storyPlat === k}">${l}</button>`).join("")}</div>`;
+const stSeg = () => `<div class="st-seg" role="group" aria-label="Type d'appareil">${[["ios", "iPhone"], ["android", "Android"]].map(([k, l]) => `<button data-st-plat="${k}" class="${storyPlat === k ? "on" : ""}" aria-pressed="${storyPlat === k}">${l}</button>`).join("")}</div>`;
 // Nouveau venu (rien répondu encore) : l'histoire finit sur la graine ; sinon, sur « tes plantes t'attendent »
 const freshStart = () => !state.history.length && !Object.keys(state.srs).length;
 function storyScreens() {
@@ -593,7 +594,7 @@ function storyScreens() {
         <div class="own show st-name"><input type="text" id="st-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="next"
           placeholder="Typ je voornaam…" aria-label="Ton prénom" value="${esc(myName())}"></div>
         <div class="st-eq"><span class="st-chip total st-ikheet" id="st-ikheet" aria-live="polite">${ikHeet(myName())}</span></div>
-        <p class="note">Ton prénom reste sur ce téléphone. Moeke l'utilisera de temps en temps, et tu pourras le changer dans Thuis.</p>
+        <p class="note">Ton prénom reste sur cet appareil. Moeke l'utilisera de temps en temps, et tu pourras le changer dans Thuis.</p>
         <p class="st-noname"><button class="ghost" id="st-noname">Liever niet <span>(plutôt pas)</span></button></p>` },
     { id: "nom", mood: "awake",
       nl: () => `${myName() ? `Dag ${myName()}! ` : ""}Welkom in mijn tuin: de Oefentuin!`,
@@ -635,7 +636,7 @@ function storyScreens() {
       card: () => `<h2>Ta progression</h2>
         <div class="st-save">${ST_ICON.phone}${ST_ICON.arrow}${ST_ICON.file}${ST_ICON.arrow}${ST_ICON.phone}</div>
         <p>Tout reste sur cet appareil : rien n'est envoyé sur internet.</p>
-        <p>Si tu changes d'appareil, ou si tu supprimes l'app, garde une <b>sauvegarde</b> : Thuis › Sauvegarde. Je te le rappellerai de temps en temps.</p>` },
+        <p>Si tu changes d'appareil, ou si tu supprimes l'app, garde une <b>sauvegarde</b> : Thuis › Réglages › Sauvegarde. Je te le rappellerai de temps en temps.</p>` },
     fresh ? { id: "graine", mood: "happy", wave: true, seed: true, last: "Planter ma graine",
       nl: "Hier is een zaadje van mij. Zorg er goed voor!", fr: "Voici une petite graine de moi. Prends-en bien soin !",
       card: () => `<h2>À toi de jouer</h2>
@@ -1386,7 +1387,7 @@ function bindAsk(after) {
   document.getElementById("bk-never")?.addEventListener("click", () => {
     if (!confirm(BACKUP_NEVER_WARN)) return;
     state.backupNever = true; save();
-    plantFlash = ["Oké, ik vraag het niet meer.", "D'accord, je ne te le demanderai plus. Tu peux toujours sauvegarder dans Thuis › Sauvegarde."]; after();
+    plantFlash = ["Oké, ik vraag het niet meer.", "D'accord, je ne te le demanderai plus. Tu peux toujours sauvegarder dans Thuis › Réglages › Sauvegarde."]; after();
   });
   bindEng(after);
 }
@@ -1396,7 +1397,7 @@ function bindAsk(after) {
 // puis une fois par mois s'il y a de quoi perdre (100 réponses depuis la dernière). « Plus tard » : une semaine de calme.
 const BACKUP_FIRST = 60, BACKUP_DAYS = 30, BACKUP_ANS = 100, BACKUP_LATER = 7;
 const answersSince = key => state.history.filter(h => !key || h.date > key).reduce((n, h) => n + h.total, 0);
-const BACKUP_NEVER_WARN = "Sans sauvegarde, si tu changes d'appareil ou supprimes l'app, ta progression est perdue. Tu pourras toujours sauvegarder dans Thuis › Sauvegarde.\n\nNe plus te proposer de sauvegarde ?";
+const BACKUP_NEVER_WARN = "Sans sauvegarde, si tu changes d'appareil ou supprimes l'app, ta progression est perdue. Tu pourras toujours sauvegarder dans Thuis › Réglages › Sauvegarde.\n\nNe plus te proposer de sauvegarde ?";
 function backupDue() {
   if (state.backupNever) return false;
   const t = fromKey(todayKey()), last = state.backupAt;
@@ -1589,7 +1590,7 @@ async function shareGarden() {
 
 // ═════════════════════════ Le village ═════════════════════════
 const PLACES = {
-  thuis:    { nl: "Thuis", tag: "tes plantes", fr: "Tes plantes, ton jardin et tes réglages", bg: ["#f8eedb", "#2e2a22"],
+  thuis:    { nl: "Thuis", tag: "tes plantes", fr: "Tes plantes et ton jardin", bg: ["#f8eedb", "#2e2a22"],
               say: ["Welkom thuis! Hier zie je hoe je plantje groeit.", "Bienvenue à la maison ! Ici, tu vois ta plante grandir."] },
   markt:    { nl: "De markt", tag: "vocabulaire", fr: "Vocabulaire", bg: ["#e2efdc", "#1f3328"],
               say: ["Wat mag het zijn? Verse woordjes vandaag!", "Qu'est-ce que ce sera ? Des mots tout frais aujourd'hui !"] },
@@ -1878,10 +1879,10 @@ function renderTabs() {
     else go(b.dataset.tab);
   });
 }
-const VIEWS = { plant: home, kalender, kaart: village, thuis, markt, cafe, bib, station, park, sporthal, watertoren };
-const ALIAS = { tuin: "thuis", accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", verbes: "station", werkwoorden: "station", lijst: "station" };
+const VIEWS = { plant: home, kalender, kaart: village, thuis, reglages, markt, cafe, bib, station, park, sporthal, watertoren };
+const ALIAS = { tuin: "thuis", reglage: "reglages", parametres: "reglages", sauvegarde: "reglages", accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", verbes: "station", werkwoorden: "station", lijst: "station" };
 // Ces adresses ouvrent une page directement sur une partie : la liste des verbes de Het station, l'étagère de Mijn tuin
-const SCROLL_TO = { verbes: "verbs-list", werkwoorden: "verbs-list", lijst: "verbs-list", tuin: "tuin" };
+const SCROLL_TO = { verbes: "verbs-list", werkwoorden: "verbs-list", lijst: "verbs-list", tuin: "tuin", sauvegarde: "sauvegarde" };
 let view = "plant";
 function go(v, push = true) {
   stopLiveVoice();
@@ -2900,7 +2901,7 @@ function placeView(id, body) {
       ${gr.next ? `Encore ${left} ${left > 1 ? many : one} maîtrisé${GROW_UNIT[id][2] || ""}${left > 1 ? "s" : ""} pour que ${esc(P.nl)} s'agrandisse` : `${esc(P.nl)} est au complet. Amai!`}</p>`;
   }
   $app.innerHTML = `<section class="place-head" style="--place:${P.bg[p.night ? 1 : 0]}">
-      <button class="back" id="back">${ICON.back}Kaart</button>
+      <button class="back" id="back">${ICON.back}Kaart</button>${id === "thuis" ? `<button class="head-btn" id="to-settings">${ICON.gear}Réglages</button>` : ""}
       <h1>${esc(P.nl)} ${speakBtn(P.nl)}</h1>
       <p class="sub">${esc(P.fr)}</p>${note}
       <svg class="scene" viewBox="-86 -88 172 96" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect x="-86" y="2" width="172" height="5" rx="2.5" fill="${p.road}"/>${drawPlace(id, p, seasonOf(), gr ? gr.st : 0, true)}</svg>
@@ -2908,6 +2909,7 @@ function placeView(id, body) {
     ${buddy(P.say[0], P.say[1])}
     ${body}`;
   document.getElementById("back").onclick = () => go("kaart");
+  document.getElementById("to-settings")?.addEventListener("click", () => go("reglages"));
   keyHandler = e => { if (e.key === "Escape") go("kaart"); };
 }
 const countsLine = pool => {
@@ -2930,7 +2932,7 @@ function lexicon(el, kinds, query) {
 function practicePanel(id, pool, label, intro) {
   return `<section class="panel">${intro ? `<p style="margin-top:0">${intro}</p>` : ""}${countsLine(pool)}
     <div class="row"><button class="cta" id="practice" ${pool.length ? "" : "disabled"}>${label}</button></div>
-    ${pool.length ? "" : `<p class="note">Coche au moins une leçon dans <a href="#thuis">Thuis</a>.</p>`}</section>`;
+    ${pool.length ? "" : `<p class="note">Coche au moins une leçon dans <a href="#reglages">Thuis › Réglages</a>.</p>`}</section>`;
 }
 function lexPanel(title, kinds) {
   return `<section class="panel lex"><h2 class="sec">${title}</h2>
@@ -3313,30 +3315,37 @@ function thuis() {
       <div class="stat"><span class="num">${L.streak}</span><span>jour${L.streak > 1 ? "s" : ""} d'affilée · record ${rec}</span></div>
       <div class="stat"><span class="num">${all.filter(isMastered).length}</span><span>maîtrisés sur ${all.length}</span></div>
       <div class="stat"><span class="num">${tot7 ? Math.round(ok7 / tot7 * 100) + "%" : "—"}</span><span>réussite sur 7 jours</span></div>
+    </section>`);
+  bindTickle(); bindSill();
+  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, !!b.dataset.stock)) go("plant"); });
+  $app.querySelectorAll("[data-repot]").forEach(b => b.onclick = () => { if (repot(b.dataset.repot)) { plantFlash = null; confetti(); renderMe(); thuis(); } });
+  $app.querySelectorAll("[data-compost]").forEach(b => b.onclick = () => { compost(b.dataset.compost); renderMe(); thuis(); });
+  $app.querySelectorAll("[data-eng]").forEach(b => b.onclick = () => { if (giveEngrais(b.dataset.eng)) { plantFlash = null; renderMe(); thuis(); confetti(); } });
+  $app.querySelectorAll("[data-quest]").forEach(b => b.onclick = () => startQuest(b.dataset.quest));
+  $app.querySelectorAll(".plant-panel").forEach(pp => {
+    const own = pp.querySelector(".own"), inp = own.querySelector("input"), ok = () => { if (renamePlant(pp.dataset.id, inp.value)) thuis(); };
+    pp.querySelector("[data-rename]")?.addEventListener("click", () => { own.classList.add("show"); inp.select(); });
+    own.querySelector("button").onclick = ok;
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); ok(); } };
+  });
+  document.getElementById("share").onclick = shareGarden;
+}
+// La page Réglages (depuis le bouton ⚙️ de Thuis) : les réglages, les leçons révisées, la sauvegarde
+function reglages() {
+  const P = PLACES.thuis, p = pal();
+  $app.innerHTML = `<section class="place-head set-head" style="--place:${P.bg[p.night ? 1 : 0]}">
+      <button class="back" id="back">${ICON.back}Thuis</button>
+      <h1>Réglages</h1>
+      <p class="sub">Ton prénom, l'arrosage, la voix, tes leçons, ta sauvegarde</p>
     </section>
-    <section><h2 class="sec">Ce que tu révises</h2><p class="sec-sub">Décoche une leçon pour la mettre en pause partout dans le village.</p></section>
-    ${GROUPS.map(g => {
-      const ls = LESSONS.filter(l => groupOf(l) === g.id);
-      if (!ls.length) return "";
-      return `<section><h3 style="margin:0 0 8px">${esc(g.label)} <span class="muted" style="font:600 14px Nunito">· ${esc(g.sub)}</span></h3><div class="tiles">${ls.map(l => {
-        const its = items([l.id]), m = its.filter(isMastered).length, s = its.filter(it => !isNew(it)).length, on = state.selected.includes(l.id);
-        return `<label class="tile ${on ? "on" : ""}">
-          <input type="checkbox" data-lesson="${esc(l.id)}" ${on ? "checked" : ""} aria-label="Inclure ${esc(l.titre)}">
-          <span class="tile-top"><b>${esc(l.titre)}</b><span class="switch"></span></span>
-          <span class="sub">${esc(l.chapitre || "")}</span>
-          <span class="bar"><i class="seen" style="width:${s / its.length * 100}%"></i><i class="mast" style="width:${m / its.length * 100}%"></i></span>
-          <span class="tile-foot">${s}/${its.length} vus · ${m} maîtrisé${m > 1 ? "s" : ""}</span></label>`;
-      }).join("")}</div></section>`;
-    }).join("")}
     <section class="panel settings">
-      <h2 class="sec">Réglages</h2>
       <p class="row"><label for="my-name">Ton prénom</label><input type="text" id="my-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Pas de prénom" value="${esc(myName())}"></p>
-      <p class="note">Moeke Tulp et tes plantes l'utilisent de temps en temps. Il reste sur ce téléphone.</p>
+      <p class="note">Moeke Tulp et tes plantes l'utilisent de temps en temps. Il reste sur cet appareil.</p>
       <p class="row"><label for="goal">Arrosage quotidien</label>
         <select id="goal">${[...new Set([10, 20, 30, 50, state.goal])].sort((x, y) => x - y).map(v => `<option value="${v}" ${v === state.goal ? "selected" : ""}>${v} réponses</option>`).join("")}</select></p>
       <p class="row"><label for="mode">Jour ou nuit</label>
         <select id="mode"><option value="sun" ${state.mode === "sun" ? "selected" : ""}>Selon le soleil</option>
-          <option value="auto" ${state.mode === "auto" ? "selected" : ""}>Comme mon téléphone</option>
+          <option value="auto" ${state.mode === "auto" ? "selected" : ""}>Comme mon appareil</option>
           <option value="light" ${state.mode === "light" ? "selected" : ""}>Toujours le jour</option>
           <option value="dark" ${state.mode === "dark" ? "selected" : ""}>Toujours la nuit</option></select></p>
       <p class="note mode-note" id="mode-note">${modeNote()}</p>
@@ -3358,8 +3367,24 @@ function thuis() {
       <p class="note">Chacun a sa propre progression : rien de ce que tu fais n'est visible par les autres.</p>
       <p class="row"><button class="ghost st-again" id="story-again">${moekeSVG("wink")}L'histoire de Moeke Tulp</button></p>
       <div id="install-slot"></div>
-      <div class="backup">
-        <h3>Sauvegarde</h3>
+    </section>
+    <section><h2 class="sec">Ce que tu révises</h2><p class="sec-sub">Décoche une leçon pour la mettre en pause partout dans le village.</p></section>
+    ${GROUPS.map(g => {
+      const ls = LESSONS.filter(l => groupOf(l) === g.id);
+      if (!ls.length) return "";
+      return `<section><h3 style="margin:0 0 8px">${esc(g.label)} <span class="muted" style="font:600 14px Nunito">· ${esc(g.sub)}</span></h3><div class="tiles">${ls.map(l => {
+        const its = items([l.id]), m = its.filter(isMastered).length, s = its.filter(it => !isNew(it)).length, on = state.selected.includes(l.id);
+        return `<label class="tile ${on ? "on" : ""}">
+          <input type="checkbox" data-lesson="${esc(l.id)}" ${on ? "checked" : ""} aria-label="Inclure ${esc(l.titre)}">
+          <span class="tile-top"><b>${esc(l.titre)}</b><span class="switch"></span></span>
+          <span class="sub">${esc(l.chapitre || "")}</span>
+          <span class="bar"><i class="seen" style="width:${s / its.length * 100}%"></i><i class="mast" style="width:${m / its.length * 100}%"></i></span>
+          <span class="tile-foot">${s}/${its.length} vus · ${m} maîtrisé${m > 1 ? "s" : ""}</span></label>`;
+      }).join("")}</div></section>`;
+    }).join("")}
+    <section><h2 class="sec">Sauvegarde</h2></section>
+    <section class="panel settings backup-panel">
+      <div class="backup" id="sauvegarde">
         <p class="note">Ta progression est enregistrée seulement sur cet appareil. Garde-en une copie dans un fichier, sur ton appareil ou dans ton espace en ligne : si tu changes d'appareil ou supprimes l'app, tu récupères tout.</p>
         <p class="note bk-tip">${frNb("Conseil : crée une fois un dossier « Oefentuin » et range-y chaque sauvegarde. Le nom du fichier porte sa date : pour restaurer, prends la plus récente.")}</p>
         <p class="note"><b>${backupLine()}</b></p>
@@ -3373,29 +3398,19 @@ function thuis() {
           <textarea id="bk" placeholder="Colle ici une sauvegarde…" aria-label="Sauvegarde"></textarea>
         </details>
       </div>
-    </section>`);
+    </section>`;
+  document.getElementById("back").onclick = () => go("thuis");
+  keyHandler = e => { if (e.key === "Escape" && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) go("thuis"); };
+
   $app.querySelectorAll("[data-lesson]").forEach(cb => cb.onchange = () => {
     state.selected = [...$app.querySelectorAll("[data-lesson]:checked")].map(c => c.dataset.lesson);
-    save("profil"); thuis();
+    save("profil"); reglages();
   });
   document.getElementById("goal").onchange = e => {
     state.goal = +e.target.value;
     const h = state.history.find(h => h.date === todayKey()); if (h) h.goal = state.goal;
     save("profil"); renderMe();
   };
-  bindTickle(); bindSill();
-  $app.querySelectorAll("[data-plant-seed]").forEach(b => b.onclick = () => { if (plantSeed(b.dataset.plantSeed, !!b.dataset.stock)) go("plant"); });
-  $app.querySelectorAll("[data-repot]").forEach(b => b.onclick = () => { if (repot(b.dataset.repot)) { plantFlash = null; confetti(); renderMe(); thuis(); } });
-  $app.querySelectorAll("[data-compost]").forEach(b => b.onclick = () => { compost(b.dataset.compost); renderMe(); thuis(); });
-  $app.querySelectorAll("[data-eng]").forEach(b => b.onclick = () => { if (giveEngrais(b.dataset.eng)) { plantFlash = null; renderMe(); thuis(); confetti(); } });
-  $app.querySelectorAll("[data-quest]").forEach(b => b.onclick = () => startQuest(b.dataset.quest));
-  $app.querySelectorAll(".plant-panel").forEach(pp => {
-    const own = pp.querySelector(".own"), inp = own.querySelector("input"), ok = () => { if (renamePlant(pp.dataset.id, inp.value)) thuis(); };
-    pp.querySelector("[data-rename]")?.addEventListener("click", () => { own.classList.add("show"); inp.select(); });
-    own.querySelector("button").onclick = ok;
-    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); ok(); } };
-  });
-  document.getElementById("share").onclick = shareGarden;
   const myn = document.getElementById("my-name");
   myn.onchange = () => { myn.value = setMyName(myn.value); };
   myn.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); myn.blur(); } };

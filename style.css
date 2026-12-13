@@ -153,6 +153,11 @@ h2.sec { font-size: 22px; margin: 0 0 4px; }
 .back { display: inline-flex; align-items: center; gap: 6px; border: 0; background: color-mix(in srgb, var(--card) 70%, transparent); border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 800; font-size: 14px; min-height: 36px; }
 .place-head h1 { font-size: clamp(30px, 5vw, 40px); margin: 12px 0 2px; }
 .place-head .sub { margin: 0; color: var(--muted); font-weight: 700; max-width: 60%; }
+.place-head > .head-btn { position: absolute; top: 18px; right: 18px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; border: 0;
+  background: var(--card); box-shadow: 0 2px 8px rgba(0, 0, 0, .08); border-radius: 999px; padding: 6px 14px 6px 10px; font-weight: 800; font-size: 14px; min-height: 36px; color: inherit; }
+.set-head { min-height: 0; }
+.set-head .sub { max-width: none; }
+.backup-panel .backup { border-top: 0; margin-top: 0; padding-top: 0; }
 .scene { position: absolute; right: 12px; bottom: 0; height: 150px; width: auto; max-width: 45%; }
 .grow-note { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 0; background: color-mix(in srgb, var(--card) 72%, transparent); border-radius: 14px; padding: 5px 12px; font-size: 13px; font-weight: 700; max-width: 58%; }
 .grow-note .steps { display: inline-flex; gap: 3px; flex: none; }
