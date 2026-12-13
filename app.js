@@ -44,7 +44,7 @@ addNewLessons();
 // Synchronisation avec le compte Claude (une copie par personne), sinon ce navigateur uniquement
 let cloud = null, syncState = "local", flushing = false, flushTimer = 0;
 const dirty = new Set();
-const PROFILE = ["selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plants", "since", "les", "exams", "gifts", "engSeen", "itemCount", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"];
+const PROFILE = ["selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plants", "since", "les", "exams", "gifts", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"];
 const lessonOfKey = k => k.split(":")[1];
 function docData(name) {
   if (name === "profil") {
@@ -95,7 +95,7 @@ function mergeDoc(d, localUpdated) {
     for (const [k, v] of Object.entries(d.exams || {})) state.exams[k] = Math.max(state.exams[k] ?? 0, v);
     if ((d.gifts || []).length > state.gifts.length) state.gifts = d.gifts;
     if ((d.updated || 0) > localUpdated)
-      for (const f of ["selected", "seenLessons", "newPerDay", "goal", "mode", "plants", "since", "engSeen", "itemCount", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"]) if (d[f] !== undefined) state[f] = d[f];
+      for (const f of ["selected", "seenLessons", "newPerDay", "goal", "mode", "plants", "since", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"]) if (d[f] !== undefined) state[f] = d[f];
   } else if (d._id.startsWith("srs-")) {
     for (const [k, box, due, lapses, last] of d.items || []) {
       const s = state.srs[k];
@@ -901,9 +901,70 @@ function greeting(n = "") {
   return [`${nl}${n ? ` ${n}` : ""}!`, `${fr}${n ? ` ${n}` : ""} !`];
 }
 
+// ── Les mises à jour de l'app (maquettes/mise-a-jour.html) ──
+// On retient combien d'exercices de chaque sorte compte chaque leçon. S'il y en a plus à l'ouverture, c'est une mise à jour :
+// la plante l'annonce et une carte dit quoi et où, jusqu'à ce qu'on les ait essayés (une semaine au plus).
+// Seules les leçons cochées comptent ; une correction (même nombre) ou un retrait ne déclenchent rien.
+const KINDS = ["vocab", "phrase", "trou", "qcm", "verbe"];
+const KIND_FR = { vocab: ["mot", "mots"], phrase: ["expression", "expressions"], trou: ["phrase à compléter", "phrases à compléter"],
+  qcm: ["question de grammaire", "questions de grammaire"], verbe: ["verbe", "verbes"] };
+const NEWS_DAYS = 7, NEWS_N = 20;
+const lessonCounts = l => [l.vocab, l.phrases, l.trous, l.qcm, l.verbes].map(a => (a || []).length);
+function checkNews(t) {
+  const n = allCount(), counts = Object.fromEntries(LESSONS.map(l => [l.id, lessonCounts(l)]));
+  if (state.counts) {
+    const add = {};
+    for (const l of LESSONS) if (state.selected.includes(l.id)) {
+      const was = state.counts[l.id] || [], d = counts[l.id].map((c, i) => Math.max(0, c - (was[i] || 0)));
+      if (d.some(Boolean)) add[l.id] = d;
+    }
+    if (Object.keys(add).length) {
+      // Une deuxième mise à jour avant d'avoir vu la première : on additionne
+      if (newsOn()) for (const [id, d] of Object.entries(state.news.lessons || {})) add[id] = KINDS.map((_, i) => (add[id]?.[i] || 0) + (d[i] || 0));
+      state.news = { date: t, n: Object.values(add).flat().reduce((a, b) => a + b, 0), lessons: add };
+    }
+  } else if (state.itemCount && n > state.itemCount) state.news = { date: t, n: n - state.itemCount };   // avant ce comptage : le total seulement
+  if (JSON.stringify(state.counts) !== JSON.stringify(counts)) state.counts = counts;
+  if (state.itemCount !== n) state.itemCount = n;
+}
+// Les nouveaux exercices pas encore posés (ajoutés en fin de liste, dans chaque leçon)
+function newsItems() {
+  const out = [];
+  for (const [id, d] of Object.entries(state.news?.lessons || {})) {
+    if (!state.selected.includes(id)) continue;
+    const its = items([id]);
+    KINDS.forEach((k, i) => { if (d[i]) out.push(...its.filter(it => it.kind === k).slice(-d[i])); });
+  }
+  return out.filter(isNew);
+}
+function newsOn() {
+  const N = state.news;
+  if (!N?.date || N.done || daysBetween(fromKey(N.date), nu()) >= NEWS_DAYS) return false;
+  return !N.lessons || newsItems().length > 0;
+}
+// Mise à jour arrivée le jour d'un cours (« Ja! ») ou dans les deux jours qui suivent
+const newsFromLes = () => Object.entries(state.les).some(([d, v]) => v === true && (x => x >= 0 && x <= 2)(daysBetween(fromKey(d), fromKey(state.news.date))));
+function newsCard() {
+  const N = state.news, ls = Object.keys(N.lessons || {}).filter(id => state.selected.includes(id)).map(id => LESSONS.find(l => l.id === id)).filter(Boolean);
+  const tot = KINDS.map((_, i) => ls.reduce((a, l) => a + (N.lessons[l.id][i] || 0), 0)), n = N.lessons ? tot.reduce((a, b) => a + b, 0) : N.n;
+  return `<section class="card ask news-card" id="news-card"><p class="big">Nieuw in de Oefentuin!</p>
+    <p class="fr">${frNb(n > 1 ? `${n} nouveaux exercices sont arrivés${ls.length ? " :" : "."}` : `Un nouvel exercice est arrivé${ls.length ? " :" : "."}`)}</p>
+    ${ls.length ? `<ul class="news-list">${KINDS.map((k, i) => tot[i] ? `<li><b>${tot[i]}</b> ${KIND_FR[k][tot[i] > 1 ? 1 : 0]}</li>` : "").join("")}</ul>
+    <p class="fr news-where">${frNb(`Dans ${et(ls.map(l => `« ${l.titre} »`))}.`)}</p>` : ""}
+    <div class="row"><button class="cta" id="news-go">Les découvrir</button><button class="ghost" id="news-later">Plus tard</button></div>
+    <p class="note">Ils arrivent aussi tout seuls dans tes séances.</p></section>`;
+}
+// « Les découvrir » : une séance qui commence par les nouveautés ; ensuite, la carte s'en va
+function startNews() {
+  const fresh = shuffle(newsItems()).slice(0, NEWS_N);
+  state.news.done = true; save("profil");
+  if (fresh.length) runSession(buildQueue(fresh, []), items(), startDaily, "plant");
+  else startDaily();
+}
+
 // Au premier lancement, la plante démarre au stade qui correspond au niveau déjà atteint
 function initPlant() {
-  const t = todayKey(), was = JSON.stringify([state.plants, state.gifts, state.itemCount, state.news]);
+  const t = todayKey(), was = JSON.stringify([state.plants, state.gifts, state.itemCount, state.counts, state.news]);
   // Étape 2 : une seule plante → une liste de plantes (le passé reste identique)
   if (state.plant && !state.plants) {
     const P = state.plant;
@@ -918,11 +979,9 @@ function initPlant() {
     if (state.goal === 30) state.goal = 20;
   }
   state.since ??= t;
-  // Nouveaux exercices depuis la dernière visite : Maxime a mis l'app à jour
-  const n = allCount();
-  if (state.itemCount && n > state.itemCount) state.news = { date: t, n: n - state.itemCount + (state.news?.date === t ? state.news.n : 0) };
-  if (state.itemCount !== n) state.itemCount = n;
-  if (JSON.stringify([state.plants, state.gifts, state.itemCount, state.news]) !== was) save("profil");
+  // Nouveaux exercices depuis la dernière visite : l'app a été mise à jour (voir checkNews)
+  checkNews(t);
+  if (JSON.stringify([state.plants, state.gifts, state.itemCount, state.counts, state.news]) !== was) save("profil");
 }
 
 // Toute l'histoire du jardin, recalculée jour après jour depuis l'historique (rien ne peut se désynchroniser)
@@ -1251,9 +1310,11 @@ function plantSays(L, I) {
   if (I?.during) return ["Veel plezier in de les!", "Bon cours !", "happy", "bounce"];
   if (askLesToday()) return ["Dag! Was je in de les vandaag?", "Coucou ! Tu étais au cours aujourd'hui ?"];
   if (L.pendingLes) return ["Was je donderdag in de les?", "Tu étais au cours jeudi ?"];
+  if (newsOn() && state.news.later !== k && daysBetween(fromKey(state.news.date), nu()) <= 1) return newsFromLes()
+    ? ["Joepie, daar zijn ze al! Nieuwe oefeningen van de les!", "Youpi, ils sont déjà là ! De nouveaux exercices du cours !", "happy", "bounce"]
+    : ["Joepie! De app is bijgewerkt. Nieuwe oefeningen!", "Youpi ! L'app a été mise à jour. De nouveaux exercices !", "happy", "bounce"];
   if (state.les[k] === true) return [`Amai, wat een dag${nv}! Ik kijk er al naar uit om samen te herhalen wat je vandaag geleerd hebt. De nieuwe woordjes komen er snel aan!`,
     `Waouh, quelle journée${nv} ! J'ai hâte de réviser avec toi ce que tu as appris aujourd'hui. Les nouveaux mots arrivent bientôt !`, "happy", "bounce"];
-  if (state.news?.date === k) return ["Joepie! De app is bijgewerkt. Nieuwe woordjes!", "Youpi ! L'app a été mise à jour. De nouveaux mots !", "happy", "bounce"];
   if (L.wet && L.next) return [`Ik heb genoeg water. Maar ${L.next.name} heeft nog dorst!`, `J'ai assez d'eau. Mais ${L.next.name} a encore soif !`, "happy"];
   if (M.g >= BLOOM && !night && state.later[M.id] !== k && dramaOf(M) < 2) return ["Ik ben volgroeid! Zet je me in een grote pot?", "J'ai fini de grandir ! Tu me mets dans un grand pot ?", "happy"];
   if (L.wet) return night && lateNight() ? [L.alive.length > 1 ? `Slaapwel${nv}! We hebben allemaal genoeg water.` : `Slaapwel${nv}! Morgen geven we weer water.`, L.alive.length > 1 ? `Bonne nuit${nv} ! Nous avons toutes assez d'eau.` : `Bonne nuit${nv} ! Demain, on arrose à nouveau.`, "sleepy"]
@@ -1321,6 +1382,7 @@ function askCard(L) {
     : L.pendingLes ? [L.pendingLes, "Was je donderdag in de les?", `Tu étais au cours le jeudi ${dateFr(fromKey(L.pendingLes))} ? (sur l'honneur)`] : null;
   if (lesQ) return `<section class="card ask"><p class="big">${esc(lesQ[1])}</p><p class="fr">${frNb(lesQ[2])}</p>
     <div class="row"><button class="cta" data-les="${lesQ[0]}" data-yes="1">Ja!</button><button class="ghost" data-les="${lesQ[0]}" data-yes="">Nee</button></div></section>`;
+  if (newsOn() && state.news.later !== k) return newsCard();
   const ripe = L.alive.find(p => p.g >= BLOOM && state.later[p.id] !== k);
   if (ripe) { const nm = esc(ripe.name);
     return `<section class="card ask repot-card">${potSVG({ color: ripe.color, size: ripe.eng }, "happy", "mini")}<div><p class="big">${nm} is volgroeid!</p>
@@ -1391,6 +1453,11 @@ function bindAsk(after) {
   $app.querySelectorAll("[data-later]").forEach(b => b.onclick = () => {
     state.later[b.dataset.later] = k; save("profil");
     plantFlash = ["Goed, dan blijf ik nog even in de tuin.", "D'accord, je reste encore un peu au jardin. Mais n'oublie pas de m'arroser !"]; after();
+  });
+  document.getElementById("news-go")?.addEventListener("click", startNews);
+  document.getElementById("news-later")?.addEventListener("click", () => {
+    state.news.later = k; save("profil");
+    plantFlash = ["Oké, dan oefenen we ze later.", "D'accord, on les travaillera plus tard. Je te les remontre demain."]; after();
   });
   document.getElementById("bk-ask")?.addEventListener("click", async () => {
     if (!(await saveBackupFile())) return;
@@ -3574,5 +3641,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }

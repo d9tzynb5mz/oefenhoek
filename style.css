@@ -1003,3 +1003,8 @@ html.story-open, html.story-open body { overflow: hidden; }
 .st-card .st-listen.ghost { width: 100%; justify-content: center; display: flex; align-items: center; gap: 8px; }
 .vg-more { margin-top: 12px; }
 .vg-more summary { font-weight: 800; color: var(--muted); cursor: pointer; }
+/* La carte « Nieuw in de Oefentuin! » après une mise à jour */
+.news-list { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0; margin: 6px 0 8px; }
+.news-list li { background: var(--tint); border-radius: 999px; padding: 3px 12px; font-size: 15px; }
+.news-where { margin-bottom: 10px; }
+.news-card .note { margin: 10px 0 0; }
