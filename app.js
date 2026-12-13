@@ -848,7 +848,7 @@ function lesCard(I, withStreak = true) {
 // 5 à 19 réponses = un peu d'eau : rien ne bouge. Moins de 5 = jour raté : elle a soif, et dès le 2e jour d'affilée elle perd 1 jour de pousse par jour
 // (une plante en fleur garde sa fleur),
 // sauf si le watertoren a de la réserve. Séchée après 3 semaines sans rien.
-const BLOOM = 14, PARTIAL = 5, DRY_DAYS = 21, RESERVE_MAX = 3, EXAM_N = 20, EXAM_PASS = 16, EXAM_ERRS = EXAM_N - EXAM_PASS;   // à la 5e erreur, l'examen s'arrête
+const BLOOM = 14, PARTIAL = 5, DRY_DAYS = 21, RESERVE_MAX = 3, EXAM_N = 20, EXAM_PASS = 16, EXAM_ERRS = EXAM_N - EXAM_PASS, EXAM_QCM = 3;   // à la 5e erreur, l'examen s'arrête
 const todayKey = () => dayKey(nu());
 const fromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
 const hash01 = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -1953,7 +1953,10 @@ function startDaily() {
 function startExam() {
   const st = examState();
   if (st !== "ready" && st !== "full") return;
-  const picked = shuffle(items().filter(it => !isNew(it))).slice(0, EXAM_N);
+  // Surtout des questions à écrire : 3 questions de grammaire à choix au plus (les autres se complètent si besoin)
+  const seen = shuffle(items().filter(it => !isNew(it))), qcm = seen.filter(it => it.kind === "qcm"), rest = seen.filter(it => it.kind !== "qcm");
+  const nq = Math.max(Math.min(EXAM_QCM, qcm.length), EXAM_N - rest.length);
+  const picked = shuffle([...rest.slice(0, EXAM_N - nq), ...qcm.slice(0, nq)]);
   state.exams[todayKey()] = 0; save("profil");
   runSession(picked.map(it => ({ it })), items(), null, "watertoren", { exam: true });
 }
@@ -1968,7 +1971,8 @@ function practice(placeId, source = placeId) {
 
 // ═════════════════════════ Questions ═════════════════════════
 let oralLeft = 5;   // questions à voix haute encore possibles dans cette séance
-function makeQuestion(it, pool) {
+// À l'examen (exam), pas de choix entre plusieurs mots : on écrit la réponse
+function makeQuestion(it, pool, exam = false) {
   const box = srsOf(it)?.box || 0;
   // À voix haute, si tu peux parler : des expressions (toutes vues en cours) et des mots bien connus, 5 par séance au plus
   if (talkOn() && oralLeft > 0 && ((it.kind === "phrase" && Math.random() < 0.35) || (it.kind === "vocab" && box >= 2 && Math.random() < 0.2))) {
@@ -1978,7 +1982,7 @@ function makeQuestion(it, pool) {
   }
   if (it.kind === "vocab") {
     const others = pool.filter(i => i.kind === "vocab" && i.key !== it.key);
-    if (box >= 2 || others.length < 3)
+    if (exam || box >= 2 || others.length < 3)
       return { type: "write", it, label: "Traduis en néerlandais" + (it.article ? " (avec de / het)" : ""), prompt: esc(it.fr),
         answers: [withArt(it)], partial: it.article ? [it.nl] : [], show: withArt(it), say: it.nl };
     const r = Math.random();
@@ -2068,7 +2072,7 @@ const SAY = {
 let sessPlant = null;   // pendant une demande de Mijn tuin, c'est cette tulipe qui t'accompagne
 // L'examen du watertoren : Moeke en juf exigeante, et les pastilles des erreurs encore permises
 const JUF = {
-  start: ["Zo! Vandaag ben ik streng. Toon maar wat je kunt!", "Aujourd'hui, je suis sévère. Montre-moi ce que tu sais faire !"],
+  start: ["Zo! Geef het beste van jezelf, want hier lachen we niet!", "Donne le meilleur de toi-même, parce qu'ici, on ne rigole pas !"],
   ok: [["Hm. Niet slecht…", "Hum. Pas mal…"], ["Mja, dat was te makkelijk.", "Bof, c'était trop facile."], ["Goed. Maar het examen is nog niet gedaan!", "Bien. Mais l'examen n'est pas fini !"]],
   passed: ["Hmpf… Je bent geslaagd. Maar we doen verder!", "Hmpf… Tu as réussi. Mais on continue !"],
   left: [["Tss tss… Nog één fout en je bent gebuisd!", "Tss tss… Encore une erreur et c'est raté !"], ["Tss tss… Nog één fout mag je maken.", "Tss tss… Plus qu'une erreur permise."],
@@ -2177,7 +2181,7 @@ function runSession(queue, pool, again, back, opts = {}) {
     };
     // « Je ne peux pas parler maintenant » : la même question revient, en silence
     const ask = () => {
-      showQuestion(makeQuestion(it, pool), top(), onAnswer, next, ask);
+      showQuestion(makeQuestion(it, pool, !!opts.exam), top(), onAnswer, next, ask);
       bindQuit(); vineNow();
       // Une question jamais posée : un petit « Rappel » si ça fait longtemps qu'on l'a vue en cours
       if (!opts.exam && isNew(it) && needsHint(it)) {
@@ -2913,7 +2917,7 @@ function watertoren() {
       <ul class="tw-legend" aria-label="La lumière en haut de la tour">${legend}</ul>
       <ol class="st-steps">
         ${[`Arrose **${pName()}** pour aujourd'hui : la lumière en haut de la tour s'allume.`,
-          `L'examen : **${EXAM_N} questions** sur ce que tu as déjà vu, sans deuxième chance. Moeke Tulp fait la juf : **à la ${EXAM_ERRS + 1}e erreur, c'est raté** et l'examen s'arrête. **Une seule tentative par jour.**`,
+          `L'examen : **${EXAM_N} questions** sur ce que tu as déjà vu, surtout des réponses à écrire, sans deuxième chance. Moeke Tulp fait la juf : **à la ${EXAM_ERRS + 1}e erreur, c'est raté** et l'examen s'arrête. **Une seule tentative par jour.**`,
           `**${EXAM_PASS} bonnes réponses** ou plus : +1 jour de réserve dans le château d'eau (${RESERVE_MAX} au maximum).`,
           `Un jour sans exercices, ${pName()} boit dans la réserve au lieu de rester sans eau, et ta série est en pause au lieu de repartir à zéro.`]
           .map(t => `<li><span>${frNb(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</span></li>`).join("")}
