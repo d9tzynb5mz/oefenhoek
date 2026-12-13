@@ -830,7 +830,8 @@ function lesCard(I, withStreak = true) {
 }
 // ═════════════════════════ Le jeu de la plante : arroser, grandir, se protéger ═════════════════════════
 // Chaque réponse est une goutte d'eau. 20 réponses (réglable) = plante arrosée : elle pousse d'un jour.
-// 5 à 19 réponses = un peu d'eau : rien ne bouge. Moins de 5 = jour raté : elle perd 2 jours de pousse et a soif,
+// 5 à 19 réponses = un peu d'eau : rien ne bouge. Moins de 5 = jour raté : elle a soif, et dès le 2e jour d'affilée elle perd 1 jour de pousse par jour
+// (une plante en fleur garde sa fleur),
 // sauf si le watertoren a de la réserve. Séchée après 3 semaines sans rien.
 const BLOOM = 14, PARTIAL = 5, DRY_DAYS = 21, RESERVE_MAX = 3, EXAM_N = 20, EXAM_PASS = 16;
 const todayKey = () => dayKey(nu());
@@ -942,7 +943,12 @@ function simulate(until, now = nu()) {
       if (isToday) { s.today = c === "c" ? "c" : mine; s.dryStart = s.dry; }   // dryStart : ses jours sans eau au début de la journée (pour le réveil)
       if (mine === "w") { s.g = Math.min(BLOOM, s.g + 1); s.thirst = 0; s.dry = 0; }
       else if (mine === "p") { s.thirst = isToday ? Math.max(0, s.thirst - 1) : 0; s.dry = 0; }
-      else if (mine === "m") { s.g = Math.max(Math.min(s.g, 1), s.g - 2); s.thirst = Math.min(3, s.thirst + 1); if (++s.dry >= DRY_DAYS) s.dried = true; }
+      else if (mine === "m") {
+        s.thirst = Math.min(3, s.thirst + 1);
+        // Le 1er jour sans eau, elle a seulement soif ; ensuite elle perd 1 jour de pousse par jour. Une fleur garde sa fleur.
+        if (++s.dry >= 2 && s.g < BLOOM) s.g = Math.max(Math.min(s.g, 1), s.g - 1);
+        if (s.dry >= DRY_DAYS) s.dried = true;
+      }
       for (let n = gifts[`${k}|${s.id}`] || 0; n > 0; n--) { s.eng = Math.min(2, s.eng + 1); s.g = Math.min(BLOOM, s.g + 1); }
       if (s.g >= BLOOM && !s.bloomed) s.bloomed = k;
     }
@@ -1177,7 +1183,7 @@ function plantSays(L, I) {
     `Waouh, quelle journée${nv} ! J'ai hâte de réviser avec toi ce que tu as appris aujourd'hui. Les nouveaux mots arrivent bientôt !`, "happy", "bounce"];
   if (state.news?.date === k) return ["Joepie! De app is bijgewerkt. Nieuwe woordjes!", "Youpi ! L'app a été mise à jour. De nouveaux mots !", "happy", "bounce"];
   if (L.wet && L.next) return [`Ik heb genoeg water. Maar ${L.next.name} heeft nog dorst!`, `J'ai assez d'eau. Mais ${L.next.name} a encore soif !`, "happy"];
-  if (M.g >= BLOOM && !night && state.later[M.id] !== k) return ["Ik ben volgroeid! Zet je me in een grote pot?", "J'ai fini de grandir ! Tu me mets dans un grand pot ?", "happy"];
+  if (M.g >= BLOOM && !night && state.later[M.id] !== k && dramaOf(M) < 2) return ["Ik ben volgroeid! Zet je me in een grote pot?", "J'ai fini de grandir ! Tu me mets dans un grand pot ?", "happy"];
   if (L.wet) return night && lateNight() ? [L.alive.length > 1 ? `Slaapwel${nv}! We hebben allemaal genoeg water.` : `Slaapwel${nv}! Morgen geven we weer water.`, L.alive.length > 1 ? `Bonne nuit${nv} ! Nous avons toutes assez d'eau.` : `Bonne nuit${nv} ! Demain, on arrose à nouveau.`, "sleepy"]
     : ["Ik heb genoeg water! Nog een reeks? Misschien zit er een zaadje in!", "J'ai assez d'eau ! Encore une série ? Il y a peut-être une graine dedans !", "happy"];
   if (L.today === "p") return ["Merci! Nog een beetje water en ik groei.", "Merci ! Encore un peu d'eau et je grandis."];
@@ -1187,8 +1193,7 @@ function plantSays(L, I) {
     : ["Ik zie een wit licht… Is dat de watertoren?", "Je vois une lumière blanche… C'est le château d'eau ?"];
   if (dr === 2) return ["Ik hang er maar slapjes bij… Een beetje water, alstublieft?", "Je suis toute molle… Un peu d'eau, s'il te plaît ?"];
   if (M.thirst >= 2) return ["Ik hang er maar slapjes bij… Geef je me wat water?", "Je suis toute molle… Tu me donnes un peu d'eau ?"];
-  if (M.thirst === 1) return M.g >= 2 ? ["Oei, gisteren kreeg ik geen water… Ik ben een blaadje kwijt.", "Aïe, hier je n'ai pas eu d'eau… J'ai perdu une feuille."]
-    : ["Oei, gisteren kreeg ik geen water… Geef je me wat?", "Aïe, hier je n'ai pas eu d'eau… Tu m'en donnes un peu ?"];
+  if (M.thirst === 1) return ["Oei, gisteren kreeg ik geen water… Ik heb dorst!", "Aïe, hier je n'ai pas eu d'eau… J'ai soif !"];
   if (yest === "t") return ["Je was er gisteren niet, maar ik heb uit de watertoren gedronken. Slim, hè!", "Tu n'étais pas là hier, mais j'ai bu dans le château d'eau. Malin, hein !", "happy"];
   if (I && I.dd === 0) return [`Vandaag les${nv}! Doe de groetjes aan de klas!`, `Cours aujourd'hui${nv} ! Passe le bonjour à la classe !`, "happy", "bounce"];
   if (I && I.dd === 1) return ["Morgen les! Nog een laatste herhaling?", "Cours demain ! Une dernière révision ?"];
@@ -1422,7 +1427,7 @@ function gardenPanel(p, L) {
   const nm = esc(cap(nmOf(p))), [stNl, stFr] = plantStage(p), idx = L.alive.indexOf(p), j = BLOOM - p.g, s = j > 1 ? "s" : "";
   const note = p.dried ? `Elle a séché après trois semaines sans eau.${L.alive.length ? " Tu peux la retirer pour faire de la place." : " Une graine gratuite t'attend."}`
     : p.g < BLOOM ? `Encore ${j} jour${s} arrosé${s} avant la fleur.${p.dry >= 8 ? ` Encore ${DRY_DAYS - p.dry} jour${DRY_DAYS - p.dry > 1 ? "s" : ""} sans eau et elle sèche !` : p.thirst ? " Elle a soif !" : ""}${idx > 0 ? ` Elle boit après ${et(L.alive.slice(0, idx).map(nmOf))} : ${state.goal * (idx + 1)} réponses par jour pour l'arroser.` : ""}`
-    : `Elle a fleuri !${p.eng < 2 ? " Un engrais rendrait sa fleur encore plus belle." : ""} Rempote-la pour qu'elle rejoigne Mijn tuin.`;
+    : `Elle a fleuri !${p.dry >= 8 ? ` Encore ${DRY_DAYS - p.dry} jour${DRY_DAYS - p.dry > 1 ? "s" : ""} sans eau et elle sèche !` : ""}${p.eng < 2 ? " Un engrais rendrait sa fleur encore plus belle." : ""} Rempote-la pour qu'elle rejoigne Mijn tuin.`;
   const wait = !engFull(p) && engWait(p.id), canGive = L.stock > 0 && !engFull(p) && !wait;
   return `<section class="panel plant-panel" data-plant data-id="${p.id}">
     <button class="ph-plant" data-tap aria-label="Chatouiller ${nm}">${mascotOf(p)}${pnameTag(p)}</button>
@@ -2764,7 +2769,7 @@ function watertoren() {
         ${[`Arrose **${pName()}** pour aujourd'hui : la lumière en haut de la tour s'allume.`,
           `L'examen : **${EXAM_N} questions** sur ce que tu as déjà vu, sans deuxième chance. **Une seule tentative par jour.**`,
           `**${EXAM_PASS} bonnes réponses** ou plus : +1 jour de réserve dans le château d'eau (${RESERVE_MAX} au maximum).`,
-          `Un jour sans exercices, ${pName()} boit dans la réserve au lieu d'avoir soif : pas de feuille perdue, et ta série est en pause au lieu de repartir à zéro.`]
+          `Un jour sans exercices, ${pName()} boit dans la réserve au lieu de rester sans eau, et ta série est en pause au lieu de repartir à zéro.`]
           .map(t => `<li><span>${frNb(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</span></li>`).join("")}
       </ol>
       <p class="tw-week">Tes 7 derniers jours</p>
@@ -3133,7 +3138,7 @@ const RULES = [
   ["Arroser", "Chaque réponse est une goutte d'eau, juste ou fausse. Avec l'objectif du jour (20 réponses, réglable plus bas), ta plante est arrosée."],
   ["Grandir", "Chaque jour arrosé, elle grandit un peu : une feuille tous les 2 jours, un bouton au 11e jour, la fleur au 14e."],
   ["Un peu d'eau", "5 à 19 réponses : ni perte ni croissance, et ta série est en pause."],
-  ["Jour sans exercices", "Moins de 5 réponses : elle perd une feuille et a soif. Après trois semaines sans rien, elle sèche. S'il ne reste aucune plante, une graine t'attend, gratuite."],
+  ["Jour sans exercices", "Moins de 5 réponses : elle a soif et fait son petit drame. Dès le 2e jour d'affilée, elle perd un jour de pousse par jour (une plante en fleur garde sa fleur). Après trois semaines sans rien, elle sèche. S'il ne reste aucune plante, une graine t'attend, gratuite."],
   ["Jeudi de cours", "À partir de 17 h 45, elle te demande si tu étais au cours. « Ja! » compte comme un arrosage pour toutes tes plantes (sur l'honneur). Pas de question pendant les vacances."],
   ["De watertoren", "Un examen par jour, une seule tentative, ouvert après l'arrosage. 16/20 = +1 jour de réserve (3 au maximum). La réserve protège un jour raté."],
   ["Engrais", "Trouvé au hasard, environ une fois par semaine si tu arroses chaque jour. Un jour de pousse en plus et une fleur plus grosse (petite, belle, magnifique)."],
