@@ -2634,7 +2634,7 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
       else if (e.key === "Escape") document.getElementById("quit")?.click();
     };
   } else {
-    const words = q.answer.split(" ");
+    const words = orderTiles(q.answer);
     zone.innerHTML = `<div class="words" id="built" aria-label="Ta phrase"></div>
       <div class="words" id="pool">${shuffle(words).map(w => `<button>${esc(w)}</button>`).join("")}</div>
       <div class="row" style="justify-content:space-between;margin-top:8px"><button class="ghost" id="reset">Recommencer</button><button class="cta" id="go">Vérifier</button></div>`;
@@ -2648,6 +2648,32 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
       finish(norm([...built.children].map(b => b.textContent).join(" ")) === norm(q.answer));
     };
   }
+}
+
+// « Remets la phrase dans l'ordre » : des étiquettes sans indice, ni ponctuation (le point collé au dernier mot),
+// ni majuscule en début de phrase (« Ik » dit par où commencer), sauf pour les noms propres (België, Brugge…).
+// Les noms propres : les mots écrits avec une majuscule au milieu d'une phrase des leçons, et quelques lieux.
+const TILE_PUNCT = /[.,!?;:¿¡"«»()…]|^[—–-]+$/g;
+const sentenceStart = (toks, i) => i === 0 || /[.!?…]$|^[—–-]+$/.test(toks[i - 1]);   // après un point, ou après le tiret d'un dialogue
+let properNames = null;
+const NAME_PLACES = ["België", "Brussel", "Brugge", "Gent", "Antwerpen", "Leuven", "Luik", "Namen", "Bergen", "Mechelen", "Oostende", "Kortrijk", "Hasselt", "Vlaanderen", "Wallonië", "Nederland", "Frankrijk", "Duitsland", "Amsterdam", "Parijs", "Europa"];
+function isProperName(w) {
+  if (!properNames) {
+    properNames = new Set(NAME_PLACES);
+    for (const it of items()) for (const t of [it.nl, it.phrase].filter(Boolean)) {
+      const toks = t.split(/\s+/);
+      toks.forEach((tok, i) => { const w = tok.replace(TILE_PUNCT, ""); if (!sentenceStart(toks, i) && /^[A-ZÀ-Þ]/.test(w)) properNames.add(w); });
+    }
+  }
+  return properNames.has(w);
+}
+function orderTiles(sentence) {
+  const toks = sentence.split(/\s+/).filter(Boolean);
+  return toks.map((tok, i) => {
+    const w = tok.replace(TILE_PUNCT, "");
+    const start = sentenceStart(toks, i);
+    return start && !isProperName(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w;
+  }).filter(Boolean);
 }
 
 function describe(it) {
@@ -3871,5 +3897,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { initDiag, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { initDiag, orderTiles, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }
