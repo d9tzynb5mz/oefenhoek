@@ -276,7 +276,8 @@ function noVoiceHint() {
   const t = document.createElement("div");
   t.className = "novoice"; t.setAttribute("role", "status");
   t.innerHTML = `<p><b>Ton appareil n'a pas encore de voix néerlandaise</b>, c'est pour ça que tu n'entends rien.</p>`
-    + (inSession ? `<p class="nv-later">Tu trouveras comment l'installer dans Thuis › Réglages, après ta séance.</p><div class="nv-btns"><button class="ghost" data-nv="x">Oké</button></div>`
+    + (document.querySelector(".story") ? `<p class="nv-later">L'étape « Télécharge ma voix belge » de l'accueil de Moeke te montre comment l'installer.</p><div class="nv-btns"><button class="ghost" data-nv="x">Oké</button></div>`
+      : inSession ? `<p class="nv-later">Tu trouveras comment l'installer dans Thuis › Réglages, après ta séance.</p><div class="nv-btns"><button class="ghost" data-nv="x">Oké</button></div>`
       : `<div class="nv-btns"><button class="cta" data-nv="go">Voir comment l'installer</button><button class="ghost" data-nv="x">Plus tard</button></div>`);
   t.addEventListener("click", e => { const b = e.target.closest("[data-nv]"); if (!b) return; t.remove(); if (b.dataset.nv === "go") go("voix"); });
   document.body.append(t);
