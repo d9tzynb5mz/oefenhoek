@@ -1104,3 +1104,19 @@ html.story-open, html.story-open body { overflow: hidden; }
 .news-list li { background: var(--tint); border-radius: 999px; padding: 3px 12px; font-size: 15px; }
 .news-where { margin-bottom: 10px; }
 .news-card .note { margin: 10px 0 0; }
+/* Les habitants du village sur la carte (décor ; les toucher dit leur nom) */
+.map .fig { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.map .fig.ride { animation: folk-ride 16s linear infinite; }
+@keyframes folk-ride { 0% { transform: translate(166px, 112px); opacity: 0; } 8%, 80% { opacity: 1; } 92%, 100% { transform: translate(168px, 162px); opacity: 0; } }
+.map .fig.glide .anim { animation: folk-glide 7s ease-in-out infinite alternate; }
+.map .fig.g2 .anim { animation-duration: 9s; animation-delay: -3s; }
+@keyframes folk-glide { from { transform: translateX(-9px) rotate(-4deg); } to { transform: translateX(9px) rotate(4deg); } }
+.map .fig.walk .anim { animation: folk-bob 1.1s ease-in-out infinite; }
+.map .fig.w2 .anim { animation-delay: -.5s; }
+@keyframes folk-bob { 50% { transform: translateY(-.8px); } }
+.map .birds { animation: folk-fly 24s linear infinite; }
+@keyframes folk-fly { from { transform: translateX(-30px); } to { transform: translateX(360px); } }
+.map .birds .wing { transform-box: fill-box; transform-origin: center; animation: folk-flap .5s ease-in-out infinite alternate; }
+@keyframes folk-flap { to { transform: scaleY(-.6); } }
+.map .fig-bubble { pointer-events: none; animation: folk-pop .25s ease; }
+@keyframes folk-pop { from { opacity: 0; } }

@@ -1868,6 +1868,76 @@ function badgeFor(id) {
   if (id === "park") return 0;
   return poolFor[id]().filter(isDue).length;
 }
+// ── Les habitants du village (maquettes/carte-habitants.html) : un décor qui change avec la saison, presque personne la nuit.
+// Placés à l'écart des noms de lieux, des pastilles et de la banderole des jeudis de cours (fanions y 62-78 et 280-296, banderole y 172-206).
+// Les toucher fait entendre leur nom (data-say) et ouvre une petite bulle avec la traduction ; ils n'ouvrent aucun lieu.
+function folkPerson(coat, { hat, scarf, arms = "down", pants = "#3b4a42" } = {}) {
+  let g = `<ellipse cx="0" cy="0" rx="5" ry="1.4" fill="#000" opacity=".1"/><rect x="-2.7" y="-5.5" width="2.2" height="5.5" rx="1" fill="${pants}"/><rect x=".5" y="-5.5" width="2.2" height="5.5" rx="1" fill="${pants}"/>`;
+  g += arms === "out" ? `<path d="M-3.5 -10.5L-8.5 -8M3.5 -10.5L8.5 -12.5" stroke="${coat}" stroke-width="2.2" stroke-linecap="round"/>`
+    : arms === "run" ? `<path d="M-3.6 -10.5L-6 -8.5L-4.6 -6.4M3.6 -10.5L6 -12L7 -10" stroke="${coat}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+    : arms === "up" ? `<path d="M-3.8 -10.5L-4.6 -6.5M3.6 -10.8L6.2 -14" stroke="${coat}" stroke-width="2.2" stroke-linecap="round"/>`
+    : `<path d="M-3.8 -10.5L-4.6 -6.5M3.8 -10.5L4.6 -6.5" stroke="${coat}" stroke-width="2.2" stroke-linecap="round"/>`;
+  g += `<rect x="-4" y="-12.5" width="8" height="8" rx="3" fill="${coat}"/>`;
+  if (scarf) g += `<rect x="-3.8" y="-13" width="7.6" height="2" rx="1" fill="${scarf}"/><rect x="1.4" y="-12" width="1.8" height="4" rx=".8" fill="${scarf}"/>`;
+  g += `<circle cx="0" cy="-16" r="3.3" fill="#f1c7a5"/>`;
+  if (hat) g += `<path d="M-3.4 -16.4a3.4 3.4 0 0 1 6.8 0z" fill="${hat}"/><circle cx="0" cy="-20" r="1.1" fill="${hat}"/>`;
+  return g + `<circle cx="-1.1" cy="-15.6" r=".45" fill="#3a3a3a"/><circle cx="1.1" cy="-15.6" r=".45" fill="#3a3a3a"/>`;
+}
+const FOLK_BIRD = `<path class="wing" d="M-3 0q1.5-2 3 0q1.5-2 3 0" stroke="#4a5a52" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+const FOLK_ART = {
+  fietser: () => `<rect x="-1.2" y="-5" width="2.4" height="9" rx="1.2" fill="#2f3a35"/><path d="M-6 -11h12" stroke="#7a8a82" stroke-width="1.4" stroke-linecap="round"/>`
+    + folkPerson("#e5534b", { scarf: "#f6c945" }).replace(/y="-5.5" width="2.2" height="5.5"/g, 'y="-7" width="2.2" height="5.5"') + `<path d="M-3.6 -17a3.6 3.6 0 0 1 7.2 0z" fill="#3f6fae"/>`,
+  boodschappen: (W) => folkPerson("#3f6fae", { hat: W ? "#e5534b" : null, scarf: W ? "#f2a3b3" : null }) + `<rect x="4" y="-8" width="4" height="4.4" rx="1" fill="#f6c945"/><path d="M4.8 -8q1.2-2 2.4 0" stroke="#a87a08" stroke-width=".7" fill="none"/>`,
+  hond: (W) => folkPerson("#467d57", { hat: W ? "#f6c945" : null, scarf: W ? "#e5534b" : null })
+    + `<g transform="translate(11 0)"><ellipse cx="0" cy="-3.6" rx="4.2" ry="2.2" fill="#8a6a4f"/><circle cx="4" cy="-5.6" r="1.9" fill="#8a6a4f"/><path d="M4.6 -7.2l1.4-1.6" stroke="#6b4f39" stroke-width="1.2" stroke-linecap="round"/>`
+    + `<path d="M-3 -2v2.4M-1 -2v2.4M1.6 -2v2.4M3 -2v2.4" stroke="#6b4f39" stroke-width="1" stroke-linecap="round"/><path d="M-4 -4.4q-2-2 -1.6-3.4" stroke="#8a6a4f" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="4.7" cy="-5.9" r=".35" fill="#222"/></g>`
+    + `<path d="M4.6 -6.6Q9 -3 13.5 -5.6" stroke="#5d7064" stroke-width=".7" fill="none"/>`,
+  sneeuwman: () => `<ellipse cx="0" cy="0" rx="7" ry="1.8" fill="#000" opacity=".08"/><circle cx="0" cy="-5.5" r="6" fill="#fff" stroke="#d6e2dc" stroke-width=".6"/><circle cx="0" cy="-14" r="4.2" fill="#fff" stroke="#d6e2dc" stroke-width=".6"/>`
+    + `<path d="M-5.5 -8l-5 -4M5.5 -8l5 -4" stroke="#7b5a3c" stroke-width="1" stroke-linecap="round"/><rect x="-3.6" y="-11" width="7.2" height="1.8" rx=".9" fill="#e5534b"/>`
+    + `<path d="M0 -14l3.6 1-3.6 1z" fill="#f08a3c"/><circle cx="-1.4" cy="-15.2" r=".5" fill="#333"/><circle cx="1.4" cy="-15.2" r=".5" fill="#333"/>`
+    + `<rect x="-3.2" y="-20.8" width="6.4" height="3.4" rx=".6" fill="#2f3a35"/><rect x="-4.4" y="-17.8" width="8.8" height="1.2" rx=".6" fill="#2f3a35"/><circle cx="0" cy="-3.5" r=".6" fill="#333"/><circle cx="0" cy="-6.5" r=".6" fill="#333"/>`,
+  schaats: (coat, hat, scarf) => folkPerson(coat, { hat, scarf, arms: "out" }) + `<path d="M-4 .6h3.4M.8 .6h3.4" stroke="#9aa7a0" stroke-width=".9" stroke-linecap="round"/>`,
+  jogger: () => folkPerson("#f28b82", { arms: "run", pants: "#3f6fae" }) + `<rect x="-3.4" y="-18.4" width="6.8" height="1.4" rx=".7" fill="#f6c945"/>`,
+  ijsje: () => folkPerson("#f6c945", { arms: "up", pants: "#467d57" }) + `<path d="M5 -13.6l1.6 4.4 1.6-4.4z" fill="#d9a05b"/><circle cx="6.6" cy="-14.6" r="1.9" fill="#f2a3b3"/>`,
+  visser: () => folkPerson("#467d57", { hat: "#f6c945", arms: "up" }) + `<path d="M6 -14L-14 -26" stroke="#7b5a3c" stroke-width=".9" stroke-linecap="round"/><path d="M-14 -26V9" stroke="#9aa7a0" stroke-width=".5"/><circle cx="-14" cy="9" r="1" fill="#e5534b"/>`,
+  paraplu: () => folkPerson("#9cc3f0", { arms: "up", pants: "#5d7064" }) + `<path d="M6 -14V-26" stroke="#5d7064" stroke-width=".8"/><path d="M-3 -24a9 6 0 0 1 18 0q-2.2-1.6-4.5 0q-2.2-1.6-4.5 0q-2.2-1.6-4.5 0q-2.2-1.6-4.5 0z" fill="#e5534b"/>`,
+  wandelaar: () => folkPerson("#5e5ce6", { hat: "#f2a3b3", scarf: "#f6c945" })
+};
+const folkFig = (x, y, art, nl, fr, cls = "") => `<g class="fig ${cls}" transform="translate(${x} ${Math.round(y)})" data-say="${nl}" data-fr="${fr}" role="button" aria-label="${nl} : ${fr}">`
+  + `<g transform="scale(1.3)"><g class="anim"><rect x="-10" y="-24" width="20" height="26" fill="transparent"/>${art}</g></g></g>`;
+function folkSVG(p, S) {
+  const W = S.name === "winter";
+  if (p.night) return (W ? folkFig(74, 214, FOLK_ART.sneeuwman(), "de sneeuwman", "le bonhomme de neige") : "")
+    + folkFig(218, 448, FOLK_ART.wandelaar(), "de wandelaar", "le promeneur", "walk");
+  let m = folkFig(166, 112, FOLK_ART.fietser(), "de fietser", "le cycliste", "ride")
+    + folkFig(156, 330, FOLK_ART.boodschappen(W), "boodschappen doen", "faire les courses", "walk")
+    + folkFig(190, 416, FOLK_ART.hond(W), "de hond uitlaten", "promener le chien", "walk w2");
+  if (W) m += folkFig(74, 214, FOLK_ART.sneeuwman(), "de sneeuwman", "le bonhomme de neige")
+    + folkFig(62, canalY(62) + 4, FOLK_ART.schaats("#f6c945", "#3f6fae", "#e5534b"), "de schaatser", "le patineur", "glide")
+    + folkFig(268, canalY(268) + 4, FOLK_ART.schaats("#9cc3f0", "#e5534b", "#f6c945"), "de schaatster", "la patineuse", "glide g2");
+  if (S.name === "lente") m += folkFig(74, 214, FOLK_ART.jogger(), "de jogger", "le joggeur", "walk");
+  if (S.name === "zomer") m += folkFig(74, 214, FOLK_ART.ijsje(), "een ijsje eten", "manger une glace", "walk")
+    + folkFig(292, canalY(292) - 16, FOLK_ART.visser(), "de visser", "le pêcheur");
+  if (S.name === "herfst") m += folkFig(74, 214, FOLK_ART.paraplu(), "de paraplu", "le parapluie", "walk");
+  // Les oiseaux traversent le ciel de temps en temps
+  return m + `<g class="fig birds" data-say="de vogels" data-fr="les oiseaux" role="button" aria-label="de vogels : les oiseaux"><g transform="translate(0 -92)">${FOLK_BIRD}</g>`
+    + `<g transform="translate(10 -97)">${FOLK_BIRD}</g><g transform="translate(7 -86)">${FOLK_BIRD}</g><rect x="-6" y="-104" width="24" height="24" fill="transparent"/></g>`;
+}
+// La bulle d'un habitant touché : le mot (avec « de » en bleu), la traduction ; elle s'en va toute seule
+function folkBubble(g) {
+  const svg = g.closest("svg"); if (!svg) return;
+  svg.querySelector(".fig-bubble")?.remove();
+  const r = g.getBBox(), M = svg.getScreenCTM().inverse().multiply(g.getScreenCTM());
+  const x = Math.max(62, Math.min(266, M.e + (r.x + r.width / 2) * M.a)), y = M.f + r.y * M.d - 2;
+  const nl = g.dataset.say, fr = g.dataset.fr, w = Math.max(nl.length * 6.4, fr.length * 5.3) + 20;
+  const word = nl.startsWith("de ") ? `<tspan fill="${pal().night ? "#9cc3f0" : "#3f6fae"}">de</tspan> ${esc(nl.slice(3))}` : esc(nl);
+  svg.insertAdjacentHTML("beforeend", `<g class="fig-bubble" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" aria-hidden="true">`
+    + `<rect x="${-w / 2}" y="-34" width="${w}" height="30" rx="10" fill="${pal().lbl}" stroke="${pal().night ? "#2d3a35" : "#dfe8da"}"/><path d="M-5 -4.5L0 1L5 -4.5z" fill="${pal().lbl}"/>`
+    + `<text x="${-w / 2 + 10}" y="-21" font-size="11" font-weight="800" fill="${pal().lblInk}">${word}</text><text x="${-w / 2 + 10}" y="-10" font-size="9" font-weight="600" fill="${pal().lblMuted}">${esc(fr)}</text></g>`);
+  const b = svg.lastElementChild;
+  clearTimeout(folkBubble.t); folkBubble.t = setTimeout(() => b.remove(), 4000);
+}
+
 function mapSVG(fest = null) {
   const p = pal(), S = seasonOf(), W = S.name === "winter";
   let m = `<rect y="-114" width="328" height="634" fill="${W ? (p.night ? "#22302b" : "#eef3ef") : p.grass}"/>`;
@@ -1884,8 +1954,8 @@ function mapSVG(fest = null) {
   m += W ? `<path d="M30 246l10 4 6-3M96 252l8-3M226 238l9 5 7-2M290 242l8 3" stroke="#fff" stroke-width="1.4" fill="none" opacity="${p.night ? .35 : .9}" stroke-linecap="round"/>`
     : `<path d="${CANAL}" stroke="${p.canalLine}" stroke-width="6" fill="none" stroke-dasharray="10 14"/>`;
   if (p.night) m += `<ellipse cx="250" cy="244" rx="10" ry="3" fill="#f3e6b8" opacity=".55"/>`;
-  if (S.name === "lente") for (const x of [86, 236]) m += `<g transform="translate(${x} ${canalY(x) + 2})" opacity="${p.night ? .7 : 1}"><ellipse cx="0" cy="0" rx="7" ry="4" fill="#fff"/><circle cx="5" cy="-4" r="3" fill="#fff"/><path d="M7.5 -4l3 1-3 1z" fill="#f4b183"/><circle cx="5.8" cy="-4.6" r=".7" fill="#3a3a3a"/></g>`;
-  if (S.name === "zomer") m += `<g transform="translate(236 ${canalY(236) + 3})"><path d="M-9 -1h18l-4 5h-10z" fill="#c4a173"/><path d="M0 -1V-15" stroke="#8a7a66" stroke-width="1.2"/><path d="M1 -14l8 12h-8z" fill="${p.night ? "#cfd8d3" : "#fff"}"/></g>`;
+  if (S.name === "lente") for (const x of [86, 236]) m += `<g class="fig" data-say="de eend" data-fr="le canard" role="button" aria-label="de eend : le canard" transform="translate(${x} ${canalY(x) + 2})" opacity="${p.night ? .7 : 1}"><ellipse cx="0" cy="0" rx="7" ry="4" fill="#fff"/><circle cx="5" cy="-4" r="3" fill="#fff"/><path d="M7.5 -4l3 1-3 1z" fill="#f4b183"/><circle cx="5.8" cy="-4.6" r=".7" fill="#3a3a3a"/></g>`;
+  if (S.name === "zomer") m += `<g class="fig" data-say="de boot" data-fr="le bateau" role="button" aria-label="de boot : le bateau" transform="translate(236 ${canalY(236) + 3})"><path d="M-9 -1h18l-4 5h-10z" fill="#c4a173"/><path d="M0 -1V-15" stroke="#8a7a66" stroke-width="1.2"/><path d="M1 -14l8 12h-8z" fill="${p.night ? "#cfd8d3" : "#fff"}"/></g>`;
   // Les routes et le pont
   m += `<path d="M164 -8 L164 10 C150 90 184 160 160 250 S150 420 164 520" stroke="${p.road}" stroke-width="16" fill="none" stroke-linecap="round"/>
     <path d="M84 120H160M246 120H168M84 336H158M246 336H160M70 466H150M260 466H176" stroke="${p.road}" stroke-width="10" stroke-linecap="round"/>
@@ -1899,12 +1969,13 @@ function mapSVG(fest = null) {
   }
   m += [[22, 70, 9], [100, 8, 8], [306, 180, 10], [250, -4, 8], [40, -20, 9], [300, -40, 7], [24, 190, 8], [134, 380, 8], [200, 190, 7], [306, 392, 9]].map(([x, y, r], k) => seasonTree(p, S, x, y, r, k)).join("");
   // Le grand sapin du kerstmarkt
-  if (S.kerst) m += `<g transform="translate(198 306)"><rect x="-2" y="-3" width="4" height="7" fill="${p.trunk}"/><path d="M0 -40L-11 -24H-6L-14 -10H-8L-17 2H17L8 -10H14L6 -24H11Z" fill="${p.night ? "#2f6b4a" : "#3f7d57"}"/>
+  if (S.kerst) m += `<g class="fig" data-say="de kerstboom" data-fr="le sapin de Noël" role="button" aria-label="de kerstboom : le sapin de Noël" transform="translate(198 306)"><rect x="-2" y="-3" width="4" height="7" fill="${p.trunk}"/><path d="M0 -40L-11 -24H-6L-14 -10H-8L-17 2H17L8 -10H14L6 -24H11Z" fill="${p.night ? "#2f6b4a" : "#3f7d57"}"/>
     <path d="M0 -47l2 4.2 4.6.6-3.3 3.2.8 4.6L0 -36.6l-4.1 2 .8-4.6-3.3-3.2 4.6-.6z" fill="#f6d36b" class="${p.night ? "twinkle" : ""}"/>
     ${[[-4, -28, "#f28b82"], [5, -22, "#f6d36b"], [-7, -14, "#9cc3f0"], [8, -8, "#f2a3b3"], [-1, -5, "#f6d36b"], [1, -18, "#f2a3b3"]]
       .map(([x, y, c], i) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c}" class="${p.night ? "twinkle" : ""}" style="animation-delay:${i * .25}s"/>`).join("")}</g>`;
   if (fest) m += festSVG(fest, p, S.kerst);
   if (p.night) m += `<circle cx="206" cy="420" r="3" fill="#ffe3a1"/><circle cx="206" cy="420" r="9" fill="#ffe3a1" opacity=".15"/><rect x="205" y="423" width="2" height="22" fill="#4a4236"/>`;
+  m += folkSVG(p, S);
   for (const [id, [x, y, bo]] of Object.entries(SPOTS)) {
     const P = PLACES[id], n = badgeFor(id), gr = growth(id);
     const badge = bo && n ? `<circle cx="${bo[0]}" cy="${bo[1]}" r="10.5" fill="${p.badge}"/><text x="${bo[0]}" y="${bo[1] + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${p.badgeInk}">${n > 99 ? "99+" : n}</text>` : "";
@@ -1927,6 +1998,8 @@ function bindMap() {
     g.addEventListener("click", () => enter(g));
     g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(g); } });
   });
+  // Les habitants : leur nom s'entend (data-say, plus haut) et s'affiche dans une bulle
+  $app.querySelectorAll(".map .fig").forEach(g => g.addEventListener("click", () => folkBubble(g)));
 }
 
 // ═════════════════════════ En-tête & navigation ═════════════════════════
