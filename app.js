@@ -479,7 +479,7 @@ function plantSVG(o = {}) {
 const frNb = s => esc(s).replace(/ ([!?:;»])/g, "&nbsp;$1").replace(/« /g, "«&nbsp;");
 const buddy = (nl, fr, mood) => `<div class="buddy">${mascot(mood)}<div class="bubble">${esc(nl)}<small>${frNb(fr)}</small></div></div>`;
 
-// ═════════════════════════ L'histoire de Moeke Tulp (premier lancement, à revoir dans Thuis) ═════════════════════════
+// ═════════════════════════ L'histoire de Moeke Tulp (premier lancement, à revoir dans Thuis › Réglages) ═════════════════════════
 // Moeke Tulp, la moederplant de l'Oefentuin : une grande tulipe à trois fleurs, avec ses lunettes, dans un pot « boerenbont ».
 // À l'examen du watertoren, elle devient « juf » (humeurs strict, doubt, tss, tease, proud) : maquettes/examen-juf.html
 // « Moeke » = maman en flamand. Maquette : maquettes/moeke-tulp.html
@@ -577,14 +577,14 @@ const VOICE_STEPS = {
     ["Installer des données vocales", {}, "Touche la roue dentée à côté de Google, puis <b>Installer des données vocales</b>."],
     ["Néerlandais (Belgique)", { dl: true }, "Choisis <b>Néerlandais (Belgique)</b> et télécharge la voix."]]
 };
-function voiceSteps(plat) {
+function voiceSteps(plat, inStory = false) {
   if (plat === "pc") return `<p class="note"><b>Mac</b> : Réglages Système › Accessibilité › Lire et énoncer (ou Contenu énoncé) › menu Voix système › Gérer les voix… › Néerlandais › Belgique › Ellen Premium. Garde ta voix système telle quelle.</p>
     <p class="note"><b>Windows</b> : ouvre l'app dans <b>Edge</b>, qui a des voix belges naturelles (Dena, Arnaud) sans rien installer.</p>
-    <p class="note">Ensuite, ferme et rouvre l'app : elle prend toute seule la meilleure voix belge.</p>`;
+    <p class="vg-after"><b>Ensuite</b>, ferme et rouvre l'app. <b>Rien d'autre à changer</b> : elle prend toute seule la meilleure voix belge${inStory ? "" : " (sauf si tu as choisi une voix toi-même dans la liste au-dessus : choisis alors la nouvelle)"}.</p>`;
   return `<ol class="st-steps vg-steps">${VOICE_STEPS[plat].map(([l, o, t]) => `<li><span>${vgRow(l, o)}<span class="vg-say">${t}</span></span></li>`).join("")}</ol>
     <p class="st-tip">${plat === "ios" ? "<b>Astuce :</b> tape « Lire et énoncer » dans la recherche, en haut des Réglages." : "<b>Les noms changent selon la marque.</b> Astuce : tape « synthèse vocale » dans la recherche des Paramètres."}
       Le téléchargement est assez gros : mieux vaut être en Wi-Fi.</p>
-    <p class="note">Ensuite, ferme et rouvre l'app : elle prend toute seule la meilleure voix belge.</p>`;
+    <p class="vg-after"><b>Ensuite</b>, ferme et rouvre l'app. <b>Rien d'autre à changer</b> : elle prend toute seule la meilleure voix belge${inStory ? "" : " (sauf si tu as choisi une voix toi-même dans la liste au-dessus : choisis alors la nouvelle)"}.</p>`;
 }
 // Thuis propose aussi « Ordinateur »
 let vgPlat = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) ? storyPlat : "pc";
@@ -607,7 +607,7 @@ function storyScreens() {
         <div class="own show st-name"><input type="text" id="st-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="next"
           placeholder="Typ je voornaam…" aria-label="Ton prénom" value="${esc(myName())}"></div>
         <div class="st-eq"><span class="st-chip total st-ikheet" id="st-ikheet" aria-live="polite">${ikHeet(myName())}</span></div>
-        <p class="note">Ton prénom reste sur cet appareil. Moeke l'utilisera de temps en temps, et tu pourras le changer dans Thuis.</p>
+        <p class="note">Ton prénom reste sur cet appareil. Moeke l'utilisera de temps en temps, et tu pourras le changer dans Thuis › Réglages.</p>
         <p class="st-noname"><button class="ghost" id="st-noname">Liever niet <span>(plutôt pas)</span></button></p>` },
     { id: "nom", mood: "awake",
       nl: () => `${myName() ? `Dag ${myName()}! ` : ""}Welkom in mijn tuin: de Oefentuin!`,
@@ -640,10 +640,13 @@ function storyScreens() {
         <li><span class="pic">${ST_ICON.home}</span><p><b>Thuis, la maison</b> : tes plantes sur le rebord de la fenêtre, et Mijn tuin pour les tulipes rempotées.</p></li>
         <li><span class="pic">${ST_ICON.cal}</span><p><b>Kalender</b> : tes jours d'affilée et les cours du jeudi.</p></li></ul>` },
     { id: "voix", mood: "talk",
-      nl: "Luister goed! Zo klinkt het Vlaams.", fr: "Écoute bien ! Voilà comment sonne le flamand.",
-      card: () => `<h2>La voix belge</h2>
-        <button class="cta st-listen" data-say="Dag! Ik ben Moeke Tulp. Alles goed met jou?" ${nlVoice ? "" : "disabled"}>${ICON.speak}Écouter Moeke</button>
-        ${voiceWhy()}<h3 class="vg-h">Gratuit, à télécharger une seule fois</h3>${stSeg()}${voiceSteps(storyPlat)}` },
+      nl: "Download mijn Vlaamse stem, dan klink ik zoals in de les!", fr: "Télécharge ma voix flamande : je parlerai comme au cours !",
+      // L'action d'abord (maquettes/voix-belge.html) : « c'est important », les étapes, puis l'écoute pour vérifier ; le pourquoi est replié
+      card: () => `<p class="vg-imp">⚠️ C'est important</p><h2>Télécharge ma voix belge</h2>
+        <p class="vg-lead">Sans elle, Moeke parle avec l'accent des Pays-Bas, ou comme un robot. C'est gratuit, et ça se fait une seule fois.</p>
+        ${stSeg()}${voiceSteps(storyPlat, true)}
+        <button class="ghost st-listen" data-say="Dag! Ik ben Moeke Tulp. Alles goed met jou?" ${nlVoice ? "" : "disabled"}>${ICON.speak}Écouter Moeke pour vérifier</button>
+        <details class="vg-more"><summary>Pourquoi c'est important ?</summary>${voiceWhy()}</details>` },
     { id: "sauvegarde", mood: "wink",
       nl: "Ik woon in dit toestel. Maak af en toe een back-up!", fr: "J'habite dans cet appareil. Fais une sauvegarde de temps en temps !",
       card: () => `<h2>Ta progression</h2>
@@ -654,12 +657,12 @@ function storyScreens() {
       nl: "Hier is een zaadje van mij. Zorg er goed voor!", fr: "Voici une petite graine de moi. Prends-en bien soin !",
       card: () => `<h2>À toi de jouer</h2>
         <p>Ta graine pousse avec tes réponses : d'abord une pousse, puis des feuilles, et un jour une tulipe.</p>
-        <p class="note">Tu pourras revoir cette histoire dans Thuis.</p>` }
+        <p class="note">Tu pourras revoir cette histoire dans Thuis › Réglages.</p>` }
     : { id: "retour", mood: "happy", wave: true, last: "Retrouver mes plantes",
       nl: "Je plantjes wachten op jou!", fr: "Tes plantes t'attendent !",
       card: () => `<h2>Rien ne change pour toi</h2>
         <p>Tes plantes et ta progression sont toujours là. Elles continuent de pousser avec tes réponses.</p>
-        <p class="note">Tu pourras revoir cette histoire dans Thuis.</p>` }
+        <p class="note">Tu pourras revoir cette histoire dans Thuis › Réglages.</p>` }
   ];
   return S.filter(Boolean);
 }
@@ -2720,7 +2723,7 @@ const MOEKE_NAAM = { ask: true, nl: "Hoe heet jij eigenlijk?", fr: "Au fait, com
 const moekeHello = n => ({ nl: `Aangenaam, ${n}!`, fr: `Enchantée, ${n} !`, lit: "Agréable !", mood: "happy",
   quand: "Quand on fait connaissance : on se serre la main et on dit « Aangenaam! ». On peut aussi dire « Leuk je te leren kennen! »." });
 const MOEKE_NONAME = { nl: "Geen probleem!", fr: "Pas de problème !", lit: "", mood: "wink",
-  quand: "Pour dire que ce n'est pas grave, que ça ne dérange pas. Tu pourras toujours donner ton prénom plus tard, dans Thuis." };
+  quand: "Pour dire que ce n'est pas grave, que ça ne dérange pas. Tu pourras toujours donner ton prénom plus tard, dans Thuis › Réglages." };
 // La première visite de la carte : Moeke présente le village en 3 bulles (les lieux dont elle parle bougent)
 const MOEKE_TOUR = [
   { nl: "Welkom in ons dorp!", fr: "Bienvenue dans notre village ! Chaque endroit est un exercice : touche-le pour y entrer.", hl: ["markt", "bib", "station", "cafe", "sporthal", "park", "thuis", "watertoren"] },

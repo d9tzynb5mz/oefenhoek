@@ -996,3 +996,10 @@ html.story-open, html.story-open body { overflow: hidden; }
 .water.can-row .can { width: 58px; }
 .water.can-row p { margin: 0; }
 .water.can-row .can-n { display: none; }
+/* L'écran de la voix dans l'histoire : « c'est important », l'action d'abord */
+.vg-imp { display: inline-block; margin: 0 0 6px; padding: 4px 12px; border-radius: 999px; background: #fdecd8; color: #a5531b; font-weight: 800; font-size: 14px; }
+.vg-lead { margin: 4px 0 12px; font-weight: 700; }
+.vg-after { background: var(--tint); border-radius: 14px; padding: 10px 14px; margin: 12px 0; }
+.st-card .st-listen.ghost { width: 100%; justify-content: center; display: flex; align-items: center; gap: 8px; }
+.vg-more { margin-top: 12px; }
+.vg-more summary { font-weight: 800; color: var(--muted); cursor: pointer; }
