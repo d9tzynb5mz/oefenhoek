@@ -1120,3 +1120,6 @@ html.story-open, html.story-open body { overflow: hidden; }
 @keyframes folk-flap { to { transform: scaleY(-.6); } }
 .map .fig-bubble { pointer-events: none; animation: folk-pop .25s ease; }
 @keyframes folk-pop { from { opacity: 0; } }
+/* L'habitant que Moeke propose de toucher sautille (jusqu'à ce qu'on le touche) */
+.map .fig.poke .anim { animation: folk-poke 1.4s ease-in-out infinite; }
+@keyframes folk-poke { 0%, 55%, 100% { transform: translateY(0); } 20% { transform: translateY(-4px); } 35% { transform: translateY(0); } 45% { transform: translateY(-1.5px); } }

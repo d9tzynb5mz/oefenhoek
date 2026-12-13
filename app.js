@@ -1903,8 +1903,8 @@ const FOLK_ART = {
   paraplu: () => folkPerson("#9cc3f0", { arms: "up", pants: "#5d7064" }) + `<path d="M6 -14V-26" stroke="#5d7064" stroke-width=".8"/><path d="M-3 -24a9 6 0 0 1 18 0q-2.2-1.6-4.5 0q-2.2-1.6-4.5 0q-2.2-1.6-4.5 0q-2.2-1.6-4.5 0z" fill="#e5534b"/>`,
   wandelaar: () => folkPerson("#5e5ce6", { hat: "#f2a3b3", scarf: "#f6c945" })
 };
-const folkFig = (x, y, art, nl, fr, cls = "") => `<g class="fig ${cls}" transform="translate(${x} ${Math.round(y)})" data-say="${nl}" data-fr="${fr}" role="button" aria-label="${nl} : ${fr}">`
-  + `<g transform="scale(1.3)"><g class="anim"><rect x="-10" y="-24" width="20" height="26" fill="transparent"/>${art}</g></g></g>`;
+const folkFig = (x, y, art, nl, fr, cls = "") => (FOLK_FR[nl] = fr, `<g class="fig ${cls}" transform="translate(${x} ${Math.round(y)})" data-say="${nl}" data-fr="${fr}" role="button" aria-label="${nl} : ${fr}">`
+  + `<g transform="scale(1.3)"><g class="anim"><rect x="-10" y="-24" width="20" height="26" fill="transparent"/>${art}</g></g></g>`);
 function folkSVG(p, S) {
   const W = S.name === "winter";
   if (p.night) return (W ? folkFig(74, 214, FOLK_ART.sneeuwman(), "de sneeuwman", "le bonhomme de neige") : "")
@@ -1923,6 +1923,31 @@ function folkSVG(p, S) {
   return m + `<g class="fig birds" data-say="de vogels" data-fr="les oiseaux" role="button" aria-label="de vogels : les oiseaux"><g transform="translate(0 -92)">${FOLK_BIRD}</g>`
     + `<g transform="translate(10 -97)">${FOLK_BIRD}</g><g transform="translate(7 -86)">${FOLK_BIRD}</g><rect x="-6" y="-104" width="24" height="24" fill="transparent"/></g>`;
 }
+// Les habitants qu'on voit en ce moment (les oiseaux, qui traversent le ciel, ne sont pas proposés par Moeke)
+function folkWords(p = pal(), S = seasonOf(nu())) {
+  const w = [...folkSVG(p, S).matchAll(/data-say="([^"]+)"/g)].map(m => m[1]).filter(x => x !== "de vogels");
+  if (S.name === "lente") w.push("de eend");
+  if (S.name === "zomer") w.push("de boot");
+  if (S.kerst) w.push("de kerstboom");
+  return [...new Set(w)];
+}
+const FOLK_HINT = {
+  "boodschappen doen": ["Tik eens op wie boodschappen doet!", "Touche la personne qui fait ses courses, pour voir ?"],
+  "de hond uitlaten": ["Tik eens op de hond!", "Touche le chien, pour voir ?"],
+  "een ijsje eten": ["Tik eens op het ijsje!", "Touche la glace, pour voir ?"],
+  "de schaatser": ["Tik eens op een schaatser!", "Touche un patineur, pour voir ?"],
+  "de schaatster": ["Tik eens op een schaatser!", "Touche un patineur, pour voir ?"],
+  "de eend": ["Tik eens op een eend!", "Touche un canard, pour voir ?"]
+};
+// De temps en temps, Moeke propose de toucher un habitant qu'on n'a encore jamais touché ; il sautille pour qu'on le trouve
+function folkHint() {
+  const seen = state.folkSeen || [], left = folkWords().filter(w => !seen.includes(w));
+  if (!left.length) return null;
+  const w = left[Math.floor(Math.random() * left.length)], fr = FOLK_FR[w] || "";
+  const [nl, frq] = FOLK_HINT[w] || [`Tik eens op ${w}!`, `Touche ${fr}, pour voir ?`];
+  return { nl, fr: frq, mood: "talk", poke: w };
+}
+const FOLK_FR = { "de eend": "le canard", "de boot": "le bateau", "de kerstboom": "le sapin de Noël" };   // complété par folkFig : le mot néerlandais → sa traduction
 // La bulle d'un habitant touché : le mot (avec « de » en bleu), la traduction ; elle s'en va toute seule
 function folkBubble(g) {
   const svg = g.closest("svg"); if (!svg) return;
@@ -1935,6 +1960,9 @@ function folkBubble(g) {
     + `<rect x="${-w / 2}" y="-34" width="${w}" height="30" rx="10" fill="${pal().lbl}" stroke="${pal().night ? "#2d3a35" : "#dfe8da"}"/><path d="M-5 -4.5L0 1L5 -4.5z" fill="${pal().lbl}"/>`
     + `<text x="${-w / 2 + 10}" y="-21" font-size="11" font-weight="800" fill="${pal().lblInk}">${word}</text><text x="${-w / 2 + 10}" y="-10" font-size="9" font-weight="600" fill="${pal().lblMuted}">${esc(fr)}</text></g>`);
   const b = svg.lastElementChild;
+  g.classList.remove("poke");
+  if (!(state.folkSeen ||= []).includes(nl)) { state.folkSeen.push(nl); save(); }
+  if (nl === "de schaatser" || nl === "de schaatster") for (const x of ["de schaatser", "de schaatster"]) if (!state.folkSeen.includes(x)) state.folkSeen.push(x);
   clearTimeout(folkBubble.t); folkBubble.t = setTimeout(() => b.remove(), 4000);
 }
 
@@ -1954,8 +1982,8 @@ function mapSVG(fest = null) {
   m += W ? `<path d="M30 246l10 4 6-3M96 252l8-3M226 238l9 5 7-2M290 242l8 3" stroke="#fff" stroke-width="1.4" fill="none" opacity="${p.night ? .35 : .9}" stroke-linecap="round"/>`
     : `<path d="${CANAL}" stroke="${p.canalLine}" stroke-width="6" fill="none" stroke-dasharray="10 14"/>`;
   if (p.night) m += `<ellipse cx="250" cy="244" rx="10" ry="3" fill="#f3e6b8" opacity=".55"/>`;
-  if (S.name === "lente") for (const x of [86, 236]) m += `<g class="fig" data-say="de eend" data-fr="le canard" role="button" aria-label="de eend : le canard" transform="translate(${x} ${canalY(x) + 2})" opacity="${p.night ? .7 : 1}"><ellipse cx="0" cy="0" rx="7" ry="4" fill="#fff"/><circle cx="5" cy="-4" r="3" fill="#fff"/><path d="M7.5 -4l3 1-3 1z" fill="#f4b183"/><circle cx="5.8" cy="-4.6" r=".7" fill="#3a3a3a"/></g>`;
-  if (S.name === "zomer") m += `<g class="fig" data-say="de boot" data-fr="le bateau" role="button" aria-label="de boot : le bateau" transform="translate(236 ${canalY(236) + 3})"><path d="M-9 -1h18l-4 5h-10z" fill="#c4a173"/><path d="M0 -1V-15" stroke="#8a7a66" stroke-width="1.2"/><path d="M1 -14l8 12h-8z" fill="${p.night ? "#cfd8d3" : "#fff"}"/></g>`;
+  if (S.name === "lente") for (const x of [86, 236]) m += `<g class="fig" data-say="de eend" data-fr="le canard" role="button" aria-label="de eend : le canard" transform="translate(${x} ${canalY(x) + 2})" opacity="${p.night ? .7 : 1}"><g class="anim"><ellipse cx="0" cy="0" rx="7" ry="4" fill="#fff"/><circle cx="5" cy="-4" r="3" fill="#fff"/><path d="M7.5 -4l3 1-3 1z" fill="#f4b183"/><circle cx="5.8" cy="-4.6" r=".7" fill="#3a3a3a"/></g></g>`;
+  if (S.name === "zomer") m += `<g class="fig" data-say="de boot" data-fr="le bateau" role="button" aria-label="de boot : le bateau" transform="translate(236 ${canalY(236) + 3})"><g class="anim"><path d="M-9 -1h18l-4 5h-10z" fill="#c4a173"/><path d="M0 -1V-15" stroke="#8a7a66" stroke-width="1.2"/><path d="M1 -14l8 12h-8z" fill="${p.night ? "#cfd8d3" : "#fff"}"/></g></g>`;
   // Les routes et le pont
   m += `<path d="M164 -8 L164 10 C150 90 184 160 160 250 S150 420 164 520" stroke="${p.road}" stroke-width="16" fill="none" stroke-linecap="round"/>
     <path d="M84 120H160M246 120H168M84 336H158M246 336H160M70 466H150M260 466H176" stroke="${p.road}" stroke-width="10" stroke-linecap="round"/>
@@ -1969,10 +1997,10 @@ function mapSVG(fest = null) {
   }
   m += [[22, 70, 9], [100, 8, 8], [306, 180, 10], [250, -4, 8], [40, -20, 9], [300, -40, 7], [24, 190, 8], [134, 380, 8], [200, 190, 7], [306, 392, 9]].map(([x, y, r], k) => seasonTree(p, S, x, y, r, k)).join("");
   // Le grand sapin du kerstmarkt
-  if (S.kerst) m += `<g class="fig" data-say="de kerstboom" data-fr="le sapin de Noël" role="button" aria-label="de kerstboom : le sapin de Noël" transform="translate(198 306)"><rect x="-2" y="-3" width="4" height="7" fill="${p.trunk}"/><path d="M0 -40L-11 -24H-6L-14 -10H-8L-17 2H17L8 -10H14L6 -24H11Z" fill="${p.night ? "#2f6b4a" : "#3f7d57"}"/>
+  if (S.kerst) m += `<g class="fig" data-say="de kerstboom" data-fr="le sapin de Noël" role="button" aria-label="de kerstboom : le sapin de Noël" transform="translate(198 306)"><g class="anim"><rect x="-2" y="-3" width="4" height="7" fill="${p.trunk}"/><path d="M0 -40L-11 -24H-6L-14 -10H-8L-17 2H17L8 -10H14L6 -24H11Z" fill="${p.night ? "#2f6b4a" : "#3f7d57"}"/>
     <path d="M0 -47l2 4.2 4.6.6-3.3 3.2.8 4.6L0 -36.6l-4.1 2 .8-4.6-3.3-3.2 4.6-.6z" fill="#f6d36b" class="${p.night ? "twinkle" : ""}"/>
     ${[[-4, -28, "#f28b82"], [5, -22, "#f6d36b"], [-7, -14, "#9cc3f0"], [8, -8, "#f2a3b3"], [-1, -5, "#f6d36b"], [1, -18, "#f2a3b3"]]
-      .map(([x, y, c], i) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c}" class="${p.night ? "twinkle" : ""}" style="animation-delay:${i * .25}s"/>`).join("")}</g>`;
+      .map(([x, y, c], i) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${c}" class="${p.night ? "twinkle" : ""}" style="animation-delay:${i * .25}s"/>`).join("")}</g></g>`;
   if (fest) m += festSVG(fest, p, S.kerst);
   if (p.night) m += `<circle cx="206" cy="420" r="3" fill="#ffe3a1"/><circle cx="206" cy="420" r="9" fill="#ffe3a1" opacity=".15"/><rect x="205" y="423" width="2" height="22" fill="#4a4236"/>`;
   m += folkSVG(p, S);
@@ -2883,6 +2911,7 @@ function moekeOnMap(fest) {
   const k = dayKey(nu()), first = state.moekeDay !== k;
   if (first) { state.moekeDay = k; save(); }   // première visite du jour : elle est toujours là (et te dit bonjour par ton prénom)
   else if (Math.random() >= 1 / 2) return null;
+  else if (Math.random() < 1 / 2) { const h = folkHint(); if (h) return h; }   // une fois sur deux : « Tik eens op… » (un habitant jamais touché)
   return { ...MOEKE_ZEGT[((daysBetween(new Date(2026, 0, 1), nu()) % MOEKE_ZEGT.length) + MOEKE_ZEGT.length) % MOEKE_ZEGT.length], mood: "talk",
     hi: first && n ? greeting(n)[0] : "" };
 }
@@ -2896,6 +2925,8 @@ function moekeBubble(mk) {
         <button class="cta" id="mk-next">${last ? `Begrepen! <span class="mk-fr">(compris)</span>` : `Verder <span class="mk-fr">(suivant)</span>`}</button></div></div>
     <button class="mk-btn" aria-label="Moeke Tulp : la suite">${moekeSVG(mk.mood)}</button>`;
   }
+  if (mk.poke) return `<div class="mk-bubble"><p class="nl">${esc(mk.nl)}${speakBtn(say)}</p><p class="fr">${frNb(mk.fr)}</p></div>
+    <button class="mk-btn" aria-label="Moeke Tulp">${moekeSVG(mk.mood)}</button>`;
   return `<div class="mk-bubble">${mk.hi ? `<p class="mk-hi">${esc(mk.hi)}</p>` : ""}<p class="nl">${esc(mk.nl)}${speakBtn(say)}</p><p class="fr">${frNb(mk.fr)}</p>
       ${mk.ask ? `<div class="own show mk-name"><input type="text" id="mk-name" maxlength="16" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="Je voornaam…" aria-label="Ton prénom"><button class="cta" id="mk-name-ok">Oké</button></div>
         <button class="mk-why" id="mk-noname">Liever niet <span class="mk-fr">(plutôt pas)</span></button>`
@@ -2979,6 +3010,7 @@ function village() {
     </section>
   </div>`;
   bindMap(); bindMoeke(mk);
+  if (mk?.poke) $app.querySelectorAll(".map .fig").forEach(g => { if (g.dataset.say === mk.poke || (/schaats/.test(mk.poke) && /schaats/.test(g.dataset.say))) g.classList.add("poke"); });
 }
 
 // ═════════════════════════ Kalender : les jours d'affilée, le prochain cours, les congés ═════════════════════════
@@ -3717,5 +3749,5 @@ go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
-if (QS.has("test")) window.__oef = { newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { folkWords, folkHint, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
 }
