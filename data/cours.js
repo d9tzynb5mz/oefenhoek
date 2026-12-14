@@ -459,7 +459,7 @@ window.LESSONS.push(
       { nl: "bloed", fr: "le sang", article: "het" },
       { nl: "zwanger", fr: "enceinte" },
       { nl: "dutje", fr: "la petite sieste", article: "het" },
-      { nl: "arts", fr: "le médecin (plus soutenu que de dokter)", article: "de", ex: "Mijn zus werkt als arts in het ziekenhuis." },
+      { nl: "arts", fr: "le médecin (= de dokter, en plus soutenu)", article: "de", ex: "Mijn zus werkt als arts in het ziekenhuis." },
       { nl: "onderzoeken", fr: "examiner", ex: "De dokter onderzoekt mijn keel." },
       { nl: "innemen", fr: "prendre (un médicament)", ex: "Neem dit geneesmiddel drie keer per dag in." },
       { nl: "genezen", fr: "guérir", ex: "Na een week was hij helemaal genezen." },

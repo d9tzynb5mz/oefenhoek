@@ -275,12 +275,22 @@ const hush = () => clearTimeout(sayTimer);
 // Pas de voix néerlandaise sur l'appareil (fréquent sur Android tant qu'on ne l'a pas téléchargée) : le son ne démarre pas.
 // Une petite bulle le dit, une fois par ouverture de l'app, avec le chemin vers le guide de Réglages.
 let speakId = 0, noVoiceShown = false, noVoiceOn = !new URLSearchParams(location.search).has("test");
+// Une voix néerlandaise est-elle installée ? (la liste de Réglages, ou ce que l'appareil annonce maintenant)
+const hasNlVoice = () => { if (voiceList.length) return true; try { return speechSynthesis.getVoices().some(v => /^nl[-_]/i.test(v.lang)); } catch { return false; } };
 function noVoiceHint() {
   if (noVoiceShown || !noVoiceOn) return;
-  noVoiceShown = true; diagLog?.("→ bulle « pas encore de voix néerlandaise » affichée");
+  noVoiceShown = true;
   document.querySelector(".novoice")?.remove();
   const t = document.createElement("div");
   t.className = "novoice"; t.setAttribute("role", "status");
+  // La voix est installée (souvent sur iPhone : le son a pris du retard, ou le téléphone est en silencieux) : on ne dit pas qu'elle manque.
+  if (hasNlVoice()) {
+    diagLog?.("→ bulle « Tu n'entends rien ? » affichée (une voix néerlandaise est installée)");
+    t.innerHTML = `<p><b>Tu n'entends rien ?</b> Vérifie le volume et le mode silencieux, puis touche le haut-parleur pour réécouter.</p><div class="nv-btns"><button class="ghost" data-nv="x">Oké</button></div>`;
+    t.addEventListener("click", e => { if (e.target.closest("[data-nv]")) t.remove(); });
+    return document.body.append(t);
+  }
+  diagLog?.("→ bulle « pas encore de voix néerlandaise » affichée");
   t.innerHTML = `<p><b>Ton appareil n'a pas encore de voix néerlandaise</b>, c'est pour ça que tu n'entends rien.</p>`
     + (document.querySelector(".story") ? `<p class="nv-later">L'étape « Télécharge ma voix belge » de l'accueil de Moeke te montre comment l'installer.</p><div class="nv-btns"><button class="ghost" data-nv="x">Oké</button></div>`
       : inSession ? `<p class="nv-later">Tu trouveras comment l'installer dans Thuis › Réglages, après ta séance.</p><div class="nv-btns"><button class="ghost" data-nv="x">Oké</button></div>`
