@@ -205,6 +205,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[.,!?;:¿¡"'’«»()]/g, "").replace(/\s+/g, " ").trim();
 const withArt = v => v.article ? `${v.article} ${v.nl}` : v.nl;
+// Le français d'une question, sans les notes des leçons : une parenthèse avec « = », « ≠ » ou « : »
+// (« record (een record breken = battre un record) »), ou une suite « ; … = … » (« verser ; het giet = il pleut à verse »).
+// La note complète s'affiche après la réponse. Les petites précisions en français restent : « talon (de chaussure) ».
+// Les nationalités : « un Belge · une Belge : een Belgische · adj. Belgisch » → « un Belge » (le reste après « · » est une note).
+const frQ = fr => String(fr || "").replace(/\s+·\s.*$/, "").replace(/\s*\([^()]*[=≠:][^()]*\)/g, "").replace(/\s*;[^;]*[=≠][^;]*/g, "").replace(/\s+/g, " ").trim();
+const withNote = (nl, it) => frQ(it.fr) !== it.fr ? `${nl} = ${it.fr}` : nl;   // après la réponse : le mot, et la note s'il y en a une
 const auxWord = a => a === "z" ? "is" : a === "hz" ? "heeft / is" : "heeft";
 // Participe : « — » quand le verbe n'en a pas (zullen)
 const noPP = v => v.pp === "—";
@@ -413,10 +419,31 @@ new MutationObserver(modeChanged).observe(root, { attributes: true, attributeFil
 // ═════════════════════════ La mascotte : ta plante à arroser ═════════════════════════
 const TULIP = "M12 3C10.4 4.6 9.6 6 9.4 7.4C8.4 6.2 7 5.4 5.5 5C5.5 9.6 7.1 13 12 13C16.9 13 18.5 9.6 18.5 5C17 5.4 15.6 6.2 14.6 7.4C14.4 6 13.6 4.6 12 3Z";
 const LEAF = "M0 0C3-6 8.5-9.5 14-9.5C13.5-3.5 8 1 0 0Z", VEIN = "M1.5-.8Q7.5-4.5 12-8";
-const FLOWER_SIZE = [1.9, 2.4, 3], SIZE_NL = ["klein", "mooi", "prachtig"], SIZE_FR = ["petite", "belle", "magnifique"];
+const FLOWER_SIZE = [1.9, 2.4, 3], SIZE_NL = ["klein", "mooi", "prachtig"], SIZE_FR = ["petite", "belle", "magnifique"], SIZE_FR_M = ["petit", "beau", "magnifique"];
 const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return (.299 * r + .587 * g + .114 * b) / 255; };
 const mixHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 const f2 = n => Math.round(n * 100) / 100;
+// Les sortes de plantes. Une plante, un pot ou une graine sans « kind » est une tulipe (toutes celles d'avant le bégonia).
+// def : le nom donné à une fleur rempotée qui n'en avait pas ; top : la hauteur de la fleur (pour le cadre du dessin)
+const SORTS = {
+  tulp: { nl: "tulp", nlPl: "tulpen", fr: "tulipe", frPl: "tulipes", m: false, def: "Tulpje", top: 13 },
+  begonia: { nl: "begonia", nlPl: "begonia's", fr: "bégonia", frPl: "bégonias", m: true, def: "Bloemeke", top: 14 }
+};
+const sortOf = x => SORTS[x?.kind] || SORTS.tulp;
+// La tête de la fleur, le haut de la tige en (0, 0), la fleur vers le haut (maquette : maquettes/nouvelles-fleurs.html)
+const ELL = (x, y, rx, ry, c, rot, extra) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ""} fill="${c}"${extra}/>`;
+function flowerHead(kind, col, edge = "") {
+  if (kind === "begonia") {
+    // bégonia double : des pétales ronds en couches, un petit cœur jaune
+    const light = mixHex(col, "#ffffff", .38), dark = mixHex(col, "#000000", .13);
+    return ELL(-4.3, -5.6, 3.7, 3.1, dark, -22, edge) + ELL(4.3, -5.6, 3.7, 3.1, dark, 22, edge) + ELL(0, -9.8, 3.3, 3.2, dark, 0, edge)
+      + ELL(-2.7, -6.4, 3.2, 2.9, col, -10, edge) + ELL(2.7, -6.4, 3.2, 2.9, col, 10, edge) + ELL(0, -3.4, 3.6, 2.5, col, 0, edge)
+      + ELL(0, -7.9, 2.7, 2.4, light, 0, edge) + `<circle cx="0" cy="-6.6" r="1.15" fill="#f6c945"/><circle cx="-.5" cy="-6.9" r=".35" fill="#fff6c8"/>`;
+  }
+  return `<path d="${TULIP}" transform="translate(-12 -13)" fill="${col}"${edge}/><path d="M12 5.2C11 7 10.6 9 10.8 12.4c.4.3.8.4 1.2.4s.8-.1 1.2-.4c.2-3.4-.2-5.4-1.2-7.2z" transform="translate(-12 -13)" fill="#fff" opacity=".3"/>`;
+}
+// Le bouton de fleur (stades 11, 12, 13) : en ogive pour la tulipe, rond pour le bégonia
+const BUD = { tulp: { rx: [3.4, 4.3, 5.2], ry: [4.8, 6, 7.2] }, begonia: { rx: [4, 5, 6], ry: [4.2, 5.2, 6.3] } };
 let uid = 0;
 // Le drame des plantes qui ont soif (maquette : maquettes/plante-drame.html). Étape selon les jours sans eau d'affilée
 // (les jours où elle boit dans le watertoren ne comptent pas) : 1 = soupir, 2-3 = elle tangue, 4-7 = la tragédienne, 8-20 = elle se dessèche.
@@ -459,15 +486,17 @@ function plantSVG(o = {}) {
       }
     }
     const headRot = dried ? 115 : d * 38;
-    // Une tulipe blanche garde un fin contour pour rester visible sur le fond clair
+    // Une fleur blanche garde un fin contour pour rester visible sur le fond clair
     const edge = !dried && lum(o.color || "#f28b9b") > .85 ? ` stroke="#d3c3ad" stroke-width=".7"` : "";
     if (g >= 11 && g < 14) {
-      const k = g - 11, rx = [3.4, 4.3, 5.2][k], ry = [4.8, 6, 7.2][k], col = dried ? "#b8905f" : mixHex("#ffffff", o.color || "#f28b9b", [.35, .55, .8][k]);
-      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1])}) rotate(${f2(headRot)})"><ellipse cx="0" cy="${f2(-ry + .8)}" rx="${rx}" ry="${ry}" fill="${col}"${edge}/><path d="M${-rx - .4} -.6q${rx + .4} 2.8 ${2 * rx + .8} 0" fill="${la}"/></g>`;
+      const k = g - 11, B = BUD[o.kind] || BUD.tulp, rx = B.rx[k], ry = B.ry[k], col = dried ? "#b8905f" : mixHex("#ffffff", o.color || "#f28b9b", [.35, .55, .8][k]);
+      // Le bouton du bégonia : rond, avec la fente entre ses pétales
+      const seam = o.kind === "begonia" ? `<path d="M0 ${f2(-2 * ry + 1.4)}v${f2(ry * .9)}" stroke="${dried ? "#9a7446" : mixHex(col, "#000000", .15)}" stroke-width=".7" stroke-linecap="round" fill="none"/>` : "";
+      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1])}) rotate(${f2(headRot)})"><ellipse cx="0" cy="${f2(-ry + .8)}" rx="${rx}" ry="${ry}" fill="${col}"${edge}/>${seam}<path d="M${-rx - .4} -.6q${rx + .4} 2.8 ${2 * rx + .8} 0" fill="${la}"/></g>`;
     }
     if (g >= 14) {
       const col = dried ? "#b98b5e" : mixHex(o.color || "#f28b9b", "#d9b7a0", tt * .6);
-      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1] + 1)}) rotate(${f2(headRot)}) scale(${FLOWER_SIZE[eng]})"><g class="${o.bloom ? "fl-bloom" : ""}"><path d="${TULIP}" transform="translate(-12 -13)" fill="${col}"${edge}/><path d="M12 5.2C11 7 10.6 9 10.8 12.4c.4.3.8.4 1.2.4s.8-.1 1.2-.4c.2-3.4-.2-5.4-1.2-7.2z" transform="translate(-12 -13)" fill="#fff" opacity=".3"/></g></g>`;
+      s += `<g transform="translate(${f2(tip[0])} ${f2(tip[1] + 1)}) rotate(${f2(headRot)}) scale(${FLOWER_SIZE[eng]})"><g class="${o.bloom ? "fl-bloom" : ""}">${flowerHead(o.kind, col, edge)}</g></g>`;
       if (eng >= 2 && !dried && !thirst) {
         const y = tip[1] - 16;
         s += `<g fill="#f6d36b"><path class="spark" d="M${f2(tip[0] - 22)} ${f2(y)}l1.3 2.8 2.8 1.3-2.8 1.3-1.3 2.8-1.3-2.8-2.8-1.3 2.8-1.3z"/><path class="spark" d="M${f2(tip[0] + 20)} ${f2(y - 6)}l1 2.1 2.1 1-2.1 1-1 2.1-1-2.1-2.1-1 2.1-1z"/><path class="spark" d="M${f2(tip[0] + 18)} ${f2(y + 16)}l.9 1.8 1.8.9-1.8.9-.9 1.8-.9-1.8-1.8-.9 1.8-.9z"/></g>`;
@@ -515,8 +544,8 @@ function plantSVG(o = {}) {
   const face = (o.acc === "shades" ? "" : eyes[mood] || eyes.awake) + cheeks + (mouths[mood] || mouths.awake);
   // Cadre ajusté à la hauteur de la plante : le pot garde la même taille à l'écran, quel que soit le stade
   let top = Math.min(6, g ? tip[1] - 20 : 6);
-  if (g >= 11 && g < 14) top = Math.min(top, tip[1] - 2 * [4.8, 6, 7.2][g - 11] - 4);
-  if (g >= 14) top = Math.min(top, tip[1] - 13 * FLOWER_SIZE[eng] - 6, eng >= 2 ? tip[1] - 26 : 0);
+  if (g >= 11 && g < 14) top = Math.min(top, tip[1] - 2 * (BUD[o.kind] || BUD.tulp).ry[g - 11] - 4);
+  if (g >= 14) top = Math.min(top, tip[1] - sortOf(o).top * FLOWER_SIZE[eng] - 6, eng >= 2 ? tip[1] - 26 : 0);
   top = Math.floor(Math.max(-78, top));
   return `<svg class="mascot ${o.cls || ""}${act ? ` dr${dr}` : ""}" viewBox="-12 ${top} 88 ${60 - top}" style="--vr:${f2((60 - top) / 134)}" aria-hidden="true"><g class="pl-body">${s}</g>${pot}${face}${acc}${extra}${o.after || ""}</svg>`;
 }
@@ -681,7 +710,7 @@ function storyScreens() {
       card: () => `<h2>Comment ça marche</h2><ul class="st-how">
         <li><span class="pic">${ST_ICON.drop}</span><p><b>Arrose ta plante chaque jour.</b> ${frNb(String(state.goal))} réponses par jour, et elle a assez d'eau. Les mots reviennent juste avant que tu les oublies.</p></li>
         <li><span class="pic">${ST_ICON.map}</span><p><b>Kaart, le village</b> : chaque lieu, un exercice. De markt pour les mots, Het station pour les verbes, Het café pour les expressions…</p></li>
-        <li><span class="pic">${ST_ICON.home}</span><p><b>Thuis, la maison</b> : tes plantes sur le rebord de la fenêtre, et Mijn tuin pour les tulipes rempotées.</p></li>
+        <li><span class="pic">${ST_ICON.home}</span><p><b>Thuis, la maison</b> : tes plantes sur le rebord de la fenêtre, et Mijn tuin pour les fleurs rempotées.</p></li>
         <li><span class="pic">${ST_ICON.cal}</span><p><b>Kalender</b> : tes jours d'affilée et les cours du jeudi.</p></li></ul>` },
     { id: "voix", mood: "talk",
       nl: "Download mijn Vlaamse stem, dan klink ik zoals in de les!", fr: "Télécharge ma voix flamande : je parlerai comme au cours !",
@@ -924,13 +953,24 @@ function suggestNames(shown = []) {
 }
 const allCount = () => items(LESSONS.map(l => l.id)).length;
 
-// Les graines de tulipe : rose (la graine ordinaire, toujours offerte) et les couleurs à gagner
+// Les graines : la tulipe rose (la graine ordinaire, toujours offerte), puis les couleurs à gagner, tulipes et bégonias.
+// id : ce qui est rangé dans state.seeds. Une tulipe garde sa couleur comme id (les graines d'avant le bégonia), un bégonia « begonia:couleur ».
 const SEEDS = [
-  { c: "#f28b9b", nl: "roze", fr: "rose" }, { c: "#f6c945", nl: "gele", fr: "jaune" }, { c: "#e5534b", nl: "rode", fr: "rouge" },
-  { c: "#a98be0", nl: "paarse", fr: "violette" }, { c: "#f6f0e4", nl: "witte", fr: "blanche" }, { c: "#f39a4a", nl: "oranje", fr: "orange" }
+  ...[["#f28b9b", "roze", "rose"], ["#f6c945", "gele", "jaune"], ["#e5534b", "rode", "rouge"],
+    ["#a98be0", "paarse", "violette"], ["#f6f0e4", "witte", "blanche"], ["#f39a4a", "oranje", "orange"]].map(([c, nl, fr]) => ({ id: c, kind: "tulp", c, nl, fr })),
+  ...[["#e0453f", "rode", "rouge"], ["#f27a9a", "roze", "rose"], ["#f39a4a", "oranje", "orange"],
+    ["#f6c945", "gele", "jaune"], ["#f6f0e4", "witte", "blanc"]].map(([c, nl, fr]) => ({ id: "begonia:" + c, kind: "begonia", c, nl, fr }))
 ];
-const SEED0 = SEEDS[0].c, MAX_PLANTS = 3, QUEST_N = 10;
-const seedOf = c => SEEDS.find(s => s.c === c) || SEEDS[0];
+const SEED0 = SEEDS[0].id, MAX_PLANTS = 3, QUEST_N = 10;
+const seedOf = id => SEEDS.find(s => s.id === id) || SEEDS[0];
+// La graine d'où vient une plante ou un pot (sa sorte et sa couleur)
+const seedOfP = p => SEEDS.find(s => s.kind === (p?.kind || "tulp") && s.c === p?.color) || SEEDS.find(s => s.c === p?.color) || SEEDS[0];
+// Les graines à gagner : une chance sur deux pour chaque sorte, puis une couleur au hasard (jamais la tulipe rose, qui est offerte)
+const SEED_WIN = { tulp: SEEDS.filter(s => s.kind === "tulp" && s.id !== SEED0), begonia: SEEDS.filter(s => s.kind === "begonia") };
+const winSeed = (r1, r2) => { const L = SEED_WIN[r1 < .5 ? "begonia" : "tulp"]; return L[Math.floor(r2 * L.length)]; };
+// Les noms : « tulipe jaune », « Beau bégonia rouge », « een gele begonia »
+const flowerFr = (S, size) => { const so = sortOf(S); return size === undefined ? `${so.fr} ${S.fr}` : `${cap((so.m ? SIZE_FR_M : SIZE_FR)[size])} ${so.fr} ${S.fr}`; };
+const flowerNl = S => `een ${S.nl} ${sortOf(S).nl}`;
 const newId = () => "p" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 const cleanName = n => String(n || "").replace(/[<>&"]/g, "").trim().slice(0, 16);
 // Ton prénom (facultatif, il reste sur l'appareil) : Moeke et les plantes l'utilisent de temps en temps
@@ -1120,7 +1160,7 @@ function life() {
   const now = nu(), tk = dayKey(now), key = `${state.updated}|${tk}|${state.goal}`;
   if (lifeMemo && lifeMemo.key === key) return lifeMemo.v;
   const { codes, found, reserve, run, best, S } = simulate(tk, now);
-  const plants = S.map(s => ({ ...s, name: s.P.name, color: s.P.color, wet: s.today === "w" || s.today === "c" }));
+  const plants = S.map(s => ({ ...s, name: s.P.name, color: s.P.color, kind: s.P.kind, wet: s.today === "w" || s.today === "c" }));
   const alive = plants.filter(p => !p.dried), M = alive[0] || plants[0] || null;
   const today = codes[tk] || "";
   const bonus = state.quests.filter(q => q.r === "eng").length;
@@ -1134,7 +1174,7 @@ function life() {
 }
 const mainOf = () => life().main;
 const pName = () => nmOf(mainOf());
-const plantNow = (p = mainOf()) => p ? { g: p.g, eng: p.eng, thirst: p.thirst, dried: p.dried, color: p.color, drama: dramaOf(p) } : { g: 0, eng: 0, thirst: 0, dried: false, color: SEED0 };
+const plantNow = (p = mainOf()) => p ? { g: p.g, eng: p.eng, thirst: p.thirst, dried: p.dried, color: p.color, kind: p.kind, drama: dramaOf(p) } : { g: 0, eng: 0, thirst: 0, dried: false, color: SEED0 };
 const streak = () => life().streak;
 // Jeudi, à partir de 17u45 : « Was je in de les vandaag? »
 const askLesToday = () => { const t = nu(), k = dayKey(t); return isLesDay(t) && t >= atTime(t, LES.start) && state.les[k] === undefined && k >= (state.since || k); };
@@ -1151,17 +1191,18 @@ function plantStage(p = mainOf()) {
   if (p.g === 1) return ["een kiemplantje", "une petite pousse"];
   if (p.g < 11) { const n = 2 + Math.min(6, Math.floor(p.g / 2)); return [`een jong plantje met ${n} blaadjes`, `une jeune plante, ${n} feuilles`]; }
   if (p.g < BLOOM) return ["een knopje", "un bouton de fleur"];
-  return [`een ${SIZE_NL[p.eng]}e tulp`, `une ${SIZE_FR[p.eng]} tulipe`];
+  const so = sortOf(p);
+  return [`een ${SIZE_NL[p.eng]}e ${so.nl}`, so.m ? `un ${SIZE_FR_M[p.eng]} ${so.fr}` : `une ${SIZE_FR[p.eng]} ${so.fr}`];
 }
 
 // ── Planter, rempoter, composter ──
-function plantSeed(color = SEED0, fromStock = false) {
-  const L = life(), t = todayKey();
-  if (fromStock) { const i = state.seeds.indexOf(color); if (i < 0 || L.alive.length >= MAX_PLANTS) return false; state.seeds.splice(i, 1); }
+function plantSeed(id = SEED0, fromStock = false) {
+  const L = life(), t = todayKey(), S = seedOf(id);
+  if (fromStock) { const i = state.seeds.indexOf(id); if (i < 0 || L.alive.length >= MAX_PLANTS) return false; state.seeds.splice(i, 1); }
   // Une graine ordinaire remplace les plantes séchées quand il n'en reste aucune en vie
   const first = !L.alive.length;
   if (first) state.plants = [];
-  state.plants.push({ id: newId(), name: "", born: t, start: t, g0: 0, eng0: 0, color });
+  state.plants.push({ id: newId(), name: "", born: t, start: t, g0: 0, eng0: 0, color: S.c, ...(S.kind !== "tulp" ? { kind: S.kind } : {}) });
   save("profil");
   plantFlash = first ? ["Hallo! Ik ben een nieuw zaadje. Hoe heet ik?", "Coucou ! Je suis une nouvelle graine. Comment je m'appelle ?", "happy", "bounce"]
     : ["Joepie, een nieuw zaadje! Hoe zullen we het noemen?", "Youpi, une nouvelle graine ! Comment on l'appelle ?", "happy", "bounce"];
@@ -1181,7 +1222,7 @@ function repot(id) {
   const start = p.P.start || p.P.born, t0 = fromKey(start).getTime();
   // Les leçons que tu étudiais pendant qu'elle grandissait : ses futures quêtes porteront dessus
   const les = [...new Set(Object.entries(state.srs).filter(([, v]) => (v.last || 0) >= t0).map(([k]) => lessonOfKey(k)))].filter(l => LESSONS.some(x => x.id === l));
-  state.pots.push({ id, name: p.name || "Tulpje", color: p.color, start, bloomed: p.bloomed || todayKey(), potted: todayKey(), size: p.eng, les });
+  state.pots.push({ id, name: p.name || sortOf(p).def, color: p.color, ...(p.kind ? { kind: p.kind } : {}), start, bloomed: p.bloomed || todayKey(), potted: todayKey(), size: p.eng, les });
   removePlant(id);
   delete state.later[id];
   save("profil");
@@ -1213,7 +1254,7 @@ const potsAsking = () => state.pots.filter(p => potState(p).asking);
 // La récompense d'une quête : une graine, un engrais, ou simplement un merci (toujours la même pour un jour donné)
 function questReward(pot, k) {
   const h = mix01(pot.id + k + "r");
-  return h < .35 ? "seed:" + SEEDS[1 + Math.floor(mix01(pot.id + k + "c") * (SEEDS.length - 1))].c : h < .55 ? "eng" : "";
+  return h < .35 ? "seed:" + winSeed(mix01(pot.id + k + "s"), mix01(pot.id + k + "c")).id : h < .55 ? "eng" : "";
 }
 function finishQuest(pot, kind) {
   const k = todayKey(), before = potState(pot);
@@ -1255,8 +1296,8 @@ const SEED_P = 1 / 7, SEED_MAX = 8, SEED_FIRST = 3;
 function maybeSeed() {
   state.seedN = (state.seedN || 0) + 1;
   if (!(state.seedN >= SEED_MAX || (!state.seedEver && state.seedN >= SEED_FIRST) || Math.random() < SEED_P)) return null;
-  const s = SEEDS[1 + Math.floor(Math.random() * (SEEDS.length - 1))];
-  state.seeds.push(s.c); state.seedN = 0; state.seedEver = true;
+  const s = winSeed(Math.random(), Math.random());
+  state.seeds.push(s.id); state.seedN = 0; state.seedEver = true;
   return s;
 }
 
@@ -1435,19 +1476,22 @@ function bindTickle(scope = $app) {
   });
 }
 
-// Le sachet de graines, à la couleur de la tulipe
-function seedPacket(c, cls = "") {
+// Le sachet de graines, avec la fleur dessinée dessus (sa sorte, sa couleur)
+function seedPacket(id, cls = "") {
+  const S = seedOf(id), c = S.c, line = ` stroke="${mixHex(c, "#000000", .2)}" stroke-width=".7"`;
+  const pic = S.kind === "begonia" ? `<g transform="translate(20 21.5) scale(.95)"><g transform="translate(0 7)">${flowerHead("begonia", c, line)}</g></g>`
+    : `<g transform="translate(20 20.5) scale(.92)"><path d="${TULIP}" transform="translate(-12 -8)" fill="${c}"${line}/></g>`;
   return `<svg class="packet ${cls}" viewBox="0 0 40 50" aria-hidden="true"><path d="M5 6h30l-1.5 40H6.5z" fill="#efe3cc"/><path class="pk-top" d="M5 6l3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4z" fill="#dccaa8"/>
     <rect x="8" y="11" width="24" height="27" rx="5" fill="#fffaf0"/><path d="M20 36V24" stroke="#5f9e6e" stroke-width="2" stroke-linecap="round"/><path d="M20 32q-5-.6-6.6-4.8 4.8.4 6.6 4.8z" fill="#7fbf8f"/>
-    <g class="pk-tulip"><g transform="translate(20 20.5) scale(.92)"><path d="${TULIP}" transform="translate(-12 -8)" fill="${c}" stroke="${mixHex(c, "#000000", .2)}" stroke-width=".7"/></g></g><path d="M10 41h20" stroke="#dccaa8" stroke-width="2" stroke-linecap="round"/></svg>`;
+    <g class="pk-tulip">${pic}</g><path d="M10 41h20" stroke="#dccaa8" stroke-width="2" stroke-linecap="round"/></svg>`;
 }
 // Le sachet mystère : peut-être une graine au bout de la prochaine série
 const mysteryPacket = () => `<svg class="packet mystery" viewBox="0 0 40 50" aria-hidden="true"><path d="M5 6h30l-1.5 40H6.5z" fill="#efe3cc"/><path d="M5 6l3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4z" fill="#dccaa8"/>
   <rect x="8" y="11" width="24" height="27" rx="5" fill="#fffaf0"/><text x="20" y="32.5" text-anchor="middle" font-size="22" font-weight="800" font-family="Fredoka, sans-serif" fill="#a86a22">?</text></svg>`;
 const SEED_HINT = ` <span class="seed-hint" title="Peut-être une graine au bout !">${mysteryPacket()}</span>`;
-const seedGroups = () => SEEDS.map(s => ({ ...s, n: state.seeds.filter(c => c === s.c).length })).filter(s => s.n);
+const seedGroups = () => SEEDS.map(s => ({ ...s, n: state.seeds.filter(id => id === s.id).length })).filter(s => s.n);
 const seedPicker = () => state.seeds.length ? `<p class="fr" style="margin-top:12px">Ou une graine de ta réserve :</p><div class="seed-pick">${seedGroups().map(s =>
-  `<button class="ghost" data-plant-seed="${s.c}" data-stock="1">${seedPacket(s.c)}<span>Tulipe ${esc(s.fr)}${s.n > 1 ? ` ×${s.n}` : ""}</span></button>`).join("")}</div>` : "";
+  `<button class="ghost" data-plant-seed="${s.id}" data-stock="1">${seedPacket(s.id)}<span>${esc(cap(flowerFr(s)))}${s.n > 1 ? ` ×${s.n}` : ""}</span></button>`).join("")}</div>` : "";
 
 // Les cartes qui demandent quelque chose : graine, nom, cours du jeudi, rempotage, engrais
 function askCard(L) {
@@ -1458,7 +1502,7 @@ function askCard(L) {
       <div class="row"><button class="cta" data-plant-seed="${SEED0}">Planter une graine</button></div>${seedPicker()}</section>`;
   }
   const nameless = L.alive.find(p => !p.name);
-  if (nameless) return `<section class="card ask" id="name-card" data-id="${nameless.id}"><p class="big">Hoe heet je plantje?</p><p class="fr">${nameless === L.main ? "Comment s'appelle ta plante ?" : `Comment s'appelle ta nouvelle tulipe ${esc(seedOf(nameless.color).fr)} ?`}</p>
+  if (nameless) return `<section class="card ask" id="name-card" data-id="${nameless.id}"><p class="big">Hoe heet je plantje?</p><p class="fr">${nameless === L.main ? "Comment s'appelle ta plante ?" : `Comment s'appelle ${sortOf(nameless).m ? "ton nouveau" : "ta nouvelle"} ${esc(flowerFr(seedOfP(nameless)))} ?`}</p>
     <div class="names" id="names"></div><button class="reshuffle" id="shuffle">↻ Andere voorstellen</button>
     <div class="own" id="own"><input id="own-name" maxlength="16" autocomplete="off" placeholder="Typ een naam…" aria-label="Nom de la plante"><button class="cta" id="own-ok">Oké</button></div></section>`;
   const lesQ = askLesToday() ? [k, "Was je in de les vandaag?", "Tu étais au cours aujourd'hui ? (sur l'honneur)"]
@@ -1468,7 +1512,7 @@ function askCard(L) {
   if (newsOn() && state.news.later !== k) { const M = missedLes(); return M ? missCard(M) : newsCard(); }
   const ripe = L.alive.find(p => p.g >= BLOOM && state.later[p.id] !== k);
   if (ripe) { const nm = esc(ripe.name);
-    return `<section class="card ask repot-card">${potSVG({ color: ripe.color, size: ripe.eng }, "happy", "mini")}<div><p class="big">${nm} is volgroeid!</p>
+    return `<section class="card ask repot-card">${potSVG({ color: ripe.color, kind: ripe.kind, size: ripe.eng }, "happy", "mini")}<div><p class="big">${nm} is volgroeid!</p>
       <p class="fr">${frNb(`${ripe.name} a fleuri. Rempote-la dans un grand pot, à la maison : elle rejoindra Mijn tuin et ne séchera jamais${ripe.eng < 2 ? ", et sa fleur pourra encore grandir" : ""}. Sa place sera libre pour une nouvelle graine.`)}</p>
       <div class="row"><button class="cta" data-repot="${ripe.id}">Rempoter ${nm}</button><button class="ghost" data-later="${ripe.id}">Plus tard</button></div></div></section>`; }
   if (L.foundToday && L.stock > 0 && state.engSeen !== k) return engCard(L);
@@ -1629,22 +1673,25 @@ function potSVG(pot, mood, cls = "") {
   mood ||= night && lateNight() ? "sleepy" : "awake";
   // À la maison, il fait bon : pas d'écharpe, mais les lunettes de soleil en été
   const acc = S.name === "zomer" && !night && !["sleepy", "thirsty", "oops"].includes(mood) ? "shades" : "";
-  return plantSVG({ g: BLOOM, eng: s, color: pot.color, mood, cls, acc, pot: "big" });
+  return plantSVG({ g: BLOOM, eng: s, color: pot.color, kind: pot.kind, mood, cls, acc, pot: "big" });
 }
 
 // ── Petits outils pour parler de plusieurs plantes ──
+// Mijn tuin · 3 tulpen / 2 begonia's / 4 bloemen (des sortes mélangées)
+const tuinCount = pots => { const ks = new Set(pots.map(p => sortOf(p).nl)), so = sortOf(pots[0]);
+  return ks.size > 1 ? (pots.length > 1 ? "bloemen" : "bloem") : pots.length > 1 ? so.nlPl : so.nl; };
 const et = a => a.length < 2 ? (a[0] ?? "") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1];
-// Sans nom, on l'appelle selon ce qu'elle est devenue : ta graine, ta plante, ta tulipe.
+// Sans nom, on l'appelle selon ce qu'elle est devenue : ta graine, ta plante, ta tulipe (ton bégonia).
 function nmOf(p) {
   if (p?.name) return p.name;
   const g = p?.g ?? 0;
   if (!p || p.dried || (g > 0 && g < BLOOM)) return "ta plante";
-  return g === 0 ? "ta graine" : "ta tulipe";
+  return g === 0 ? "ta graine" : sortOf(p).m ? `ton ${sortOf(p).fr}` : `ta ${sortOf(p).fr}`;
 }
 const pnameTag = p => p?.name ? `<span class="pname">${esc(p.name)}</span>` : "";
 function questLine(pot, { r, grew }) {
   const s = potState(pot).size;
-  if (r.startsWith("seed:")) { const S = seedOf(r.slice(5)); return [`Dankjewel! Kijk, een zakje zaadjes voor jou: een ${S.nl} tulp!`, `Merci ! Regarde, une graine pour toi : une tulipe ${S.fr} !`, "happy"]; }
+  if (r.startsWith("seed:")) { const S = seedOf(r.slice(5)); return [`Dankjewel! Kijk, een zakje zaadjes voor jou: ${flowerNl(S)}!`, `Merci ! Regarde, une graine pour toi : ${sortOf(S).m ? "un" : "une"} ${flowerFr(S)} !`, "happy"]; }
   if (r === "eng") return ["Dankjewel! Kijk, een zakje plantenvoeding voor jou!", "Merci ! Regarde, un sachet d'engrais pour toi !", "happy"];
   if (grew) return [`Dankjewel! Kijk, mijn bloem is gegroeid: ze is nu ${SIZE_NL[s]}!`, `Merci ! Regarde, ma fleur a grandi : elle est maintenant ${SIZE_FR[s]} !`, "happy"];
   return ["Dankjewel! Dat deed deugd.", "Merci ! Ça m'a fait du bien.", "happy"];
@@ -1653,7 +1700,7 @@ function seedCard(c, L) {
   const S = seedOf(c), room = L.alive.length < MAX_PLANTS;
   const spark = [[8, 18, 0], [70, 12, .15], [4, 52, .3], [74, 48, .1], [40, 4, .25]].map(([x, y, d]) => `<path style="animation-delay:${1.5 + d}s" d="M${x} ${y - 5}l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="#f6c343"/>`).join("");
   return `<section class="card ask seed-card" id="seed-card"><span class="pk-wrap">${seedPacket(c, "big open")}<svg class="pk-spark" viewBox="0 0 80 64" aria-hidden="true">${spark}</svg></span><p class="big">Een zakje zaadjes!</p>
-    <p class="fr">${frNb(`Une graine de tulipe ${S.fr}. ${room ? "Plante-la tout de suite, ou garde-la : tu la retrouves à Thuis." : "Tu as déjà 3 plantes qui poussent : elle t'attend à Thuis."}`)}</p>
+    <p class="fr">${frNb(`Une graine de ${flowerFr(S)}. ${room ? "Plante-la tout de suite, ou garde-la : tu la retrouves à Thuis." : "Tu as déjà 3 plantes qui poussent : elle t'attend à Thuis."}`)}</p>
     <div class="row">${room ? `<button class="cta" data-plant-seed="${c}" data-stock="1">Planter</button>` : ""}<button class="ghost" id="seed-keep">${room ? "Garder" : "Oké"}</button></div></section>`;
 }
 
@@ -1690,7 +1737,7 @@ function potCard(pot, L) {
   return `<div class="pot-card${st.asking ? " asking" : ""}">
     ${req ? `<div class="bubble"><b class="bang">!</b>${esc(req[0])}<small>${frNb(req[1])}</small></div>` : ""}
     <button class="ph-plant" data-tap aria-label="Chatouiller ${nm}">${potSVG(pot, sulk ? "thirsty" : "")}<span class="pname">${st.size >= 2 ? STAR : ""}${nm}</span></button>
-    <p class="pot-info"><b>${esc(cap(SIZE_FR[st.size]))} tulipe ${esc(seedOf(pot.color).fr)}</b><br>fleurie le ${esc(dateFr(fromKey(pot.bloomed)))}</p>
+    <p class="pot-info"><b>${esc(flowerFr(seedOfP(pot), st.size))}</b><br>fleuri${sortOf(pot).m ? "" : "e"} le ${esc(dateFr(fromKey(pot.bloomed)))}</p>
     <p class="note">${st.size >= 2 ? "Fleur magnifique !" : frNb(`Encore ${st.toGrow} demande${st.toGrow > 1 ? "s" : ""} d'eau pour une fleur plus grosse.`)}</p>
     ${btns ? `<div class="row">${btns}</div>` : ""}${st.asking && st.kind === "eng" && !L.stock ? `<p class="note">${frNb(`Pas d'engrais en réserve : ${QUEST_N} questions lui feront plaisir aussi.`)}</p>` : ""}
   </div>`;
@@ -1700,7 +1747,7 @@ function potCard(pot, L) {
 function gardenImage() {
   const L = life(), W = 1080, u = 2.8, cols = 3, cw = W / cols, top = 210;
   const cells = [...state.pots.map(p => { const s = potState(p).size;
-      return { svg: potSVG(p, "happy"), name: p.name, l1: `${cap(SIZE_FR[s])} tulipe ${seedOf(p.color).fr}`, l2: `fleurie le ${dateFr(fromKey(p.bloomed))}`, star: s >= 2 }; }),
+      return { svg: potSVG(p, "happy"), name: p.name, l1: flowerFr(seedOfP(p), s), l2: `fleuri${sortOf(p).m ? "" : "e"} le ${dateFr(fromKey(p.bloomed))}`, star: s >= 2 }; }),
     ...L.alive.map(p => ({ svg: mascotOf(p, "happy"), name: p.name || "Sans nom", l1: cap(plantStage(p)[1]), l2: p.g >= BLOOM ? "en fleur" : "en train de pousser", star: false }))];
   for (const c of cells) { const vb = /viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/.exec(c.svg); c.h = (vb ? +vb[4] : 134) * u; }
   const font = `font-family="Fredoka, Nunito, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif"`;
@@ -2106,7 +2153,7 @@ function mapSVG(fest = null) {
     const P = PLACES[id], n = badgeFor(id), gr = growth(id);
     const badge = bo && n ? `<circle cx="${bo[0]}" cy="${bo[1]}" r="10.5" fill="${p.badge}"/><text x="${bo[0]}" y="${bo[1] + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${p.badgeInk}">${n > 99 ? "99+" : n}</text>` : "";
     const pw = Math.max(96, Math.round(P.tag.length * 6) + 14);   // l'étiquette s'élargit pour « verbes irréguliers »
-    const label = id === "sporthal" ? "à travailler" : id === "thuis" ? "une tulipe te demande quelque chose" : "à revoir";
+    const label = id === "sporthal" ? "à travailler" : id === "thuis" ? "une fleur te demande quelque chose" : "à revoir";
     m += `<g class="place" data-go="${id}" tabindex="0" role="link" aria-label="${esc(P.nl)} : ${esc(P.fr)}${n && bo ? `, ${n === "!" ? "" : n + " "}${label}` : ""}${id === "watertoren" ? TW_ARIA[examState()] || "" : ""}" transform="translate(${x} ${y})">
       <g>${drawPlace(id, p, S, gr ? gr.st : 0)}${badge}</g>
       <rect class="pill" x="${-pw / 2}" y="8" width="${pw}" height="34" rx="12" fill="${p.lbl}"/>
@@ -2153,7 +2200,7 @@ function renderTabs() {
     document.body.append(bar);
   }
   const cur = tabOf(view);
-  // Un « ! » sur Kaart quand une tulipe de Thuis demande quelque chose ou que l'examen du watertoren est ouvert
+  // Un « ! » sur Kaart quand une fleur de Thuis demande quelque chose ou que l'examen du watertoren est ouvert
   const bang = { kaart: badgeFor("thuis") === "!" || examState() === "ready" }, fest = lesFeest();
   bar.innerHTML = [["plant", "Plantje", "ta plante"], ["kaart", "Kaart", "carte du village"], ["kalender", "Kalender", "calendrier"]].map(([id, nl, fr]) =>
     `<button data-tab="${id}" class="${id === cur ? "on" : ""}"${id === cur ? ' aria-current="page"' : ""} aria-label="${nl} : ${fr}${bang[id] ? ", quelque chose t'attend" : ""}"><span class="ic">${TAB_ICON[id]}</span><span>${nl}</span>${id === "kaart" && fest ? `<i class="tab-fest" aria-hidden="true"></i>` : ""}${bang[id] ? `<i class="tab-bang" aria-hidden="true">!</i>` : ""}</button>`).join("");
@@ -2292,30 +2339,30 @@ function makeQuestion(it, pool, exam = false) {
   if (talkOn() && oralLeft > 0 && ((it.kind === "phrase" && Math.random() < 0.35) || (it.kind === "vocab" && box >= 2 && Math.random() < 0.2))) {
     oralLeft--;
     const nl = it.kind === "vocab" ? withArt(it) : it.nl;
-    return { type: "oral", it, label: "Dis-le à voix haute", prompt: esc(it.fr) + (it.kind === "vocab" && it.article ? `<span class="hint">avec de / het</span>` : ""), show: nl, say: nl };
+    return { type: "oral", it, label: "Dis-le à voix haute", prompt: esc(frQ(it.fr)) + (it.kind === "vocab" && it.article ? `<span class="hint">avec de / het</span>` : ""), show: nl, say: nl };
   }
   if (it.kind === "vocab") {
     const others = pool.filter(i => i.kind === "vocab" && i.key !== it.key);
     if (exam || box >= 2 || others.length < 3)
-      return { type: "write", it, label: "Traduis en néerlandais" + (it.article ? " (avec de / het)" : ""), prompt: esc(it.fr),
-        answers: [withArt(it)], partial: it.article ? [it.nl] : [], show: withArt(it), say: it.nl };
+      return { type: "write", it, label: "Traduis en néerlandais" + (it.article ? " (avec de / het)" : ""), prompt: esc(frQ(it.fr)),
+        answers: [withArt(it)], partial: it.article ? [it.nl] : [], show: withNote(withArt(it), it), say: it.nl };
     const r = Math.random();
     if (it.article && r < 0.3)
       return { type: "choice", it, label: "De ou het ?", prompt: esc(it.nl), sayFirst: true, say: it.nl, options: ["de", "het"], answer: it.article, show: withArt(it) };
     if (r < 0.65) {
-      const opts = shuffle([it.fr, ...shuffle(others.filter(v => v.fr !== it.fr)).slice(0, 3).map(v => v.fr)]);
-      return { type: "choice", it, label: "Que veut dire…", prompt: esc(withArt(it)), sayFirst: true, say: it.nl, options: opts, answer: it.fr, show: `${withArt(it)} = ${it.fr}` };
+      const opts = shuffle([frQ(it.fr), ...shuffle(others.filter(v => frQ(v.fr) !== frQ(it.fr))).slice(0, 3).map(v => frQ(v.fr))]);
+      return { type: "choice", it, label: "Que veut dire…", prompt: esc(withArt(it)), sayFirst: true, say: it.nl, options: opts, answer: frQ(it.fr), show: `${withArt(it)} = ${it.fr}` };
     }
     const opts = shuffle([withArt(it), ...shuffle(others.filter(v => v.nl !== it.nl)).slice(0, 3).map(withArt)]);
-    return { type: "choice", it, label: "Comment dit-on…", prompt: esc(it.fr), options: opts, answer: withArt(it), show: withArt(it), say: it.nl };
+    return { type: "choice", it, label: "Comment dit-on…", prompt: esc(frQ(it.fr)), options: opts, answer: withArt(it), show: withNote(withArt(it), it), say: it.nl };
   }
   if (it.kind === "phrase") {
     // Dictée (s'il y a une voix néerlandaise) : juste après la première bonne réponse, puis de temps en temps
     const dictee = { type: "write", listen: true, it, label: "Dictée · écris ce que tu entends", answers: [it.nl], show: it.nl, say: it.nl, explication: `« ${it.fr} »`,
       prompt: `<span class="dictee"><button class="ghost" data-say="${esc(it.nl)}">${ICON.speak}Réécouter</button><button class="ghost" data-say="${esc(it.nl)}" data-slow="1" aria-label="Écouter plus lentement">${ICON.speak}Plus lent</button></span>` };
     if (nlVoice && (box === 1 || (box >= 2 && Math.random() < 0.25))) return dictee;
-    if (box >= 2) return { type: "write", it, label: "Traduis en néerlandais", prompt: esc(it.fr), answers: [it.nl, ...(it.alt || [])], show: it.nl, say: it.nl };
-    return { type: "order", it, label: "Remets la phrase dans l'ordre", prompt: esc(it.fr), answer: it.nl, show: it.nl, say: it.nl };
+    if (box >= 2) return { type: "write", it, label: "Traduis en néerlandais", prompt: esc(frQ(it.fr)), answers: [it.nl, ...(it.alt || [])], show: withNote(it.nl, it), say: it.nl };
+    return { type: "order", it, label: "Remets la phrase dans l'ordre", prompt: esc(frQ(it.fr)), answer: it.nl, show: withNote(it.nl, it), say: it.nl };
   }
   if (it.kind === "trou") {
     const full = it.phrase.replace("___", it.reponse);
@@ -2776,7 +2823,7 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   const bloom = !!(vine && vine.completed && asked) && !exam;
   const eng = asked && L.foundToday && L.stock > 0 && state.engSeen !== k && !L.dried;
   const toTower = !exam && !pot && L.wet && examState(L) === "ready";
-  const seedC = seed ? seed.c : qres?.r.startsWith("seed:") ? qres.r.slice(5) : null;
+  const seedC = seed ? seed.id : qres?.r.startsWith("seed:") ? qres.r.slice(5) : null;
   const who = pot ? { name: pot.name } : R || F;
   const pic = exam && asked ? moekeSVG(passed ? "proud" : "tease") : pot ? potSVG(pot, mood, "bounce") : revived ? `<span class="revive">${mascotOf(was(R.id), DRAMA_MOOD[dramaOf(was(R.id))] || "thirsty", "rv-old", { after: DR_DROPS })}${mascotOf(R, "happy", "rv-new")}</span>`
     : mascotOf(F, mood, watered || bloomed || passed ? "bounce" : "", { newLeaf: leaf, bloom: bloomed });
@@ -3431,7 +3478,7 @@ function oral() {
       ${vineBox(i, deck.length)}<span class="combo">${combo >= 3 ? "×" + combo : ""}</span></div>
       <div class="qcard oral">
         <div class="kind">Dis-le à voix haute</div>
-        <div class="prompt">${esc(it.fr)}</div>
+        <div class="prompt">${esc(frQ(it.fr))}</div>
         <p class="sub-prompt" id="say-hint">Dis la phrase en néerlandais, à voix haute.</p>
         <div class="oral-tools">${voice.button()}<button class="cta" id="reveal">Voir la réponse</button></div>
         <div class="back-side" id="back-side"></div>
@@ -3587,7 +3634,7 @@ function cards() {
     const it = deck[i], nlFirst = Math.random() < 0.5;
     const nl = it.kind === "vocab" ? withArt(it) : it.kind === "verbe" ? it.inf : it.nl;
     const backNl = it.kind === "verbe" ? verbLine(it) : nl;
-    const front = nlFirst ? nl : it.fr, backTxt = nlFirst ? it.fr : backNl;
+    const front = nlFirst ? nl : frQ(it.fr), backTxt = nlFirst ? it.fr : withNote(backNl, it);
     $app.innerHTML = `<div class="sess-top"><button class="x" id="quit" aria-label="Quitter">${ICON.close}</button>
       ${vineBox(i, deck.length)}<span class="combo">${combo >= 3 ? "×" + combo : ""}</span></div>
       <div class="qcard flash" id="flash" tabindex="0">
@@ -3637,10 +3684,10 @@ const RULES = [
   ["De watertoren", "Un examen par jour, une seule tentative, ouvert après l'arrosage. 16/20 = +1 jour de réserve (3 au maximum). La réserve protège un jour raté."],
   ["Engrais", "Trouvé au hasard, environ une fois par semaine si tu arroses chaque jour. Un jour de pousse en plus et une fleur plus grosse (petite, belle, magnifique)."],
   ["Série", "Les jours arrosés d'affilée, avec ton record. Les jours « un peu d'eau » et ceux protégés par la réserve ne la cassent pas."],
-  ["Graines", "Une graine de couleur environ toutes les dix séances terminées, et parfois en cadeau d'une tulipe de Mijn tuin. Jusqu'à 3 plantes poussent en même temps."],
+  ["Graines", "Une graine de couleur environ toutes les dix séances terminées, et parfois en cadeau d'une fleur de Mijn tuin. Jusqu'à 3 plantes poussent en même temps."],
   ["Plusieurs plantes", "Les réponses arrosent les plantes l'une après l'autre : avec 2 plantes, 20 réponses pour la première, puis 20 de plus pour la deuxième. La série suit la première."],
   ["Rempoter", "Une plante en fleur peut aller dans un grand pot, à la maison : elle rejoint Mijn tuin et ne sèche plus jamais. Sa place est libre pour une nouvelle graine."],
-  ["Demandes", "Tous les 4 à 6 jours, une tulipe de Mijn tuin demande de l'eau (10 questions sur les leçons de l'époque où elle poussait) ou de l'engrais : un « ! » apparaît sur Thuis. Parfois, elle t'offre une graine ou un engrais. Toutes les 3 demandes d'eau, ou avec l'engrais demandé, sa fleur grossit. Si tu l'oublies, elle boude un peu, rien de plus."]
+  ["Demandes", "Tous les 4 à 6 jours, une fleur de Mijn tuin demande de l'eau (10 questions sur les leçons de l'époque où elle poussait) ou de l'engrais : un « ! » apparaît sur Thuis. Parfois, elle t'offre une graine ou un engrais. Toutes les 3 demandes d'eau, ou avec l'engrais demandé, sa fleur grossit. Si tu l'oublies, elle boude un peu, rien de plus."]
 ];
 // ── Thuis : le rebord de fenêtre (3 emplacements) et l'étagère de Mijn tuin ──
 const EMPTY_POT = `<svg class="empty-pot" viewBox="0 0 80 64" aria-hidden="true"><path d="M15 24h50l-6 38H21z" fill="#e3a27c"/><path d="M15 24h50l-1 6H16z" fill="#c9845e" opacity=".5"/><rect x="11" y="16" width="58" height="10" rx="4" fill="#d48d65"/><ellipse cx="40" cy="18.5" rx="25" ry="3" fill="#7a5a43"/></svg>`;
@@ -3662,8 +3709,8 @@ function sillDetail(L, sel) {
   const groups = seedGroups();
   return `<section class="panel sill-pick" id="sill-pick"><h2 class="sec">Een zaadje planten <small>· planter une graine</small></h2>
     ${!L.alive.length ? `<p class="sec-sub">${frNb("Une graine de tulipe t'attend, gratuite.")}</p><div class="row"><button class="cta" data-plant-seed="${SEED0}">Planter la graine gratuite</button></div>` : ""}
-    ${groups.length ? `<p class="sec-sub">Choisis une graine dans tes sachets :</p><div class="seed-pick">${groups.map(g => `<button class="ghost" data-plant-seed="${g.c}" data-stock="1">${seedPacket(g.c)}<span>Tulipe ${esc(g.fr)}${g.n > 1 ? ` ×${g.n}` : ""}</span></button>`).join("")}</div>`
-      : L.alive.length ? `<p class="sec-sub">${frNb("Pas encore de graine. Tu en trouves au hasard en terminant des séances (environ une sur sept, jamais plus de 8 séances sans graine), et parfois grâce aux tulipes de Mijn tuin.")}</p>` : ""}</section>`;
+    ${groups.length ? `<p class="sec-sub">Choisis une graine dans tes sachets :</p><div class="seed-pick">${groups.map(g => `<button class="ghost" data-plant-seed="${g.id}" data-stock="1">${seedPacket(g.id)}<span>${esc(cap(flowerFr(g)))}${g.n > 1 ? ` ×${g.n}` : ""}</span></button>`).join("")}</div>`
+      : L.alive.length ? `<p class="sec-sub">${frNb("Pas encore de graine. Tu en trouves au hasard en terminant des séances (environ une sur sept, jamais plus de 8 séances sans graine), et parfois grâce aux fleurs de Mijn tuin.")}</p>` : ""}</section>`;
 }
 function shelf(pots, L, sel) {
   const n = Math.max(6, Math.ceil((pots.length + 1) / 3) * 3), rows = [];
@@ -3672,8 +3719,8 @@ function shelf(pots, L, sel) {
     return pot ? `<button class="shelf-slot${pot.id === sel ? " on" : ""}" data-pot="${pot.id}" aria-label="${esc(pot.name)}" aria-expanded="${pot.id === sel}">${potSVG(pot)}${potState(pot).asking ? `<i class="bang">!</i>` : ""}${pnameTag(pot)}</button>` : `<span class="shelf-slot empty" aria-hidden="true"></span>`;
   }).join("")}</div><div class="shelf-board"></div>`);
   return `<section class="panel shelf-panel" id="tuin">
-    <h2 class="sec">Mijn tuin${pots.length ? ` <small>· ${pots.length} tulp${pots.length > 1 ? "en" : ""}</small>` : ""}</h2>
-    <p class="sec-sub">${frNb(pots.length ? "Tes tulipes rempotées vivent ici, sans jamais sécher. De temps en temps, l'une d'elles te demande de l'eau ou de l'engrais (elle a un « ! »). Touche-en une pour la voir." : "Vide pour l'instant : quand une plante a fleuri, rempote-la et elle viendra vivre ici, sur l'étagère.")}</p>
+    <h2 class="sec">Mijn tuin${pots.length ? ` <small>· ${pots.length} ${tuinCount(pots)}</small>` : ""}</h2>
+    <p class="sec-sub">${frNb(pots.length ? "Tes fleurs rempotées vivent ici, sans jamais sécher. De temps en temps, l'une d'elles te demande de l'eau ou de l'engrais (elle a un « ! »). Touche-en une pour la voir." : "Vide pour l'instant : quand une plante a fleuri, rempote-la et elle viendra vivre ici, sur l'étagère.")}</p>
     <div class="shelf">${rows.join("")}</div>
     ${(() => { const open = pots.filter(p => p.id === sel || potState(p).asking); return open.length ? `<div class="pots" id="pot-cards">${open.map(p => potCard(p, L)).join("")}</div>` : ""; })()}
     <div class="tuin-foot"><button class="ghost" id="share">Partager mon jardin</button></div>
@@ -3685,8 +3732,8 @@ function thuis() {
   const tot7 = last7.reduce((s, h) => s + h.total, 0), ok7 = last7.reduce((s, h) => s + h.ok, 0);
   const full = L.alive.length >= MAX_PLANTS, groups = seedGroups(), pots = state.pots, rec = Math.max(L.best, L.streak);
   const seeds = `<section class="panel seeds-panel"><h2 class="sec">Mijn zaadjes${groups.length ? ` <small>· ${state.seeds.length} sachet${state.seeds.length > 1 ? "s" : ""}</small>` : ""}</h2>
-      <p class="sec-sub">${frNb(`${groups.length ? (full ? "Tes 3 emplacements sont pris : rempote une fleur pour faire de la place. " : "Pour en planter une, touche un pot vide sur le rebord. ") : "Pas encore de graine de couleur. "}Tu en trouves au hasard en terminant des séances (environ une sur sept, et jamais plus de 8 séances sans graine) et grâce aux tulipes de Mijn tuin.`)}</p>
-      ${groups.length ? `<div class="seed-show">${groups.map(g => `<span>${seedPacket(g.c)}<small>Tulipe ${esc(g.fr)}${g.n > 1 ? ` ×${g.n}` : ""}</small></span>`).join("")}</div>` : ""}</section>`;
+      <p class="sec-sub">${frNb(`${groups.length ? (full ? "Tes 3 emplacements sont pris : rempote une fleur pour faire de la place. " : "Pour en planter une, touche un pot vide sur le rebord. ") : "Pas encore de graine de couleur. "}Tu en trouves au hasard en terminant des séances (environ une sur sept, et jamais plus de 8 séances sans graine) et grâce aux fleurs de Mijn tuin.`)}</p>
+      ${groups.length ? `<div class="seed-show">${groups.map(g => `<span>${seedPacket(g.id)}<small>${esc(cap(flowerFr(g)))}${g.n > 1 ? ` ×${g.n}` : ""}</small></span>`).join("")}</div>` : ""}</section>`;
   placeView("thuis", `
     ${(() => { const sel = thuisSel === "empty" && L.alive.length < MAX_PLANTS ? "empty" : (L.plants.find(p => p.id === thuisSel) || L.plants[0])?.id || "empty";
       return sill(L, sel) + sillDetail(L, sel) + (!L.stock && L.alive.length ? `<p class="note eng-none">Pas d'engrais pour l'instant : tu en trouves en arrosant chaque jour.</p>` : "")
@@ -3938,5 +3985,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { initDiag, orderTiles, missedLes, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, get view() { return view; } };
+if (QS.has("test")) window.__oef = { initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }
