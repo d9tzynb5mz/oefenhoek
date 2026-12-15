@@ -277,8 +277,11 @@ const hush = () => clearTimeout(sayTimer);
 let speakId = 0, noVoiceShown = false, noVoiceOn = !new URLSearchParams(location.search).has("test");
 // Une voix néerlandaise est-elle installée ? (la liste de Réglages, ou ce que l'appareil annonce maintenant)
 const hasNlVoice = () => { if (voiceList.length) return true; try { return speechSynthesis.getVoices().some(v => /^nl[-_]/i.test(v.lang)); } catch { return false; } };
+// Seulement pendant l'accueil de Moeke (là où on règle la voix) et sur la page de diagnostic (?diag) :
+// ailleurs, sur iPhone, la devinette « on n'entend rien » se trompait trop souvent (14-15 décembre).
 function noVoiceHint() {
   if (noVoiceShown || !noVoiceOn) return;
+  if (!document.querySelector(".story") && !document.getElementById("diag")) return diagLog?.("(bulle de voix pas affichée : seulement pendant l'accueil de Moeke)");
   noVoiceShown = true;
   document.querySelector(".novoice")?.remove();
   const t = document.createElement("div");
@@ -750,18 +753,20 @@ function storyScreens() {
   return S.filter(Boolean);
 }
 let storyAt = -1, storyList = [];
-function openStory() {
+// Au premier lancement, pas de « Passer » : l'accueil montre l'installation, la voix et la sauvegarde.
+// Revue depuis Réglages (again = true), elle se passe.
+function openStory(again = false) {
   if (document.querySelector(".story")) return;
   storyList = storyScreens(); storyAt = 0;
   const el = document.createElement("div");
   el.className = "story"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "L'histoire de Moeke Tulp");
-  el.innerHTML = `<div class="st-top"><div class="st-dots" aria-hidden="true"></div><button class="st-skip">Passer</button></div>
+  el.innerHTML = `<div class="st-top"><div class="st-dots" aria-hidden="true"></div>${again ? `<button class="st-skip">Passer</button>` : ""}</div>
     <div class="st-body"></div>
     <div class="st-foot"><button class="st-back" aria-label="Écran précédent">${ICON.back}</button><button class="cta st-next">${ST_NEXT}</button></div>`;
   document.body.append(el);
   for (const n of document.body.children) if (n !== el && n.tagName !== "SCRIPT") n.inert = true;
   document.documentElement.classList.add("story-open");
-  el.querySelector(".st-skip").onclick = () => closeStory();
+  if (again) el.querySelector(".st-skip").onclick = () => closeStory();
   el.querySelector(".st-back").onclick = () => { if (storyAt > 0) { storyAt--; renderStory(); } };
   el.querySelector(".st-next").onclick = () => { if (storyAt < storyList.length - 1) { storyAt++; renderStory(); } else closeStory(true); };
   el.addEventListener("click", e => { const b = e.target.closest("[data-st-plat]"); if (b) { storyPlat = b.dataset.stPlat; renderStory(false); } });
@@ -820,7 +825,7 @@ function closeStory(finished = false) {
 document.addEventListener("keydown", e => {
   if (storyAt < 0) return;
   const el = document.querySelector(".story");
-  if (e.key === "Escape") { e.stopImmediatePropagation(); closeStory(); }
+  if (e.key === "Escape") { e.stopImmediatePropagation(); if (el?.querySelector(".st-skip")) closeStory(); }
   else if (e.key === "ArrowRight" && e.target.tagName !== "INPUT") { e.stopImmediatePropagation(); el?.querySelector(".st-next").click(); }
   else if (e.key === "ArrowLeft" && e.target.tagName !== "INPUT") { e.stopImmediatePropagation(); el?.querySelector(".st-back").click(); }
 }, true);
@@ -3881,7 +3886,7 @@ function reglages() {
     try { restoreState(JSON.parse(document.getElementById("bk").value)); render(); msg("Progression restaurée."); }
     catch { msg("Ce texte n'est pas une sauvegarde valide."); }
   };
-  document.getElementById("story-again").onclick = () => openStory();
+  document.getElementById("story-again").onclick = () => openStory(true);
   document.getElementById("bk-remind").onchange = e => {
     if (!e.target.checked && !confirm(BACKUP_NEVER_WARN)) { e.target.checked = true; return; }
     state.backupNever = !e.target.checked; save();

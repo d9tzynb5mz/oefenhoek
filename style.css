@@ -768,7 +768,7 @@ html.story-open, html.story-open body { overflow: hidden; }
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); animation: st-in .35s both; transition: opacity .35s, transform .35s; }
 .story.gone { opacity: 0; transform: scale(1.03); pointer-events: none; }
 @keyframes st-in { from { opacity: 0; } }
-.st-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 0; max-width: 520px; width: 100%; margin: 0 auto; }
+.st-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 0; max-width: 520px; width: 100%; margin: 0 auto; min-height: 47px; }   /* même hauteur avec ou sans « Passer » */
 .st-dots { display: flex; gap: 6px; }
 .st-dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .3s, background .3s; }
 .st-dots i.on { width: 22px; background: var(--accent); }
