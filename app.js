@@ -2238,6 +2238,7 @@ function go(v, push = true, { back = false } = {}) {
   stopLiveVoice();
   const toPart = SCROLL_TO[v];
   v = ALIAS[v] || v;
+  if (v !== "thuis") tuinSort = false;   // le rangement de Mijn tuin se termine quand on quitte Thuis
   if (!VIEWS[v]) v = "plant";
   if (v === "kalender" && view !== "kalender") kalOff = 0;
   if (!back && v !== view && (v === "thuis" || v === "reglages")) backFrom[v] = view;
@@ -3713,7 +3714,7 @@ const RULES = [
 ];
 // ── Thuis : le rebord de fenêtre (3 emplacements) et l'étagère de Mijn tuin ──
 const EMPTY_POT = `<svg class="empty-pot" viewBox="0 0 80 64" aria-hidden="true"><path d="M15 24h50l-6 38H21z" fill="#e3a27c"/><path d="M15 24h50l-1 6H16z" fill="#c9845e" opacity=".5"/><rect x="11" y="16" width="58" height="10" rx="4" fill="#d48d65"/><ellipse cx="40" cy="18.5" rx="25" ry="3" fill="#7a5a43"/></svg>`;
-let thuisSel = null, potSel = null;   // la plante du rebord dont on voit la fiche (ou « empty » : un pot vide), la tulipe de l'étagère ouverte
+let thuisSel = null, potSel = null, tuinSort = false, tuinMoved = null;   // tuinSort : Mijn tuin en mode « Changer l'ordre » ; tuinMoved : la fleur qu'on vient de déplacer   // la plante du rebord dont on voit la fiche (ou « empty » : un pot vide), la tulipe de l'étagère ouverte
 function sill(L, sel) {
   const free = !L.alive.length, n = Math.max(0, MAX_PLANTS - L.alive.length);
   const empty = on => `<button class="sill-slot empty${on ? " on" : ""}" data-sill="empty"><span class="sill-pic">${EMPTY_POT}<i class="sill-plus" aria-hidden="true">+</i></span><small>${free ? "Graine gratuite" : state.seeds.length ? "Planter une graine" : "Il faut une graine"}</small></button>`;
@@ -3734,15 +3735,27 @@ function sillDetail(L, sel) {
     ${groups.length ? `<p class="sec-sub">Choisis une graine dans tes sachets :</p><div class="seed-pick">${groups.map(g => `<button class="ghost" data-plant-seed="${g.id}" data-stock="1">${seedPacket(g.id)}<span>${esc(cap(flowerFr(g)))}${g.n > 1 ? ` ×${g.n}` : ""}</span></button>`).join("")}</div>`
       : L.alive.length ? `<p class="sec-sub">${frNb("Pas encore de graine. Tu en trouves au hasard en terminant des séances (environ une sur sept, jamais plus de 8 séances sans graine), et parfois grâce aux fleurs de Mijn tuin.")}</p>` : ""}</section>`;
 }
+// « Changer l'ordre » (à partir de 2 fleurs) : des flèches ◀ ▶ déplacent une fleur d'une place ; l'ordre est celui de state.pots
+// (il ne sert qu'à l'affichage et à l'image partagée). Pendant le rangement, les fleurs ne s'ouvrent pas.
 function shelf(pots, L, sel) {
-  const n = Math.max(6, Math.ceil((pots.length + 1) / 3) * 3), rows = [];
+  const sorting = tuinSort && pots.length >= 2;
+  const n = sorting ? Math.ceil(pots.length / 3) * 3 : Math.max(6, Math.ceil((pots.length + 1) / 3) * 3), rows = [];
   for (let r = 0; r < n / 3; r++) rows.push(`<div class="shelf-row">${[0, 1, 2].map(j => {
-    const pot = pots[r * 3 + j];
+    const i = r * 3 + j, pot = pots[i];
+    if (sorting) return pot ? `<div class="shelf-slot sorting${pot.id === tuinMoved ? " on" : ""}">${potSVG(pot)}${pnameTag(pot)}<span class="tuin-arr">`
+      + `<button data-mv="-1" data-mv-id="${pot.id}" aria-label="Avancer ${esc(pot.name)} d'une place"${i === 0 ? " hidden" : ""}>◀</button>`
+      + `<button data-mv="1" data-mv-id="${pot.id}" aria-label="Reculer ${esc(pot.name)} d'une place"${i === pots.length - 1 ? " hidden" : ""}>▶</button></span></div>` : `<span class="shelf-slot gap"></span>`;
     return pot ? `<button class="shelf-slot${pot.id === sel ? " on" : ""}" data-pot="${pot.id}" aria-label="${esc(pot.name)}" aria-expanded="${pot.id === sel}">${potSVG(pot)}${potState(pot).asking ? `<i class="bang">!</i>` : ""}${pnameTag(pot)}</button>` : `<span class="shelf-slot empty" aria-hidden="true"></span>`;
   }).join("")}</div><div class="shelf-board"></div>`);
+  if (sorting) return `<section class="panel shelf-panel sorting" id="tuin">
+    <h2 class="sec">Mijn tuin <small>· ${pots.length} ${tuinCount(pots)}</small></h2>
+    <p class="sec-sub"><b>Range tes fleurs :</b> ${frNb("touche ◀ ou ▶ pour déplacer une fleur d'une place.")}</p>
+    <div class="tuin-ord"><button class="cta" id="tuin-done">✓ Terminé</button></div>
+    <div class="shelf">${rows.join("")}</div></section>`;
   return `<section class="panel shelf-panel" id="tuin">
     <h2 class="sec">Mijn tuin${pots.length ? ` <small>· ${pots.length} ${tuinCount(pots)}</small>` : ""}</h2>
     <p class="sec-sub">${frNb(pots.length ? "Tes fleurs rempotées vivent ici, sans jamais sécher. De temps en temps, l'une d'elles te demande de l'eau ou de l'engrais (elle a un « ! »). Touche-en une pour la voir." : "Vide pour l'instant : quand une plante a fleuri, rempote-la et elle viendra vivre ici, sur l'étagère.")}</p>
+    ${pots.length >= 2 ? `<div class="tuin-ord"><button class="ghost" id="tuin-order">⇄ Changer l'ordre</button></div>` : ""}
     <div class="shelf">${rows.join("")}</div>
     ${(() => { const open = pots.filter(p => p.id === sel || potState(p).asking); return open.length ? `<div class="pots" id="pot-cards">${open.map(p => potCard(p, L)).join("")}</div>` : ""; })()}
     <div class="tuin-foot"><button class="ghost" id="share">Partager mon jardin</button></div>
@@ -3777,7 +3790,16 @@ function thuis() {
     own.querySelector("button").onclick = ok;
     inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); ok(); } };
   });
-  document.getElementById("share").onclick = shareGarden;
+  document.getElementById("share")?.addEventListener("click", shareGarden);
+  // Ranger Mijn tuin : on reste au même endroit de la page à chaque déplacement
+  const redraw = () => { const y = scrollY; thuis(); scrollTo(0, y); };
+  document.getElementById("tuin-order")?.addEventListener("click", () => { tuinSort = true; tuinMoved = null; potSel = null; redraw(); });
+  document.getElementById("tuin-done")?.addEventListener("click", () => { tuinSort = false; tuinMoved = null; redraw(); });
+  $app.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => {
+    const P = state.pots, i = P.findIndex(p => p.id === b.dataset.mvId), j = i + +b.dataset.mv;
+    if (i < 0 || j < 0 || j >= P.length) return;
+    [P[i], P[j]] = [P[j], P[i]]; tuinMoved = P[j].id; save("profil"); redraw();
+  });
 }
 // La page Réglages (depuis le bouton ⚙️ de Thuis) : les réglages, les leçons révisées, la sauvegarde
 function reglages() {
