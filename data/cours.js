@@ -827,8 +827,8 @@ window.LESSONS.push(
       { nl: "Ze kon haar huur niet meer betalen.", fr: "Elle ne pouvait plus payer son loyer." }
     ],
     trous: [
-      { phrase: "Ik heb mijn huiswerk niet kunnen ___.", reponse: "maken", indice: "maken · infinitif", explication: "Au perfectum, le modal devient lui aussi un infinitif : heb … kunnen maken (double infinitif)." },
-      { phrase: "Gisteren heb ik de bus moeten ___.", reponse: "nemen", indice: "nemen", explication: "heb … moeten nemen : on ne dit pas « gemoeten »." },
+      { phrase: "Ik heb mijn huiswerk niet ___ maken.", reponse: "kunnen", indice: "kunnen · passé composé", explication: "Au perfectum, le modal devient lui aussi un infinitif : heb … kunnen maken (double infinitif)." },
+      { phrase: "Gisteren heb ik de bus ___ nemen.", reponse: "moeten", indice: "moeten · passé composé", explication: "heb … moeten nemen : on ne dit pas « gemoeten »." },
       { phrase: "Vroeger ___ ik niet zwemmen.", reponse: "kon", indice: "kunnen · OVT", explication: "kunnen → kon / konden." },
       { phrase: "Als kind ___ we niet laat opblijven.", reponse: "mochten", indice: "mogen · OVT", explication: "mogen → mocht / mochten." },
       { phrase: "Hij ___ vorige week naar de dokter.", reponse: "moest", indice: "moeten · OVT", explication: "moeten → moest / moesten. Le verbe « gaan » peut rester sous-entendu." },
