@@ -342,7 +342,9 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-say]
 
 let keyHandler = null, inSession = false;
 document.addEventListener("keydown", e => {
-  if (e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT" || (e.target.tagName === "INPUT" && e.key !== "Enter" && e.key !== "Escape")) return;
+  // La case de réponse des séances (#inp, une zone de texte qui s'agrandit) se comporte comme une case d'une ligne : Entrée et Échap passent
+  const field = e.target.tagName === "INPUT" || e.target.id === "inp";
+  if ((e.target.tagName === "TEXTAREA" && e.target.id !== "inp") || e.target.tagName === "SELECT" || (field && e.key !== "Enter" && e.key !== "Escape")) return;
   keyHandler && keyHandler(e);
 });
 
@@ -2668,9 +2670,14 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
 
   if (q.type === "write") {
     if (q.listen) speak(q.say);
-    zone.innerHTML = `<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.listen ? "Écris la phrase…" : "Ta réponse…"}" aria-label="Ta réponse">
+    // Une case qui passe à la ligne et s'agrandit : on voit toute sa phrase, même longue (remarque du 15 décembre).
+    // « Retour » valide toujours la réponse ; un retour à la ligne collé devient un espace.
+    zone.innerHTML = `<textarea id="inp" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.listen ? "Écris la phrase…" : "Ta réponse…"}" aria-label="Ta réponse"></textarea>
       <div class="row" style="justify-content:space-between;margin-top:12px"><button class="ghost" id="idk">Je ne sais pas</button><button class="cta" id="go">Vérifier</button></div>`;
-    const inp = document.getElementById("inp"); inp.focus();
+    const inp = document.getElementById("inp");
+    const grow = () => { inp.style.height = "auto"; inp.style.height = inp.scrollHeight + (inp.offsetHeight - inp.clientHeight) + "px"; };
+    inp.oninput = () => { if (/[\r\n]/.test(inp.value)) inp.value = inp.value.replace(/\s*[\r\n]+\s*/g, " "); grow(); };
+    grow(); inp.focus();
     const lock = () => ["inp", "go", "idk"].forEach(id => document.getElementById(id).disabled = true);
     const submit = () => {
       if (answered || !inp.value.trim()) return;

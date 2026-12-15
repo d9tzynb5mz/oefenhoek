@@ -365,6 +365,7 @@ details.fiche > summary::before { width: 24px; height: 24px; vertical-align: -6p
 .speak:hover { filter: brightness(.96); }
 .zone { margin-top: 18px; }
 .zone input[type=text] { width: 100%; font-size: 20px; padding: 14px 16px; }
+.zone textarea#inp { display: block; width: 100%; min-height: 0; font-size: 20px; line-height: 1.3; padding: 14px 16px; resize: none; overflow: hidden; overflow-wrap: anywhere; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
 .choices button { background: var(--bg); border: 2px solid transparent; border-radius: 18px; padding: 14px 16px; font-size: 18px; font-weight: 700; text-align: left; min-height: 56px; display: flex; gap: 10px; align-items: center; }
 .choices button:hover:not(:disabled) { border-color: var(--accent-soft); }
