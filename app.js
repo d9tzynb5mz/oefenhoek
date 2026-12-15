@@ -270,7 +270,7 @@ if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.addEventListener
 // Les sons (sons.js) : réponse juste ou fausse, plante arrosée, entrée dans un lieu. Coupables dans les réglages (sur cet appareil).
 const sfx = (name, ...a) => !!window.SFX?.play(name, ...a);
 if (window.SFX) SFX.on = state.sons !== false;
-let sfxRun = 0, sayTimer = 0;   // bonnes réponses d'affilée (le son monte) ; lecture de la réponse qui attend la fin du son
+let sfxRun = 0, sayTimer = 0, sayAfter = 0, examSfx = false;   // sayAfter : la question attend la fin d'un son d'examen avant de lire le mot ; examSfx : sons de l'examen pendant l'examen   // bonnes réponses d'affilée (le son monte) ; lecture de la réponse qui attend la fin du son
 const hush = () => clearTimeout(sayTimer);
 // Pas de voix néerlandaise sur l'appareil (fréquent sur Android tant qu'on ne l'a pas téléchargée) : le son ne démarre pas.
 // Une petite bulle le dit, une fois par ouverture de l'app, avec le chemin vers le guide de Réglages.
@@ -2560,6 +2560,13 @@ function runSession(queue, pool, again, back, opts = {}) {
     };
     // « Je ne peux pas parler maintenant » : la même question revient, en silence
     const ask = () => {
+      // L'examen : un son pour le début, la dernière question, ou la dernière chance (plus qu'une erreur permise) ;
+      // la question attend qu'il soit fini pour lire le mot à voix haute
+      examSfx = !!opts.exam;
+      if (opts.exam) {
+        const s = asked === 0 ? ["examStart", 2900] : asked === EXAM_N - 1 ? ["examFinal", 1100] : errs === EXAM_ERRS ? ["examLast", 1300] : null;
+        if (s && sfx(s[0])) sayAfter = s[1];
+      }
       showQuestion(makeQuestion(it, pool, !!opts.exam), top(), onAnswer, next, ask);
       bindQuit(); vineNow();
       // Une question jamais posée : un petit « Rappel » si ça fait longtemps qu'on l'a vue en cours
@@ -2646,7 +2653,7 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
     const fb = document.getElementById("fb");
     const cls = result === true ? "ok" : result === "almost" ? "almost" : "ko";
     const head = result === true ? ["Goed zo!", ICON.ok] : result === "almost" ? [msg, ICON.almost] : ["Pas tout à fait…", ICON.ko];
-    const sounded = sfx(result === true ? "ok" : result === "almost" ? "almost" : "ko", sfxRun);
+    const sounded = sfx(result === true ? "ok" : examSfx ? "examKo" : result === "almost" ? "almost" : "ko", sfxRun);
     fb.className = `fb show ${cls}`;
     // Réponse écrite fausse ou presque : on montre ta réponse et la correction, lettres en trop barrées, lettres manquantes surlignées
     let ans = esc(q.show), diff = "";
@@ -2661,7 +2668,7 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
       ${q.explication ? `<div class="fb-expl">${esc(q.explication)}</div>` : ""}
       <div class="row"><button class="cta" id="next">Continuer</button></div>`;
     // La voix lit la réponse juste après le petit son, pour qu'ils ne se chevauchent pas
-    if (sounded && q.say) sayTimer = setTimeout(() => speak(q.say), 280); else speak(q.say);
+    if (sounded && q.say) sayTimer = setTimeout(() => speak(q.say), sounded && examSfx && result !== true ? 1300 : 280); else speak(q.say);
     const nx = document.getElementById("next");
     nx.onclick = onNext; nx.focus({ preventScroll: true });
     (document.getElementById("sb") || fb).scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -2669,8 +2676,11 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
   };
   keyHandler = e => { if (e.key === "Escape") document.getElementById("quit")?.click(); };
 
+  // Un son d'examen joue : on lit le mot quand il est fini
+  const wait = sayAfter; sayAfter = 0;
+  const sayNow = () => { if (wait) sayTimer = setTimeout(() => speak(q.say), wait); else speak(q.say); };
   if (q.type === "write") {
-    if (q.listen) speak(q.say);
+    if (q.listen) sayNow();
     // Une case qui passe à la ligne et s'agrandit : on voit toute sa phrase, même longue (remarque du 15 décembre).
     // « Retour » valide toujours la réponse ; un retour à la ligne collé devient un espace.
     zone.innerHTML = `<textarea id="inp" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.listen ? "Écris la phrase…" : "Ta réponse…"}" aria-label="Ta réponse"></textarea>
@@ -2689,7 +2699,7 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
     document.getElementById("go").onclick = submit;
     document.getElementById("idk").onclick = () => { lock(); finish(false); };
   } else if (q.type === "choice") {
-    if (q.sayFirst) speak(q.say);
+    if (q.sayFirst) sayNow();
     zone.innerHTML = `<div class="choices">${q.options.map((o, k) => `<button data-o="${esc(o)}"><kbd>${k + 1}</kbd><span>${esc(o)}</span></button>`).join("")}</div>`;
     const btns = [...zone.querySelectorAll("button")];
     const pick = b => {
@@ -2821,7 +2831,8 @@ function done({ ok, asked, best, mistakes, again, back, before, vine, exam, ques
   // Si plusieurs se réveillent, c'est la plus dramatique qui parle.
   const R = pot || exam ? null : newly.filter(p => p.dryStart >= 2).sort((a, b) => b.dryStart - a.dryStart)[0] || null, revived = !!R;
   // Le petit air de fin : plus festif pour une fleur, un bouton ou un examen réussi
-  if (asked) { if (bloomed || bud || passed) sfx("bloom"); else if (watered || qres) sfx("water"); }
+  examSfx = false;
+  if (asked) { if (exam && passed) sfx("examWin"); else if (exam && failed) sfx("examFail"); else if (bloomed || bud || passed) sfx("bloom"); else if (watered || qres) sfx("water"); }
   const nv = myName() ? `, ${myName()}` : "";   // ton prénom, pour le merci et le bravo
   const [nl, fr, mood] = !asked ? ["Tot straks!", "À tout à l'heure !"]
     : pot ? (qres ? questLine(pot, qres) : ["Tot straks! Ik wacht op je.", "À tout à l'heure ! Je t'attends."])
