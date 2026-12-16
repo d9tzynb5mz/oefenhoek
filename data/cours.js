@@ -96,11 +96,11 @@ window.LESSONS.push(
     ],
     phrases: [
       { nl: "Dat hangt ervan af.", fr: "Ça dépend." },
-      { nl: "Ik ga daarmee akkoord.", fr: "Je suis d'accord avec ça." },
-      { nl: "Ik ben het er niet mee eens.", fr: "Je ne suis pas d'accord." },
-      { nl: "Je hebt gelijk.", fr: "Tu as raison." },
-      { nl: "In het algemeen vind ik dat een goed idee.", fr: "En général, je trouve que c'est une bonne idée." },
-      { nl: "De huurprijzen zijn veel te hoog.", fr: "Les loyers sont beaucoup trop élevés." },
+      { nl: "Ik ga daarmee akkoord.", fr: "Je suis d'accord avec ça.", alt: ["Daarmee ga ik akkoord.", "Ik ga ermee akkoord.", "Daar ga ik mee akkoord.", "Ik ben het daarmee eens.", "Ik ben het ermee eens.", "Daar ben ik het mee eens."] },
+      { nl: "Ik ben het er niet mee eens.", fr: "Je ne suis pas d'accord.", alt: ["Ik ben het niet eens.", "Ik ga niet akkoord.", "Ik ben het daar niet mee eens."] },
+      { nl: "Je hebt gelijk.", fr: "Tu as raison.", alt: ["Jij hebt gelijk."] },
+      { nl: "In het algemeen vind ik dat een goed idee.", fr: "En général, je trouve que c'est une bonne idée.", alt: ["Dat vind ik in het algemeen een goed idee.", "In het algemeen vind ik dat het een goed idee is."] },
+      { nl: "De huurprijzen zijn veel te hoog.", fr: "Les loyers sont beaucoup trop élevés.", alt: ["De huren zijn veel te hoog."] },
       { nl: "We zien mensen betogen.", fr: "On voit des gens manifester." },
       { nl: "De mens moet de natuur beschermen.", fr: "L'homme doit protéger la nature." },
       { nl: "Volgens mij is dat niet juist.", fr: "À mon avis, ce n'est pas correct." },
@@ -108,13 +108,13 @@ window.LESSONS.push(
       { nl: "Ik ben ertegen.", fr: "Je suis contre." },
       { nl: "Er is nog hoop.", fr: "Il y a encore de l'espoir." },
       { nl: "Dat komt door de staking.", fr: "C'est à cause de la grève." },
-      { nl: "Het leven wordt elk jaar duurder.", fr: "La vie devient plus chère chaque année." },
-      { nl: "Mijn voorkeur gaat naar de trein.", fr: "Je préfère le train." },
+      { nl: "Het leven wordt elk jaar duurder.", fr: "La vie devient plus chère chaque année.", alt: ["Elk jaar wordt het leven duurder."] },
+      { nl: "Mijn voorkeur gaat naar de trein.", fr: "Je préfère le train.", alt: ["Ik verkies de trein.", "Ik heb een voorkeur voor de trein."] },
       { nl: "Dat is verleden tijd.", fr: "C'est du passé." }
     ],
     trous: [
-      { phrase: "Dat hangt ___ af.", reponse: "ervan", indice: "er + van", explication: "afhangen van + une chose → ervan : Dat hangt ervan af." },
-      { phrase: "Ik ben het ___ eens.", reponse: "ermee", indice: "er + met", explication: "het eens zijn met + une chose → ermee." },
+      { phrase: "Dat hangt ___ af.", reponse: "ervan", alt: ["daarvan"], indice: "er + van", explication: "afhangen van + une chose → ervan : Dat hangt ervan af." },
+      { phrase: "Ik ben het ___ eens.", reponse: "ermee", alt: ["daarmee"], indice: "er + met", explication: "het eens zijn met + une chose → ermee." },
       { phrase: "Vorig jaar ___ duizenden mensen in Brussel.", reponse: "betoogden", indice: "betogen · OVT", explication: "betoog + den : le « g » n'est pas dans 't kofschip → -de(n)." },
       { phrase: "De Rode Duivels ___ de match met 2-0.", reponse: "wonnen", indice: "winnen · OVT", explication: "winnen est irrégulier : won / wonnen." }
     ],
@@ -208,9 +208,9 @@ window.LESSONS.push(
       { nl: "Ik heb veel ervaring met kinderen.", fr: "J'ai beaucoup d'expérience avec les enfants." },
       { nl: "Ze volgt een opleiding tot verpleegster.", fr: "Elle suit une formation d'infirmière." },
       { nl: "Wat bedoel je daarmee?", fr: "Qu'est-ce que tu veux dire par là ?" },
-      { nl: "Wat betekent dat woord?", fr: "Que veut dire ce mot ?" },
+      { nl: "Wat betekent dat woord?", fr: "Que veut dire ce mot ?", alt: ["Wat betekent dit woord?"] },
       { nl: "Hij bedoelt het goed.", fr: "Il a de bonnes intentions." },
-      { nl: "Steek je vinger op als je iets wilt vragen.", fr: "Lève le doigt si tu veux poser une question." },
+      { nl: "Steek je vinger op als je iets wilt vragen.", fr: "Lève le doigt si tu veux poser une question.", alt: ["Steek je vinger op als je iets wil vragen."] },
       { nl: "We leren stap voor stap.", fr: "On apprend pas à pas." }
     ],
     trous: [
@@ -319,7 +319,7 @@ window.LESSONS.push(
       { nl: "Het giet!", fr: "Il pleut à verse !" },
       { nl: "Deze jas houdt me lekker warm.", fr: "Ce manteau me tient bien chaud." },
       { nl: "Het was de warmste zomer ooit.", fr: "C'était l'été le plus chaud jamais connu." },
-      { nl: "Zo warm is het nog nooit geweest.", fr: "Il n'a jamais fait aussi chaud." },
+      { nl: "Zo warm is het nog nooit geweest.", fr: "Il n'a jamais fait aussi chaud.", alt: ["Het is nog nooit zo warm geweest."] },
       { nl: "Hij was iets lekkers aan het eten.", fr: "Il était en train de manger quelque chose de bon." }
     ],
     trous: [
@@ -403,28 +403,28 @@ window.LESSONS.push(
       { nl: "bijzonder", fr: "particulier, spécial", ex: "Het was een heel bijzondere dag." }
     ],
     phrases: [
-      { nl: "Ik ben mijn sleutels kwijt.", fr: "J'ai perdu mes clés." },
+      { nl: "Ik ben mijn sleutels kwijt.", fr: "J'ai perdu mes clés.", alt: ["Ik heb mijn sleutels verloren."] },
       { nl: "Een geluk bij een ongeluk.", fr: "Une chance dans le malheur." },
       { nl: "Ik verveel me nooit.", fr: "Je ne m'ennuie jamais." },
-      { nl: "Wat een moeilijke ochtend!", fr: "Quelle matinée difficile !" },
-      { nl: "Hij kwam stipt op tijd.", fr: "Il est arrivé pile à l'heure." },
+      { nl: "Wat een moeilijke ochtend!", fr: "Quelle matinée difficile !", alt: ["Wat een moeilijke morgen!"] },
+      { nl: "Hij kwam stipt op tijd.", fr: "Il est arrivé pile à l'heure.", alt: ["Hij is stipt op tijd gekomen."] },
       { nl: "Hij doet alsof hij slaapt.", fr: "Il fait semblant de dormir." },
-      { nl: "Steek de straat veilig over.", fr: "Traverse la rue prudemment." },
-      { nl: "Sorry dat ik stoor.", fr: "Désolé de te déranger." },
+      { nl: "Steek de straat veilig over.", fr: "Traverse la rue prudemment.", alt: ["Steek de straat voorzichtig over."] },
+      { nl: "Sorry dat ik stoor.", fr: "Désolé de te déranger.", alt: ["Sorry dat ik je stoor."] },
       { nl: "Het is gelukt!", fr: "Ça a marché ! J'ai réussi !" },
-      { nl: "Dat lukt me niet.", fr: "Je n'y arrive pas." },
+      { nl: "Dat lukt me niet.", fr: "Je n'y arrive pas.", alt: ["Het lukt me niet."] },
       { nl: "Dat is niet nodig.", fr: "Ce n'est pas nécessaire." },
       { nl: "Daar heb ik geen tijd voor.", fr: "Je n'ai pas le temps pour ça.", alt: ["Ik heb daar geen tijd voor."] },
       { nl: "Daar heb ik geen last van.", fr: "Ça ne me gêne pas.", alt: ["Ik heb daar geen last van."] },
       { nl: "Het gaat beter met mijn moeder.", fr: "Ma mère va mieux." },
       { nl: "Het was anders dan verwacht.", fr: "C'était différent de ce qu'on attendait." },
       { nl: "Ik heb geluk gehad.", fr: "J'ai eu de la chance." },
-      { nl: "Raad eens wie ik gezien heb!", fr: "Devine qui j'ai vu !" },
+      { nl: "Raad eens wie ik gezien heb!", fr: "Devine qui j'ai vu !", alt: ["Raad eens wie ik heb gezien!"] },
       { nl: "We gaan volgende maand op reis.", fr: "Nous partons en voyage le mois prochain." },
       { nl: "Kom gerust binnen!", fr: "Entre donc ! / Entrez, je vous en prie !" },
       { nl: "Kleed je warm aan, het vriest!", fr: "Habille-toi chaudement, il gèle !" },
       { nl: "Pas op, het is heet!", fr: "Attention, c'est brûlant !" },
-      { nl: "Ik ben wel eens zenuwachtig voor een examen.", fr: "Il m'arrive d'être nerveux avant un examen." },
+      { nl: "Ik ben wel eens zenuwachtig voor een examen.", fr: "Il m'arrive d'être nerveux avant un examen.", alt: ["Ik ben soms zenuwachtig voor een examen."] },
       { nl: "We gierden van het lachen.", fr: "On était morts de rire." }
     ],
     trous: [
@@ -487,7 +487,7 @@ window.LESSONS.push(
     phrases: [
       { nl: "Ik ga langs de dokter.", fr: "Je passe chez le médecin." },
       { nl: "Ik heb koorts en keelpijn.", fr: "J'ai de la fièvre et mal à la gorge." },
-      { nl: "Ik heb pijn aan mijn nek.", fr: "J'ai mal à la nuque." },
+      { nl: "Ik heb pijn aan mijn nek.", fr: "J'ai mal à la nuque.", alt: ["Ik heb nekpijn."] },
       { nl: "Kan ik dat zonder voorschrift kopen?", fr: "Est-ce que je peux acheter ça sans ordonnance ?" },
       { nl: "Ik heb pijn onderaan mijn rug.", fr: "J'ai mal dans le bas du dos." },
       { nl: "Is er een apotheek in de buurt?", fr: "Y a-t-il une pharmacie près d'ici ?" },
@@ -506,7 +506,7 @@ window.LESSONS.push(
       { question: "« J'ai mal à la gorge » :", options: ["Ik heb keelpijn.", "Ik heb kijlpijn.", "Ik heb keel pijn."], reponse: "Ik heb keelpijn.", explication: "de keel (la gorge) + de pijn → keelpijn, en un mot." },
       { question: "« La notice » du médicament :", options: ["de bijsluiter", "het etiket", "het voorschrift"], reponse: "de bijsluiter", explication: "het etiket = l'étiquette collée par le pharmacien ; het voorschrift = l'ordonnance du médecin.", cours: "2026-12-10" },
       { question: "« het schap » :", options: ["l'étagère", "le tiroir", "l'armoire"], reponse: "l'étagère", explication: "le tiroir = de lade (en Flandre : de schuif) ; l'armoire = de kast.", cours: "2026-12-10" },
-      { question: "« pijnlijk » :", options: ["douloureux", "pénible à voir", "pâle"], reponse: "douloureux", cours: "2026-12-10" }
+      { question: "« pijnlijk » :", options: ["douloureux", "pointu", "pâle"], reponse: "douloureux", cours: "2026-12-10" }
     ]
   },
 
@@ -536,11 +536,11 @@ window.LESSONS.push(
       { nl: "fit", fr: "en forme", ex: "Na de vakantie voel ik me weer fit." }
     ],
     phrases: [
-      { nl: "België heeft met 2-1 van Nederland gewonnen.", fr: "La Belgique a battu les Pays-Bas 2 à 1." },
+      { nl: "België heeft met 2-1 van Nederland gewonnen.", fr: "La Belgique a battu les Pays-Bas 2 à 1.", alt: ["België heeft Nederland met 2-1 verslagen."] },
       { nl: "Hij heeft het wereldrecord gebroken.", fr: "Il a battu le record du monde." },
       { nl: "We mogen zeker niet verliezen.", fr: "Surtout, nous ne devons pas perdre." },
-      { nl: "Hij is de beste speler ter wereld.", fr: "C'est le meilleur joueur au monde." },
-      { nl: "Mag ik even pauze nemen?", fr: "Je peux faire une petite pause ?" }
+      { nl: "Hij is de beste speler ter wereld.", fr: "C'est le meilleur joueur au monde.", alt: ["Hij is de beste speler van de wereld."] },
+      { nl: "Mag ik even pauze nemen?", fr: "Je peux faire une petite pause ?", alt: ["Mag ik even een pauze nemen?"] }
     ]
   },
 
@@ -620,16 +620,16 @@ window.LESSONS.push(
     titre: "Ordre des mots",
     chapitre: "Inversion, subordonnée, en/maar/want/of",
     phrases: [
-      { nl: "Vandaag doe ik boodschappen op de markt.", fr: "Aujourd'hui, je fais les courses au marché.", alt: ["Ik doe vandaag boodschappen op de markt."] },
-      { nl: "Gisteren ben ik met mijn buur naar zee gegaan.", fr: "Hier, je suis allé à la mer avec mon voisin.", alt: ["Ik ben gisteren met mijn buur naar zee gegaan."] },
-      { nl: "Als het regent, blijf ik thuis.", fr: "Quand il pleut, je reste à la maison." },
+      { nl: "Vandaag doe ik boodschappen op de markt.", fr: "Aujourd'hui, je fais les courses au marché.", alt: ["Ik doe vandaag boodschappen op de markt.", "Vandaag doe ik de boodschappen op de markt.", "Ik doe vandaag de boodschappen op de markt."] },
+      { nl: "Gisteren ben ik met mijn buur naar zee gegaan.", fr: "Hier, je suis allé à la mer avec mon voisin.", alt: ["Ik ben gisteren met mijn buur naar zee gegaan.", "Gisteren ben ik met mijn buurman naar zee gegaan.", "Ik ben gisteren met mijn buurman naar zee gegaan."] },
+      { nl: "Als het regent, blijf ik thuis.", fr: "Quand il pleut, je reste à la maison.", alt: ["Ik blijf thuis als het regent.", "Wanneer het regent, blijf ik thuis."] },
       { nl: "Ik denk dat hij morgen terugkomt.", fr: "Je pense qu'il revient demain." },
       { nl: "Ze zegt dat ze niet kan komen.", fr: "Elle dit qu'elle ne peut pas venir." },
       { nl: "Toen ik geen auto had, nam ik de bus.", fr: "Quand je n'avais pas de voiture, je prenais le bus.", alt: ["Ik nam de bus toen ik geen auto had."] },
-      { nl: "De sleutels die je zocht, liggen op tafel.", fr: "Les clés que tu cherchais sont sur la table." },
+      { nl: "De sleutels die je zocht, liggen op tafel.", fr: "Les clés que tu cherchais sont sur la table.", alt: ["De sleutels die je zocht, liggen op de tafel."] },
       { nl: "Het boek dat je zocht, ligt in de keuken.", fr: "Le livre que tu cherchais est dans la cuisine." },
-      { nl: "Hij doet alsof hij niets gehoord heeft.", fr: "Il fait comme s'il n'avait rien entendu." },
-      { nl: "Ik ga fietsen, zelfs als het regent.", fr: "Je vais faire du vélo, même s'il pleut." },
+      { nl: "Hij doet alsof hij niets gehoord heeft.", fr: "Il fait comme s'il n'avait rien entendu.", alt: ["Hij doet alsof hij niets heeft gehoord.", "Hij doet alsof hij niets gehoord had.", "Hij doet alsof hij niets had gehoord."] },
+      { nl: "Ik ga fietsen, zelfs als het regent.", fr: "Je vais faire du vélo, même s'il pleut.", alt: ["Zelfs als het regent, ga ik fietsen."] },
       { nl: "Ik ben nog nooit in Amsterdam geweest.", fr: "Je ne suis encore jamais allé à Amsterdam." }
     ],
     trous: [
@@ -816,10 +816,10 @@ window.LESSONS.push(
     phrases: [
       { nl: "Ik heb gisteren lang moeten werken.", fr: "Hier, j'ai dû travailler longtemps.", alt: ["Gisteren heb ik lang moeten werken."] },
       { nl: "We hebben de film niet kunnen zien.", fr: "Nous n'avons pas pu voir le film." },
-      { nl: "Zullen we morgen samen gaan wandelen?", fr: "Et si on allait se promener ensemble demain ?" },
+      { nl: "Zullen we morgen samen gaan wandelen?", fr: "Et si on allait se promener ensemble demain ?", alt: ["Zullen we morgen samen wandelen?"] },
       { nl: "Het zal morgen wel regenen.", fr: "Il va sans doute pleuvoir demain.", alt: ["Morgen zal het wel regenen."] },
       { nl: "Je hoeft niet te komen.", fr: "Tu n'es pas obligé de venir." },
-      { nl: "Hij lijkt moe te zijn.", fr: "Il a l'air fatigué." },
+      { nl: "Hij lijkt moe te zijn.", fr: "Il a l'air fatigué.", alt: ["Hij lijkt moe.", "Hij ziet er moe uit."] },
       { nl: "Mocht je vroeger laat opblijven?", fr: "Tu avais le droit de veiller tard, autrefois ?" },
       { nl: "De vogel heeft geen vis kunnen vangen.", fr: "L'oiseau n'a pas pu attraper de poisson." },
       { nl: "De beer lijkt aan fitness te doen.", fr: "L'ours semble faire du fitness." },
@@ -903,16 +903,16 @@ window.LESSONS.push(
     chapitre: "een mooi huis · groter dan · het grootst · iets lekkers",
     phrases: [
       { nl: "Antwerpen is groter dan Gent.", fr: "Anvers est plus grand que Gand." },
-      { nl: "Dit is het beste restaurant van de stad.", fr: "C'est le meilleur restaurant de la ville." },
-      { nl: "Ik drink liever thee dan koffie.", fr: "Je préfère le thé au café." },
-      { nl: "Mijn zus is even groot als ik.", fr: "Ma sœur est aussi grande que moi." },
+      { nl: "Dit is het beste restaurant van de stad.", fr: "C'est le meilleur restaurant de la ville.", alt: ["Dat is het beste restaurant van de stad."] },
+      { nl: "Ik drink liever thee dan koffie.", fr: "Je préfère le thé au café.", alt: ["Ik heb liever thee dan koffie."] },
+      { nl: "Mijn zus is even groot als ik.", fr: "Ma sœur est aussi grande que moi.", alt: ["Mijn zus is zo groot als ik."] },
       { nl: "Heb je iets lekkers gekocht?", fr: "Tu as acheté quelque chose de bon ?" },
       { nl: "Er is niets nieuws.", fr: "Il n'y a rien de neuf." },
       { nl: "We wonen in een klein huis met een grote tuin.", fr: "Nous habitons une petite maison avec un grand jardin." },
-      { nl: "Dit zijn de grappigste foto's van het jaar.", fr: "Ce sont les photos les plus drôles de l'année." },
-      { nl: "Ze won een gouden medaille.", fr: "Elle a gagné une médaille d'or." },
+      { nl: "Dit zijn de grappigste foto's van het jaar.", fr: "Ce sont les photos les plus drôles de l'année.", alt: ["Dat zijn de grappigste foto's van het jaar."] },
+      { nl: "Ze won een gouden medaille.", fr: "Elle a gagné une médaille d'or.", alt: ["Ze heeft een gouden medaille gewonnen."] },
       { nl: "Kom zo snel mogelijk!", fr: "Viens le plus vite possible !" },
-      { nl: "Zonder actie krijgen we nog grotere problemen.", fr: "Sans action, nous aurons des problèmes encore plus grands." }
+      { nl: "Zonder actie krijgen we nog grotere problemen.", fr: "Sans action, nous aurons des problèmes encore plus grands.", alt: ["We krijgen zonder actie nog grotere problemen.", "We krijgen nog grotere problemen zonder actie."] }
     ],
     trous: [
       { phrase: "We hebben een ___ huis gekocht.", reponse: "nieuw", indice: "nieuw · het huis", explication: "een + mot en het (singulier) → pas de -e : een nieuw huis." },
@@ -983,13 +983,13 @@ window.LESSONS.push(
     titre: "La voix passive",
     chapitre: "worden + participe · door",
     phrases: [
-      { nl: "Het huis wordt volgend jaar verbouwd.", fr: "La maison sera transformée l'année prochaine.", alt: ["Volgend jaar wordt het huis verbouwd."] },
-      { nl: "De dief werd door de politie gearresteerd.", fr: "Le voleur a été arrêté par la police." },
-      { nl: "De brug is in 1990 gebouwd.", fr: "Le pont a été construit en 1990.", alt: ["In 1990 is de brug gebouwd."] },
-      { nl: "Hier wordt Nederlands gesproken.", fr: "Ici, on parle néerlandais." },
-      { nl: "Er wordt veel gelachen in de klas.", fr: "On rit beaucoup en classe." },
-      { nl: "Waar is die foto genomen?", fr: "Où cette photo a-t-elle été prise ?" },
-      { nl: "De nieuwe brug werd 's nachts geplaatst.", fr: "Le nouveau pont a été installé de nuit." }
+      { nl: "Het huis wordt volgend jaar verbouwd.", fr: "La maison sera transformée l'année prochaine.", alt: ["Volgend jaar wordt het huis verbouwd.", "Het huis zal volgend jaar verbouwd worden."] },
+      { nl: "De dief werd door de politie gearresteerd.", fr: "Le voleur a été arrêté par la police.", alt: ["De dief werd gearresteerd door de politie.", "De dief is door de politie gearresteerd."] },
+      { nl: "De brug is in 1990 gebouwd.", fr: "Le pont a été construit en 1990.", alt: ["In 1990 is de brug gebouwd.", "De brug werd in 1990 gebouwd."] },
+      { nl: "Hier wordt Nederlands gesproken.", fr: "Ici, on parle néerlandais.", alt: ["Er wordt hier Nederlands gesproken."] },
+      { nl: "Er wordt veel gelachen in de klas.", fr: "On rit beaucoup en classe.", alt: ["In de klas wordt er veel gelachen.", "Er wordt in de klas veel gelachen."] },
+      { nl: "Waar is die foto genomen?", fr: "Où cette photo a-t-elle été prise ?", alt: ["Waar werd die foto genomen?", "Waar is deze foto genomen?"] },
+      { nl: "De nieuwe brug werd 's nachts geplaatst.", fr: "Le nouveau pont a été installé de nuit.", alt: ["De nieuwe brug is 's nachts geplaatst."] }
     ],
     trous: [
       { phrase: "De brieven ___ elke ochtend gebracht.", reponse: "worden", indice: "worden · présent", explication: "Passif présent : worden + participe (pluriel : worden)." },
@@ -1029,12 +1029,12 @@ window.LESSONS.push(
       { nl: "Ik bel je vanavond niet op.", fr: "Je ne t'appelle pas ce soir.", alt: ["Vanavond bel ik je niet op."] },
       { nl: "We hebben de film niet gezien.", fr: "Nous n'avons pas vu le film." },
       { nl: "Ze gaat morgen niet naar Gent.", fr: "Elle ne va pas à Gand demain.", alt: ["Morgen gaat ze niet naar Gent."] },
-      { nl: "Waarover praten jullie?", fr: "De quoi parlez-vous ?" },
-      { nl: "Waarmee schrijf je?", fr: "Avec quoi écris-tu ?" },
-      { nl: "Waarvoor dient dit knopje?", fr: "À quoi sert ce bouton ?" },
+      { nl: "Waarover praten jullie?", fr: "De quoi parlez-vous ?", alt: ["Waar praten jullie over?"] },
+      { nl: "Waarmee schrijf je?", fr: "Avec quoi écris-tu ?", alt: ["Waar schrijf je mee?"] },
+      { nl: "Waarvoor dient dit knopje?", fr: "À quoi sert ce bouton ?", alt: ["Waar dient dit knopje voor?", "Waarvoor dient deze knop?", "Waar dient deze knop voor?"] },
       { nl: "Waarom ben je zo laat?", fr: "Pourquoi es-tu si en retard ?" },
-      { nl: "Waarom kwamen de bezoekers niet binnen?", fr: "Pourquoi les visiteurs ne sont-ils pas entrés ?" },
-      { nl: "Waarvoor ben je wel eens zenuwachtig?", fr: "Qu'est-ce qui te rend parfois nerveux ?" }
+      { nl: "Waarom kwamen de bezoekers niet binnen?", fr: "Pourquoi les visiteurs ne sont-ils pas entrés ?", alt: ["Waarom zijn de bezoekers niet binnengekomen?"] },
+      { nl: "Waarvoor ben je wel eens zenuwachtig?", fr: "Qu'est-ce qui te rend parfois nerveux ?", alt: ["Waar ben je wel eens zenuwachtig voor?"] }
     ],
     trous: [
       { phrase: "Ik sta morgen ___ vroeg op.", reponse: "niet", indice: "ne… pas", explication: "niet se met devant l'adjectif / l'adverbe qu'il nie, et la particule reste à la fin." },
@@ -1065,7 +1065,7 @@ window.LESSONS.push(
         • un adjectif après le verbe : <i>Het is <b>niet</b> duur.</i><br>
         • un complément avec préposition : <i>Ik ga <b>niet</b> naar huis.</i><br>
         Correction faite en classe : <i>Waarom kwamen de bezoekers <b>niet binnen</b>?</i><br>
-        Dans la subordonnée : niet juste avant le(s) verbe(s) : <i>…omdat ze vandaag <b>niet werkt</b>.</i><br>
+        Dans la subordonnée, les verbes vont à la fin ; niet se place comme dans la phrase principale : <i>…omdat ze vandaag <b>niet werkt</b></i> · <i>…omdat het <b>niet duur</b> is</i> · <i>…omdat ze <b>niet naar huis</b> gaat.</i><br>
         <b>niet meer</b> = ne… plus · <b>zeker niet</b> = surtout pas · <b>nooit</b> se place comme niet.<br>
         Pour nier un nom sans article ou avec <b>een</b> → <b>geen</b> : <i>Ik heb <b>geen</b> tijd.</i>`
       },
@@ -1102,8 +1102,8 @@ window.LESSONS.push(
       { nl: "zodat", fr: "de sorte que, pour que", ex: "Spreek luid, zodat iedereen je hoort." },
       { nl: "zelfs", fr: "même (= y compris)", ex: "Zelfs mijn oma heeft een smartphone." },
       { nl: "ten slotte", fr: "enfin, pour finir (dernier point)", ex: "Ten slotte wil ik iedereen bedanken." },
-      { nl: "jammer genoeg", fr: "malheureusement (+ inversion)", ex: "Jammer genoeg kan ik morgen niet komen." },
-      { nl: "spijtig genoeg", fr: "malheureusement (Belgique)", ex: "Spijtig genoeg is de winkel al gesloten." },
+      { nl: "jammer genoeg", fr: "malheureusement (litt. assez dommage)", ex: "Jammer genoeg kan ik morgen niet komen." },
+      { nl: "spijtig genoeg", fr: "malheureusement (litt. assez regrettable, Belgique)", ex: "Spijtig genoeg is de winkel al gesloten." },
       { nl: "daardoor", fr: "à cause de cela, de ce fait (+ inversion)", ex: "Het sneeuwde hard. Daardoor had de trein vertraging." },
       { nl: "waardoor", fr: "ce qui fait que (verbe à la fin)", ex: "Er was een staking, waardoor ik te laat kwam." },
       { nl: "volgens", fr: "selon, d'après", ex: "Volgens het weerbericht wordt het morgen zonnig." },
@@ -1115,14 +1115,14 @@ window.LESSONS.push(
       { nl: "zelfs als", fr: "même si (verbe à la fin)", ex: "Ik fiets naar het werk, zelfs als het regent." }
     ],
     phrases: [
-      { nl: "Gelukkig heb ik mijn trein niet gemist.", fr: "Heureusement, je n'ai pas raté mon train." },
-      { nl: "Helaas is de winkel vandaag gesloten.", fr: "Malheureusement, le magasin est fermé aujourd'hui.", alt: ["Vandaag is de winkel helaas gesloten.", "De winkel is vandaag helaas gesloten."] },
+      { nl: "Gelukkig heb ik mijn trein niet gemist.", fr: "Heureusement, je n'ai pas raté mon train.", alt: ["Ik heb gelukkig mijn trein niet gemist."] },
+      { nl: "Helaas is de winkel vandaag gesloten.", fr: "Malheureusement, le magasin est fermé aujourd'hui.", alt: ["Vandaag is de winkel helaas gesloten.", "De winkel is vandaag helaas gesloten.", "De winkel is helaas vandaag gesloten."] },
       { nl: "Ik ben ziek, daarom blijf ik thuis.", fr: "Je suis malade, c'est pourquoi je reste à la maison." },
-      { nl: "Hoewel het koud was, zijn we gaan zwemmen.", fr: "Même s'il faisait froid, nous sommes allés nager." },
-      { nl: "Ondanks de file waren we op tijd.", fr: "Malgré les bouchons, nous étions à l'heure." },
-      { nl: "Je komt toch morgen?", fr: "Tu viens demain, n'est-ce pas ?" },
-      { nl: "Het leven van wilde dieren is hard, dus moeten ze fit zijn.", fr: "La vie des animaux sauvages est dure, donc ils doivent être en forme." },
-      { nl: "Mijn wekker ging niet af, dus was ik te laat.", fr: "Mon réveil n'a pas sonné, donc j'étais en retard." }
+      { nl: "Hoewel het koud was, zijn we gaan zwemmen.", fr: "Bien qu'il ait fait froid, nous sommes allés nager.", alt: ["We zijn gaan zwemmen, hoewel het koud was."] },
+      { nl: "Ondanks de file waren we op tijd.", fr: "Malgré les bouchons, nous étions à l'heure.", alt: ["We waren op tijd ondanks de file."] },
+      { nl: "Je komt toch morgen?", fr: "Tu viens demain, n'est-ce pas ?", alt: ["Je komt morgen, toch?"] },
+      { nl: "Het leven van wilde dieren is hard, dus moeten ze fit zijn.", fr: "La vie des animaux sauvages est dure, donc ils doivent être en forme.", alt: ["Het leven van wilde dieren is hard, dus ze moeten fit zijn."] },
+      { nl: "Mijn wekker ging niet af, dus was ik te laat.", fr: "Mon réveil n'a pas sonné, donc j'étais en retard.", alt: ["Mijn wekker ging niet af, dus ik was te laat.", "Mijn wekker is niet afgegaan, dus ik was te laat.", "Mijn wekker is niet afgegaan, dus was ik te laat."] }
     ],
     trous: [
       { phrase: "Het regent. ___ neem ik mijn paraplu mee.", reponse: "Daarom", alt: ["Dus"], indice: "c'est pourquoi", explication: "daarom en tête → inversion : Daarom neem ik…" },
@@ -1133,7 +1133,7 @@ window.LESSONS.push(
       { phrase: "___ het regende, hebben we buiten gegeten.", reponse: "Hoewel", indice: "bien que", explication: "hoewel + phrase avec verbe à la fin." },
       { phrase: "Ik lees de krant ___ ik ontbijt.", reponse: "terwijl", indice: "pendant que" },
       { phrase: "Het sneeuwde. ___ had de trein vertraging.", reponse: "Daardoor", indice: "à cause de cela", explication: "daardoor en tête → inversion ; waardoor (ce qui fait que) → verbe à la fin." },
-      { phrase: "Er was een staking, ___ ik te laat kwam.", reponse: "waardoor", indice: "ce qui fait que", explication: "waardoor introduit une subordonnée : verbe à la fin." },
+      { phrase: "Er was een staking, ___ ik te laat kwam.", reponse: "waardoor", alt: ["zodat"], indice: "ce qui fait que", explication: "waardoor introduit une subordonnée : verbe à la fin." },
       { phrase: "___ het weerbericht wordt het morgen zonnig.", reponse: "Volgens", indice: "selon" },
       { phrase: "Hij spreekt traag, ___ iedereen hem begrijpt.", reponse: "zodat", indice: "de sorte que" },
       { phrase: "Ik wilde niet gaan, maar ik ben ___ gegaan.", reponse: "toch", indice: "quand même" },
@@ -1195,9 +1195,9 @@ window.LESSONS.push(
       { nl: "vreemd", fr: "bizarre, étrange ; étranger (adjectif)", ex: "Wat een vreemd verhaal!" }
     ],
     phrases: [
-      { nl: "Welke nationaliteit heb je?", fr: "Quelle est ta nationalité ?" },
-      { nl: "Hij komt uit Polen: hij is Pools.", fr: "Il vient de Pologne : il est polonais." },
-      { nl: "Ze is Belgische, maar haar ouders zijn Italianen.", fr: "Elle est belge, mais ses parents sont italiens." },
+      { nl: "Welke nationaliteit heb je?", fr: "Quelle est ta nationalité ?", alt: ["Wat is je nationaliteit?"] },
+      { nl: "Hij komt uit Polen: hij is Pools.", fr: "Il vient de Pologne : il est polonais.", alt: ["Hij komt uit Polen: hij is een Pool."] },
+      { nl: "Ze is Belgische, maar haar ouders zijn Italianen.", fr: "Elle est belge, mais ses parents sont italiens.", alt: ["Ze is Belgisch, maar haar ouders zijn Italiaans.", "Ze is Belgisch, maar haar ouders zijn Italianen.", "Ze is Belg, maar haar ouders zijn Italianen."] },
       { nl: "Spreek je Spaans?", fr: "Tu parles espagnol ?" },
       { nl: "Brugge ligt in het westen van België.", fr: "Bruges est dans l'ouest de la Belgique." },
       { nl: "Ik hou van de Italiaanse keuken.", fr: "J'adore la cuisine italienne." }
@@ -1208,7 +1208,7 @@ window.LESSONS.push(
       { phrase: "Mijn vrouw komt uit Polen: ze is een ___.", reponse: "Poolse", indice: "femme", explication: "Féminin : souvent l'adjectif + -e : een Poolse, een Belgische, een Duitse." },
       { phrase: "In Gent wonen ___.", reponse: "Gentenaars", indice: "Gent → habitants", explication: "Ville → -aar / -enaar : Brusselaar, Antwerpenaar, Gentenaar." },
       { phrase: "Ik eet graag ___ kaas.", reponse: "Franse", indice: "Frans · de kaas", explication: "Adjectif devant un nom en de → -e : Franse kaas." },
-      { phrase: "Hij woont in Rome. Hij is ___.", reponse: "Italiaans", alt: ["een Italiaan", "Italiaan"], indice: "adjectif" }
+      { phrase: "Hij komt uit Rome. Hij is ___.", reponse: "Italiaans", alt: ["een Italiaan", "Italiaan"], indice: "adjectif" }
     ],
     qcm: [
       { question: "Frankrijk → un Français :", options: ["een Fransman", "een Frans", "een Franser"], reponse: "een Fransman" },
@@ -1235,7 +1235,7 @@ window.LESSONS.push(
         <tr><td>Congo</td><td>de Congolees</td><td>Congolees</td></tr></table></div>
         • <b>Majuscule</b> partout : Pools, een Pool, Polen.<br>
         • Une femme : souvent l'adjectif + <b>-e</b> : een Poolse, een Duitse, een Belgische, een Spaanse.<br>
-        • La langue = l'adjectif : <i>Hij spreekt Pools.</i> · <i>Hij is Pools</i> = <i>Hij is een Pool.</i><br>
+        • La langue = l'adjectif : <i>Hij spreekt Pools.</i> Mais <i>Belgisch</i> et <i>Congolees</i> ne sont pas des langues : en Belgique, on parle <i>Nederlands</i>, <i>Frans</i> ou <i>Duits</i>. · <i>Hij is Pools</i> = <i>Hij is een Pool.</i><br>
         • Ville → <b>-aar / -enaar</b> : Brusselaar, Antwerpenaar, Gentenaar.<br>
         <span class="muted">Situer : in het noorden / zuiden / oosten / westen van… : Brugge ligt in het westen van België.</span>`
       }

@@ -60,14 +60,14 @@ window.LESSONS = [
     phrases: [
       { nl: "Het is me gelijk.", fr: "Ça m'est égal." },
       { nl: "Dat klopt.", fr: "C'est exact." },
-      { nl: "Daar ben ik het mee eens.", fr: "Je suis d'accord avec ça.", alt: ["Ik ben het daarmee eens."] },
-      { nl: "Daar ga ik niet mee akkoord.", fr: "Je ne suis pas d'accord avec ça.", alt: ["Ik ga daar niet mee akkoord."] },
-      { nl: "Wat vind jij daarvan?", fr: "Qu'est-ce que tu en penses ?" },
-      { nl: "Kunt u dat herhalen, alstublieft?", fr: "Pouvez-vous répéter, s'il vous plaît ?" },
-      { nl: "Wanneer heb je je rijbewijs behaald?", fr: "Quand as-tu obtenu ton permis ?" },
+      { nl: "Daar ben ik het mee eens.", fr: "Je suis d'accord avec ça.", alt: ["Ik ben het daarmee eens.", "Daar ga ik mee akkoord.", "Ik ga daarmee akkoord.", "Ik ben het ermee eens."] },
+      { nl: "Daar ga ik niet mee akkoord.", fr: "Je ne suis pas d'accord avec ça.", alt: ["Ik ga daar niet mee akkoord.", "Daar ben ik het niet mee eens.", "Ik ben het daar niet mee eens."] },
+      { nl: "Wat vind jij daarvan?", fr: "Qu'est-ce que tu en penses ?", alt: ["Wat vind je daarvan?"] },
+      { nl: "Kunt u dat herhalen, alstublieft?", fr: "Pouvez-vous répéter, s'il vous plaît ?", alt: ["Kunt u dat alstublieft herhalen?"] },
+      { nl: "Wanneer heb je je rijbewijs behaald?", fr: "Quand as-tu obtenu ton permis ?", alt: ["Wanneer heb jij je rijbewijs behaald?", "Wanneer heb je je rijbewijs gehaald?"] },
       { nl: "In 2021 ben ik alleen gaan wonen.", fr: "En 2021, je suis allé vivre seul.", alt: ["Ik ben in 2021 alleen gaan wonen."] },
       { nl: "Ik woon graag in België, omdat ik hier veel vrienden heb.", fr: "J'aime vivre en Belgique parce que j'ai beaucoup d'amis ici.", alt: ["Omdat ik hier veel vrienden heb, woon ik graag in België."] },
-      { nl: "Ik zou graag in een andere stad willen wonen.", fr: "J'aimerais bien habiter dans une autre ville." },
+      { nl: "Ik zou graag in een andere stad willen wonen.", fr: "J'aimerais bien habiter dans une autre ville.", alt: ["Ik zou graag in een andere stad wonen."] },
       { nl: "Toen ik naar België kwam, sprak ik geen Nederlands.", fr: "Quand je suis arrivé en Belgique, je ne parlais pas néerlandais.", alt: ["Ik sprak geen Nederlands toen ik naar België kwam."] },
       { nl: "Ik ben met de trein naar Antwerpen gegaan.", fr: "Je suis allé à Anvers en train.", alt: ["Ik ben naar Antwerpen gegaan met de trein."] },
       { nl: "We hebben de hele namiddag in het park gewandeld.", fr: "Nous nous sommes promenés tout l'après-midi dans le parc.", alt: ["We hebben in het park de hele namiddag gewandeld."] }
@@ -84,7 +84,7 @@ window.LESSONS = [
       { phrase: "Mijn dochter ___ gisteren tien jaar geworden.", reponse: "is", indice: "hebben of zijn ?", explication: "worden → toujours zijn." },
       { phrase: "Wij ___ vorig jaar naar Gent verhuisd.", reponse: "zijn", indice: "hebben of zijn ?", explication: "verhuizen → zijn." },
       { phrase: "Ik woon graag in Brussel, omdat mijn familie hier ___.", reponse: "woont", indice: "wonen", explication: "Après omdat, le verbe conjugué va à la fin." },
-      { phrase: "Ik leer Nederlands, omdat ik in Vlaanderen ___.", reponse: "wil werken", indice: "willen + werken", explication: "Avec un infinitif : verbe conjugué puis infinitif, tout à la fin." },
+      { phrase: "Ik leer Nederlands, omdat ik in Vlaanderen ___.", reponse: "wil werken", alt: ["werken wil"], indice: "willen + werken", explication: "Avec un infinitif, les deux verbes vont tout à la fin : wil werken (le plus courant) ou werken wil." },
       { phrase: "Ik ___ graag in Spanje willen wonen.", reponse: "zou", indice: "exprimer un souhait", explication: "zou + (graag) willen + infinitif = un souhait." },
       { phrase: "Zij ___ in België blijven, want ze heeft hier werk.", reponse: "wil", indice: "willen · presens", explication: "ik wil · jij wil(t) · hij/zij wil · wij/jullie/zij willen." }
     ],
@@ -107,7 +107,7 @@ window.LESSONS = [
         texte: `<b>Quand ?</b> Pour raconter le passé, décrire comment c'était avant. Presque toujours après <i>vroeger</i>, <i>toen</i>, <i>terwijl</i>.<br><br>
         <b>Verbes réguliers</b> : radical (= forme <i>ik</i> du présent) + <b>-te(n)</b> ou <b>-de(n)</b>.<br>
         Si la dernière lettre du radical est dans <b>'t kofschip</b> (t, k, f, s, ch, p) → <b>-te</b>, sinon → <b>-de</b>.<br>
-        ⚠️ Si l'infinitif a un <b>v</b> ou un <b>z</b>, c'est <b>-de</b> : leven → leef<b>de</b>, verhuizen → verhuis<b>de</b>, reizen → reis<b>de</b>.<br>
+        ⚠️ Si l'infinitif a un <b>v</b> ou un <b>z</b> à la place du f ou du s du radical, c'est <b>-de</b> : leven → leef<b>de</b>, verhuizen → verhuis<b>de</b>, reizen → reis<b>de</b>.<br>
         werken → ik werk<b>te</b>, wij werk<b>ten</b> · dansen → dans<b>te</b> · wonen → woon<b>de</b> · wandelen → wandel<b>de</b><br><br>
         <b>Irréguliers à connaître</b> : gaan → ging/gingen · hebben → had/hadden · zijn → was/waren · spreken → sprak/spraken · komen → kwam/kwamen · moeten → moest/moesten.<br>
         <span class="muted">Liste complète dans le livre, p. 205-208.</span>`
@@ -205,9 +205,9 @@ window.LESSONS = [
       { nl: "Ik stond een half uur in de file.", fr: "J'étais coincé une demi-heure dans les bouchons." },
       { nl: "Mijn bus had panne.", fr: "Mon bus est tombé en panne." },
       { nl: "Je zou vroeger kunnen opstaan.", fr: "Tu pourrais te lever plus tôt." },
-      { nl: "Ik wilde de trein nemen, maar er was een staking.", fr: "Je voulais prendre le train, mais il y avait une grève." },
+      { nl: "Ik wilde de trein nemen, maar er was een staking.", fr: "Je voulais prendre le train, mais il y avait une grève.", alt: ["Ik wou de trein nemen, maar er was een staking."] },
       { nl: "Eerst vond ik mijn sleutels niet.", fr: "D'abord, je ne trouvais pas mes clés.", alt: ["Ik vond mijn sleutels eerst niet.", "Ik vond eerst mijn sleutels niet."] },
-      { nl: "Ik ben te laat, omdat ik de bus gemist heb.", fr: "Je suis en retard parce que j'ai raté le bus." }
+      { nl: "Ik ben te laat, omdat ik de bus gemist heb.", fr: "Je suis en retard parce que j'ai raté le bus.", alt: ["Ik ben te laat, omdat ik de bus heb gemist."] }
     ],
     trous: [
       { phrase: "Ik ___ me vanmorgen overslapen.", reponse: "heb", indice: "perfectum", explication: "zich overslapen → hebben : ik heb me overslapen." },
@@ -312,14 +312,14 @@ window.LESSONS = [
       { nl: "Wat scheelt er?", fr: "Qu'est-ce qui ne va pas ?" },
       { nl: "Ik voel me niet goed.", fr: "Je ne me sens pas bien." },
       { nl: "Ik heb last van mijn rug.", fr: "J'ai des problèmes de dos." },
-      { nl: "Ik heb pijn aan mijn knie.", fr: "J'ai mal au genou." },
+      { nl: "Ik heb pijn aan mijn knie.", fr: "J'ai mal au genou.", alt: ["Ik heb pijn in mijn knie."] },
       { nl: "Ik ben verkouden.", fr: "Je suis enrhumé." },
       { nl: "Ik kan niet slapen.", fr: "Je n'arrive pas à dormir." },
       { nl: "Ik moet de hele tijd niezen.", fr: "Je n'arrête pas d'éternuer." },
-      { nl: "Als ik koorts heb, blijf ik in bed.", fr: "Quand j'ai de la fièvre, je reste au lit.", cours: "2026-12-10" },
-      { nl: "Wat doe jij als je keelpijn hebt?", fr: "Que fais-tu quand tu as mal à la gorge ?", cours: "2026-12-10" },
-      { nl: "Als ik last heb van mijn rug, ga ik naar de kine.", fr: "Quand j'ai mal au dos, je vais chez le kiné.", cours: "2026-12-10" },
-      { nl: "Bijna niemand gaat naar de dokter als hij moet niezen.", fr: "Presque personne ne va chez le médecin quand il éternue.", cours: "2026-12-10" },
+      { nl: "Als ik koorts heb, blijf ik in bed.", fr: "Quand j'ai de la fièvre, je reste au lit.", alt: ["Ik blijf in bed als ik koorts heb.", "Als ik koorts heb, dan blijf ik in bed."], cours: "2026-12-10" },
+      { nl: "Wat doe jij als je keelpijn hebt?", fr: "Que fais-tu quand tu as mal à la gorge ?", alt: ["Wat doe je als je keelpijn hebt?"], cours: "2026-12-10" },
+      { nl: "Als ik last heb van mijn rug, ga ik naar de kine.", fr: "Quand j'ai mal au dos, je vais chez le kiné.", alt: ["Als ik last van mijn rug heb, ga ik naar de kine.", "Ik ga naar de kine als ik last heb van mijn rug.", "Als ik rugpijn heb, ga ik naar de kine."], cours: "2026-12-10" },
+      { nl: "Bijna niemand gaat naar de dokter als hij moet niezen.", fr: "Presque personne ne va chez le médecin quand il éternue.", alt: ["Bijna niemand gaat naar de dokter als hij niest."], cours: "2026-12-10" },
       { nl: "Je zou iets kunnen innemen.", fr: "Tu pourrais prendre quelque chose (un médicament).", cours: "2026-12-10" }
     ],
     trous: [
@@ -409,10 +409,10 @@ window.LESSONS = [
     phrases: [
       { nl: "Hebt u iets tegen keelpijn?", fr: "Avez-vous quelque chose contre le mal de gorge ?" },
       { nl: "Hebt u liever een siroop of zuigtabletten?", fr: "Vous préférez un sirop ou des pastilles ?" },
-      { nl: "Geef maar een siroop.", fr: "Donnez-moi plutôt un sirop." },
-      { nl: "Neem om de zes uur een tablet.", fr: "Prends un comprimé toutes les six heures." },
-      { nl: "Twee keer per dag een druppel in elk oog.", fr: "Deux fois par jour, une goutte dans chaque œil." },
-      { nl: "Breng vervallen medicijnen naar de apotheek.", fr: "Rapporte les médicaments périmés à la pharmacie." },
+      { nl: "Geef maar een siroop.", fr: "Donnez-moi plutôt un sirop.", alt: ["Geef me maar een siroop."] },
+      { nl: "Neem om de zes uur een tablet.", fr: "Prends un comprimé toutes les six heures.", alt: ["Neem een tablet om de zes uur."] },
+      { nl: "Twee keer per dag een druppel in elk oog.", fr: "Deux fois par jour, une goutte dans chaque œil.", alt: ["Tweemaal per dag een druppel in elk oog."] },
+      { nl: "Breng vervallen medicijnen naar de apotheek.", fr: "Rapporte les médicaments périmés à la pharmacie.", alt: ["Breng vervallen medicijnen terug naar de apotheek."] },
       { nl: "Mijn zoontje heeft koorts. Wat kan ik hem geven?", fr: "Mon petit garçon a de la fièvre. Que puis-je lui donner ?" }
     ],
     trous: [

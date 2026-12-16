@@ -2446,18 +2446,26 @@ function makeQuestion(it, pool, exam = false) {
     if (box >= 3) asks.push({ label: "Traduis en néerlandais (infinitif)", q: null, answers: [it.inf, it.inf.replace(/\s*\(.*?\)/g, "")] });
     const a = asks[Math.floor(Math.random() * asks.length)];
     const prompt = a.q ? `${esc(it.inf)}<span class="hint">${esc(it.fr)} · ${esc(a.q)}</span>` : esc(it.fr);
-    return { type: "write", it, label: a.label, prompt, answers: a.answers, show: verbLine(it), say: verbSpeech(it) };
+    // « houden van » : « hield » ou « gehouden » sans le « van » sont justes aussi
+    const answers = [...new Set(a.answers.flatMap(x => [x, x.replace(/\s+\(?van\)?$/, "")]))];
+    return { type: "write", it, label: a.label, prompt, answers, show: verbLine(it), say: verbSpeech(it) };
   }
   const fill = it.question.includes("___") ? it.question.replace("___", it.reponse) : it.reponse;
   return { type: "choice", it, label: "Choisis la bonne réponse", prompt: esc(it.question).replace("___", "<u>&emsp;&emsp;</u>"), options: shuffle(it.options), answer: it.reponse, show: fill, say: fill, explication: it.explication };
 }
 
+// Des formes toujours équivalentes (relecture du 16 décembre) : we = wij, me = mij, u hebt = u heeft, u kunt = u kan,
+// half uur = halfuur, wel eens = weleens. Pas je / jij (« je » peut aussi vouloir dire « ton » ou « te »).
+// Sauf en dictée : on écrit ce qu'on entend.
+const SAME = [[/\bwij\b/g, "we"], [/\bmij\b/g, "me"], [/\bheeft u\b/g, "hebt u"], [/\bu heeft\b/g, "u hebt"], [/\bkan u\b/g, "kunt u"],
+  [/\bu kan\b/g, "u kunt"], [/\bhalfuur\b/g, "half uur"], [/\bweleens\b/g, "wel eens"]];
+const canon = s => SAME.reduce((t, [r, x]) => t.replace(r, x), norm(s));
 function check(q, value) {
-  const v = norm(value);
+  const n = q.listen ? norm : canon, v = n(value);
   if (!v) return [false, ""];
-  if (q.answers.some(a => norm(a) === v)) return [true, ""];
-  if ((q.partial || []).some(a => norm(a) === v)) return ["almost", "Bijna! Il manque l'article."];
-  if (q.answers.some(a => norm(a).length >= 4 && lev(norm(a), v) === 1)) return ["almost", "Bijna! Attention à l'orthographe."];
+  if (q.answers.some(a => n(a) === v)) return [true, ""];
+  if ((q.partial || []).some(a => n(a) === v)) return ["almost", "Bijna! Il manque l'article."];
+  if (q.answers.some(a => n(a).length >= 4 && lev(n(a), v) === 1)) return ["almost", "Bijna! Attention à l'orthographe."];
   return [false, ""];
 }
 
@@ -4170,5 +4178,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { check, canon, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }

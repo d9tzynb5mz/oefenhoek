@@ -24,7 +24,7 @@
     "dichtdoen|deed dicht|deden dicht|h|dichtgedaan|fermer",
     "doen|deed|deden|h|gedaan|faire",
     "dragen|droeg|droegen|h|gedragen|porter",
-    "drijven|dreef|dreven|h|gedreven|flotter",
+    "drijven|dreef|dreven|hz|gedreven|flotter",
     "drinken|dronk|dronken|h|gedronken|boire",
     "duiken|dook|doken|hz|gedoken|plonger",
     "dwingen|dwong|dwongen|h|gedwongen|forcer",
