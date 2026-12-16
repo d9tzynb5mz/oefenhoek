@@ -4033,6 +4033,49 @@ if (isSite) {
   }
   try { navigator.storage?.persist?.().catch(() => {}); } catch {}
 }
+// ── Mise à jour automatique (déc. 2026) ──
+// Une app qu'on ne ferme jamais garde l'ancienne version en mémoire. À chaque retour dans l'app, on regarde sur le site
+// (sw.js) si une nouvelle version existe. Si oui, on recharge, mais seulement à un moment calme : pas d'exercice ni
+// d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
+// depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
+// Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
+const MAJ = { version: "dbc8416cc2c2", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
+function majCalm() {
+  if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done")) return false;   // exercice ou écran de fin
+  if (document.querySelector('[role="dialog"], .story, .novoice, #diag')) return false;
+  const a = document.activeElement;
+  return !(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
+}
+function majTried(v) {
+  try { const m = JSON.parse(localStorage.getItem(MAJ_KEY) || "null"); return m?.v === v && Date.now() - m.t < 15 * 60e3; } catch { return false; }
+}
+function majGo() {
+  if (!MAJ.next || !majCalm()) return false;
+  try { localStorage.setItem(MAJ_KEY, JSON.stringify({ v: MAJ.next, t: Date.now() })); } catch {}
+  MAJ.reload();
+  return true;
+}
+async function majCheck() {
+  if (!MAJ.site || !/^[0-9a-f]{12}$/.test(MAJ.version) || MAJ.busy || navigator.onLine === false) return false;
+  if (MAJ.next) return majGo();   // déjà vue au retour précédent, fichiers déjà prêts : tout de suite
+  MAJ.busy = true;
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+    const txt = await fetch("sw.js", { cache: "no-store", signal: ctl.signal }).then(r => r.ok ? r.text() : "").finally(() => clearTimeout(t));
+    const v = /const VERSION = "([0-9a-f]{12})"/.exec(txt)?.[1];
+    if (!v || v === MAJ.version || majTried(v)) return false;
+    // Les fichiers de l'app, redemandés au site (pas à la mémoire du téléphone) : le rechargement les trouvera à jour
+    const here = location.origin;
+    const urls = ["./", ...[...document.querySelectorAll("script[src], link[rel=stylesheet]")].map(e => e.src || e.href).filter(u => u.startsWith(here))];
+    await Promise.all(urls.map(u => fetch(u, { cache: "reload" }).catch(() => {})));
+    MAJ.next = v;
+    return majGo();
+  } catch { return false; } finally { MAJ.busy = false; }
+}
+document.addEventListener("visibilitychange", () => { MAJ.touched = false; if (!document.hidden) majCheck(); });
+addEventListener("pageshow", e => { if (e.persisted) { MAJ.touched = false; majCheck(); } });
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { MAJ.touched = true; }, true);
 function installHelp() {
   if (standalone) return `<p class="note">Tu utilises l'app installée : elle marche aussi sans connexion.</p>`;
   const computer = inClaude
@@ -4178,5 +4221,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { check, canon, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }
