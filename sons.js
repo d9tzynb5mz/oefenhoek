@@ -204,6 +204,13 @@ window.SFX = (() => {
       [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, 1.25 + i * 0.07, 0.3, { vol: 0.04 }));
       voice(2.1, [[0, 300], [0.12, 330]], "u", 0.3); voice(2.25, [[0, 380], [0.5, 520], [0.62, 480]], "e", 0.3); voice(2.7, [[0, 520], [0.3, 470]], "a", 0.28);
     },
+    // Moeke juf (choisis le 16 décembre sur la maquette) : le « Hmm ? » soupçonneux de la fenêtre de départ, son ricanement
+    // si l'on recule, et ses réactions aux bonnes réponses, après le ding (0,33 s), qui vont avec sa phrase
+    examDoubt() { voice(0, [[0, 200], [0.18, 188], [0.5, 268]], "m", 0.42); },
+    examHaha() { voice(0, [[0, 340], [0.13, 310]], "a", 0.34); voice(0.2, [[0, 320], [0.2, 255]], "a", 0.34); },
+    jufHmhm() { voice(0.33, [[0, 205], [0.16, 192]], "m", 0.44); voice(0.57, [[0, 218], [0.34, 172]], "m", 0.44); },
+    jufMwoah() { voice(0.33, [[0, 185], [0.1, 200]], "m", 0.4); voice(0.42, [[0, 200], [0.18, 248], [0.42, 214], [0.58, 186]], "o", 0.36); voice(0.88, [[0, 200], [0.28, 170]], "a", 0.3); },
+    jufHmpf() { voice(0.33, [[0, 245], [0.15, 168]], "m", 0.46); noise(0.47, 0.12, { vol: 0.14, freq: 1700, q: 0.7, a: 0.004 }); },
     examFail() {
       [[0, 0], [0.4, -1], [0.8, -2]].forEach(([at, n]) => brass(233.1 * semi(n), at, 0.36, { vol: 0.11 }));
       brass(233.1 * semi(-3), 1.2, 1.3, { vol: 0.11, vib: 9, to: 233.1 * semi(-4) });

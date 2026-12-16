@@ -271,7 +271,7 @@ if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.addEventListener
 // Les sons (sons.js) : réponse juste ou fausse, plante arrosée, entrée dans un lieu. Coupables dans les réglages (sur cet appareil).
 const sfx = (name, ...a) => !!window.SFX?.play(name, ...a);
 if (window.SFX) SFX.on = state.sons !== false;
-let sfxRun = 0, sayTimer = 0, sayAfter = 0, examSfx = false;   // sayAfter : la question attend la fin d'un son d'examen avant de lire le mot ; examSfx : sons de l'examen pendant l'examen   // bonnes réponses d'affilée (le son monte) ; lecture de la réponse qui attend la fin du son
+let sfxRun = 0, sayTimer = 0, sayAfter = 0, examSfx = false, jufSnd = null;   // jufSnd : la réaction de Moeke juf à la bonne réponse qu'on vient de donner [son, durée en ms]   // sayAfter : la question attend la fin d'un son d'examen avant de lire le mot ; examSfx : sons de l'examen pendant l'examen   // bonnes réponses d'affilée (le son monte) ; lecture de la réponse qui attend la fin du son
 const hush = () => clearTimeout(sayTimer);
 // Pas de voix néerlandaise sur l'appareil (fréquent sur Android tant qu'on ne l'a pas téléchargée) : le son ne démarre pas.
 // Une petite bulle le dit, une fois par ouverture de l'app, avec le chemin vers le guide de Réglages.
@@ -2337,6 +2337,48 @@ function startDaily() {
   else practice("plant", "all");
 }
 // L'examen du watertoren : 20 questions sur ce que tu as déjà vu, pas de deuxième chance, une tentative par jour
+// Avant l'examen, Moeke juf se méfie (idée du 16 décembre) : une phrase taquine au hasard, puis « Ik durf! » lance l'examen,
+// ou « Nog even oefenen » : elle ricane, et l'examen du jour reste disponible (il ne compte qu'une fois commencé).
+const JUF_DEUR = [
+  ["Ben je wel zeker dat je het niveau hebt?", "Tu es bien sûr·e d'avoir le niveau ?"],
+  ["Wat een lef om hier te komen! Ik hoop dat je me niet teleurstelt.", "Quelle audace de venir ici ! J'espère que tu ne me décevras pas."],
+  ["Heb je je huiswerk gemaakt? We gaan het zien…", "Tu as fait tes devoirs ? On va voir ça…"],
+  ["Je komt toch niet spieken, hé?", "Tu ne viens pas tricher, hein ?"],
+  ["Nog een kandidaat… De vorige zit nog altijd te wenen.", "Encore quelqu'un… Le précédent pleure encore."],
+  [`${["Nul", "Een", "Twee", "Drie", "Vier", "Vijf", "Zes", "Zeven", "Acht", "Negen", "Tien", "Elf", "Twaalf", "Dertien", "Veertien", "Vijftien", "Zestien", "Zeventien", "Achttien", "Negentien", "Twintig"][EXAM_N] || EXAM_N} vragen, ${["geen", "één", "twee", "drie", "vier", "vijf", "zes"][EXAM_ERRS] || EXAM_ERRS} fouten. Geen enkele meer. Begrepen?`,
+    `${EXAM_N === 20 ? "Vingt" : EXAM_N} questions, ${EXAM_ERRS === 4 ? "quatre" : EXAM_ERRS} erreurs. Pas une de plus. Compris ?`],
+];
+const JUF_TERUG = ["Dat dacht ik al… Tot straks!", "C'est bien ce que je pensais… À tout à l'heure !"];
+let jufLast = -1;
+function examDoor() {
+  const st = examState();
+  if ((st !== "ready" && st !== "full") || document.querySelector(".jufpop")) return;
+  let i = Math.floor(Math.random() * JUF_DEUR.length);
+  if (i === jufLast) i = (i + 1) % JUF_DEUR.length;   // pas deux fois de suite la même phrase
+  jufLast = i;
+  const [nl, fr] = JUF_DEUR[i];
+  const box = document.createElement("div");
+  box.className = "jufpop"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Moeke Tulp, avant l'examen");
+  box.innerHTML = `<div class="jp-card"><p class="jp-kicker">De watertoren · het examen</p><div class="jp-hero">${moekeSVG("strict")}</div>
+    <div class="jp-bubble"><p class="nl">${esc(nl)}</p><p class="fr">${esc(fr)}</p></div>
+    <div class="jp-btns"><button class="cta" id="jp-go">Ik durf!</button><button class="ghost" id="jp-no">Nog even oefenen</button></div></div>`;
+  document.body.append(box);
+  sfx("examDoubt");
+  const close = () => { removeEventListener("keydown", onKey, true); box.classList.add("out"); setTimeout(() => box.remove(), 230); };
+  const back = () => {
+    if (box.classList.contains("leaving")) return;
+    box.classList.add("leaving"); sfx("examHaha");
+    box.querySelector(".jp-bubble").innerHTML = `<p class="nl">${esc(JUF_TERUG[0])}</p><p class="fr">${esc(JUF_TERUG[1])}</p>`;
+    box.querySelector(".jp-hero").innerHTML = moekeSVG("tease");
+    box.querySelector(".jp-btns").remove();
+    setTimeout(close, 1700);
+  };
+  const onKey = e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); back(); } };
+  addEventListener("keydown", onKey, true);
+  box.querySelector("#jp-go").onclick = () => { close(); startExam(); };
+  box.querySelector("#jp-no").onclick = back;
+  box.querySelector("#jp-go").focus({ preventScroll: true });
+}
 function startExam() {
   const st = examState();
   if (st !== "ready" && st !== "full") return;
@@ -2553,6 +2595,8 @@ function runSession(queue, pool, again, back, opts = {}) {
       if (opts.exam) {
         state.exams[todayKey()] = ok;
         if (result !== true) { errs++; failed = errs > EXAM_ERRS; const lv = document.getElementById("lives"); if (lv) lv.outerHTML = livesBox(errs, true); }
+        // Son petit son va avec sa phrase : « Hm-hm » (pas mal), « Mwoah… » (trop facile), « Hmpf ! » (pas fini / réussi)
+        if (result === true) jufSnd = ok === EXAM_PASS ? ["jufHmpf", 650] : [["jufHmhm", 950], ["jufMwoah", 1200], ["jufHmpf", 650]][(ok - 1) % JUF.ok.length];
         say = result === true ? ["doubt", "", ok === EXAM_PASS ? JUF.passed : JUF.ok[(ok - 1) % JUF.ok.length]]
           : failed ? ["tease", "", JUF.failed] : ["tss", "", JUF.left[EXAM_ERRS - errs]];
         if (failed) setTimeout(() => { const nx = document.getElementById("next"); if (nx) nx.textContent = "Voir le résultat"; });
@@ -2676,7 +2720,10 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
       ${q.explication ? `<div class="fb-expl">${esc(q.explication)}</div>` : ""}
       <div class="row"><button class="cta" id="next">Continuer</button></div>`;
     // La voix lit la réponse juste après le petit son, pour qu'ils ne se chevauchent pas
-    if (sounded && q.say) sayTimer = setTimeout(() => speak(q.say), sounded && examSfx && result !== true ? 1300 : 280); else speak(q.say);
+    // À l'examen, Moeke réagit à une bonne réponse juste après le ding : la voix attend qu'elle ait fini
+    const juf = examSfx && result === true && sounded && jufSnd && sfx(jufSnd[0]) ? jufSnd[1] : 0;
+    jufSnd = null;
+    if (sounded && q.say) sayTimer = setTimeout(() => speak(q.say), juf ? juf + 150 : examSfx && result !== true ? 1300 : 280); else speak(q.say);
     const nx = document.getElementById("next");
     nx.onclick = onNext; nx.focus({ preventScroll: true });
     (document.getElementById("sb") || fb).scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -3356,7 +3403,7 @@ function watertoren() {
       </ol>
       <p class="tw-week">Tes 7 derniers jours</p>
       ${dropsRow(Array.from({ length: 7 }, (_, j) => addDays(nu(), j - 6)))}</section>`);
-  document.getElementById("tw-start")?.addEventListener("click", startExam);
+  document.getElementById("tw-start")?.addEventListener("click", examDoor);
   document.getElementById("tw-water")?.addEventListener("click", startDaily);
 }
 
@@ -4114,5 +4161,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }
