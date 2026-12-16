@@ -120,6 +120,40 @@ window.SFX = (() => {
     mix.connect(g); g.connect(out); o.start(t); l.start(t); o.stop(t + end + 0.05); l.stop(t + end + 0.05);
   }
   const semi = n => 2 ** (n / 12);
+  // ── Le « blabla » de Moeke dans son histoire (version A, choisie le 16 décembre) ──
+  // Des syllabes de sa voix (une dent de scie filtrée par deux formants), autant que la bulle est longue.
+  // Une question monte à la fin, une exclamation est plus enjouée ; le même texte donne toujours le même blabla.
+  // Un nouveau blabla coupe le précédent (on a changé de page avant la fin).
+  let talkNodes = [];
+  const talkStop = () => { talkNodes.forEach(n => { try { n.stop(); } catch {} }); talkNodes = []; };
+  function syl(t, f0, f1, d, vowel, vol) {
+    const F = { o: [450, 800], a: [750, 1200], e: [420, 1900], u: [330, 850], i: [300, 2200] }[vowel];
+    const o = ctx.createOscillator(), g = ctx.createGain(), mix = ctx.createGain();
+    talkNodes.push(o);
+    o.type = "sawtooth"; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + d);
+    F.forEach((ff, i) => { const b = ctx.createBiquadFilter(), bg = ctx.createGain(); b.type = "bandpass"; b.frequency.value = ff; b.Q.value = 6; bg.gain.value = i ? 0.45 : 1; o.connect(b); b.connect(bg); bg.connect(mix); });
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.setValueAtTime(vol, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    mix.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.03);
+  }
+  // Rend le blabla d'un texte et renvoie sa durée (en secondes)
+  function blabla(text) {
+    talkStop();
+    let h = 2166136261;
+    for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
+    const end = text.trim().slice(-1), n = Math.max(3, Math.min(8, Math.round(text.length / 9)));
+    const VOW = ["a", "e", "o", "u", "a", "i", "o"], STEPS = [0, 2, 4, 5, 7, 4, 2], base = 255, vol = 0.45;
+    const t0 = now() + 0.02;
+    let t = t0, pitch = 0;
+    for (let k = 0; k < n; k++) {
+      pitch = Math.max(-3, Math.min(7, pitch + STEPS[Math.floor(r() * STEPS.length)] * (r() < .5 ? -1 : 1) * .5));
+      const f = base * 2 ** ((pitch + (end === "!" ? 2 : 0)) / 12), last = k === n - 1, d = 0.12 * (last ? 1.7 : 0.85 + r() * 0.4);
+      const f1 = last ? f * (end === "?" ? 1.35 : end === "!" ? 0.85 : 0.8) : f * (r() < .5 ? 1.04 : .97);
+      syl(t, f, f1, d, VOW[Math.floor(r() * VOW.length)], vol);
+      t += d + 0.035 + (r() < .18 ? 0.07 : 0);   // de temps en temps une petite pause, comme entre deux mots
+    }
+    return t - t0;
+  }
 
   // ── Les sons de l'app ──
   const S = {
@@ -198,6 +232,13 @@ window.SFX = (() => {
       if (on) pause.then(() => ctx.resume()).catch(() => {});
       else if (ctx.state === "running") pause = ctx.suspend().catch(() => {});
     },
+    // Le blabla de Moeke : renvoie sa durée, ou 0 s'il ne peut pas jouer maintenant (sons coupés,
+    // ou l'iPhone attend encore un premier toucher : on ne le garde pas pour plus tard)
+    talk(text) {
+      if (!ready() || ctx.state !== "running") return 0;
+      try { return blabla(String(text || "")); } catch { return 0; }
+    },
+    talkStop() { if (ctx) talkStop(); },
     // Joue un son ; renvoie true s'il a pu être joué (sons activés et audio disponible)
     play(name, ...args) {
       if (!S[name] || !ready()) return false;

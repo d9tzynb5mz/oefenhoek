@@ -1204,3 +1204,8 @@ body.in-sess .novoice { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 12p
 @keyframes lf-note { 0% { transform: translate(0, 0) rotate(0) scale(.6); opacity: 0; } 15% { opacity: 1; }
   100% { transform: translate(var(--x), -190px) rotate(var(--r)) scale(1.1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lesfeest, .lf-card, .lf-dancer, .lf-card.party .lf-dancer, .lf-title span span, .lf-bubble, .lf-notes i { animation: none !important; } .lf-notes { display: none; } }
+
+/* Moeke parle (son « blabla » dans son histoire) : elle se balance un peu */
+.st-hero .moeke.talk { transform-origin: 50% 100%; animation: mk-talk .16s ease-in-out infinite alternate; }
+@keyframes mk-talk { from { transform: scale(1, 1); } to { transform: scale(1.02, .975) translateY(1px); } }
+@media (prefers-reduced-motion: reduce) { .st-hero .moeke.talk { animation: none; } }

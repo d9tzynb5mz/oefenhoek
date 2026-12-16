@@ -755,7 +755,7 @@ function storyScreens() {
   ];
   return S.filter(Boolean);
 }
-let storyAt = -1, storyList = [];
+let storyAt = -1, storyList = [], talkTimer = 0;
 // Au premier lancement, pas de « Passer » : l'accueil montre l'installation, la voix et la sauvegarde.
 // Revue depuis Réglages (again = true), elle se passe.
 function openStory(again = false) {
@@ -794,6 +794,12 @@ function renderStory(anim = true) {
   if (S.id === "naam") bindStoryName(el);
   body.classList.remove("in");
   if (anim) { void body.offsetWidth; body.classList.add("in"); body.scrollTop = 0; }
+  // Le « blabla » de Moeke à chaque nouvelle page (idée du 16 décembre) : elle se balance un peu pendant qu'elle parle
+  if (anim) {
+    const len = window.SFX?.talk?.(nl) || 0, mk = body.querySelector(".st-hero .moeke");
+    clearTimeout(talkTimer);
+    if (len && mk) { mk.classList.add("talk"); talkTimer = setTimeout(() => mk.classList.remove("talk"), len * 1000); }
+  }
   el.querySelector(".st-back").hidden = storyAt === 0;
   el.querySelector(".st-next").innerHTML = last ? esc(S.last) : ST_NEXT;
 }
@@ -807,6 +813,7 @@ function bindStoryName(el) {
   el.querySelector("#st-noname").onclick = () => { setMyName(""); el.querySelector(".st-next").click(); };
 }
 function closeStory(finished = false) {
+  window.SFX?.talkStop?.();
   const el = document.querySelector(".story");
   if (!el) return;
   stopSpeech();
