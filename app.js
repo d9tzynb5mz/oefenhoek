@@ -2430,7 +2430,7 @@ function makeQuestion(it, pool, exam = false) {
       prompt: `<span class="dictee"><button class="ghost" data-say="${esc(it.nl)}">${ICON.speak}Réécouter</button><button class="ghost" data-say="${esc(it.nl)}" data-slow="1" aria-label="Écouter plus lentement">${ICON.speak}Plus lent</button></span>` };
     if (nlVoice && (box === 1 || (box >= 2 && Math.random() < 0.25))) return dictee;
     if (box >= 2) return { type: "write", it, label: "Traduis en néerlandais", prompt: esc(frQ(it.fr)), answers: [it.nl, ...(it.alt || [])], show: withNote(it.nl, it), say: it.nl };
-    return { type: "order", it, label: "Remets la phrase dans l'ordre", prompt: esc(frQ(it.fr)), answer: it.nl, show: withNote(it.nl, it), say: it.nl };
+    return { type: "order", it, label: "Remets la phrase dans l'ordre", prompt: esc(frQ(it.fr)), answer: it.nl, answers: orderAnswers(it), show: withNote(it.nl, it), say: it.nl };
   }
   if (it.kind === "trou") {
     const full = it.phrase.replace("___", it.reponse);
@@ -2821,7 +2821,8 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
     document.getElementById("go").onclick = () => {
       if (answered || !built.children.length) return;
       document.getElementById("go").disabled = true; document.getElementById("reset").disabled = true;
-      finish(norm([...built.children].map(b => b.textContent).join(" ")) === norm(q.answer));
+      const mine = norm([...built.children].map(b => b.textContent).join(" "));
+      finish((q.answers || [q.answer]).some(a => norm(a) === mine));
     };
   }
 }
@@ -2842,6 +2843,14 @@ function isProperName(w) {
     }
   }
   return properNames.has(w);
+}
+// Les ordres acceptés : la phrase de la leçon, et ses autres formes (alt) faites exactement des mêmes étiquettes
+// (« Volgend jaar wordt het huis verbouwd. » pour « Het huis wordt volgend jaar verbouwd. ») ; une autre forme
+// qui change de mots ne vaut que pour « Traduis en néerlandais ».
+const tileKey = s => orderTiles(s).map(norm).sort().join(" ");
+function orderAnswers(it) {
+  const key = tileKey(it.nl);
+  return [it.nl, ...(it.alt || []).filter(a => tileKey(a) === key)];
 }
 function orderTiles(sentence) {
   const toks = sentence.split(/\s+/).filter(Boolean);
@@ -4161,5 +4170,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }

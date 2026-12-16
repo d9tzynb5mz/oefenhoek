@@ -60,15 +60,15 @@ window.LESSONS = [
     phrases: [
       { nl: "Het is me gelijk.", fr: "Ça m'est égal." },
       { nl: "Dat klopt.", fr: "C'est exact." },
-      { nl: "Daar ben ik het mee eens.", fr: "Je suis d'accord avec ça." },
-      { nl: "Daar ga ik niet mee akkoord.", fr: "Je ne suis pas d'accord avec ça." },
+      { nl: "Daar ben ik het mee eens.", fr: "Je suis d'accord avec ça.", alt: ["Ik ben het daarmee eens."] },
+      { nl: "Daar ga ik niet mee akkoord.", fr: "Je ne suis pas d'accord avec ça.", alt: ["Ik ga daar niet mee akkoord."] },
       { nl: "Wat vind jij daarvan?", fr: "Qu'est-ce que tu en penses ?" },
       { nl: "Kunt u dat herhalen, alstublieft?", fr: "Pouvez-vous répéter, s'il vous plaît ?" },
       { nl: "Wanneer heb je je rijbewijs behaald?", fr: "Quand as-tu obtenu ton permis ?" },
       { nl: "In 2021 ben ik alleen gaan wonen.", fr: "En 2021, je suis allé vivre seul.", alt: ["Ik ben in 2021 alleen gaan wonen."] },
-      { nl: "Ik woon graag in België, omdat ik hier veel vrienden heb.", fr: "J'aime vivre en Belgique parce que j'ai beaucoup d'amis ici." },
+      { nl: "Ik woon graag in België, omdat ik hier veel vrienden heb.", fr: "J'aime vivre en Belgique parce que j'ai beaucoup d'amis ici.", alt: ["Omdat ik hier veel vrienden heb, woon ik graag in België."] },
       { nl: "Ik zou graag in een andere stad willen wonen.", fr: "J'aimerais bien habiter dans une autre ville." },
-      { nl: "Toen ik naar België kwam, sprak ik geen Nederlands.", fr: "Quand je suis arrivé en Belgique, je ne parlais pas néerlandais." },
+      { nl: "Toen ik naar België kwam, sprak ik geen Nederlands.", fr: "Quand je suis arrivé en Belgique, je ne parlais pas néerlandais.", alt: ["Ik sprak geen Nederlands toen ik naar België kwam."] },
       { nl: "Ik ben met de trein naar Antwerpen gegaan.", fr: "Je suis allé à Anvers en train.", alt: ["Ik ben naar Antwerpen gegaan met de trein."] },
       { nl: "We hebben de hele namiddag in het park gewandeld.", fr: "Nous nous sommes promenés tout l'après-midi dans le parc.", alt: ["We hebben in het park de hele namiddag gewandeld."] }
     ],
@@ -206,7 +206,7 @@ window.LESSONS = [
       { nl: "Mijn bus had panne.", fr: "Mon bus est tombé en panne." },
       { nl: "Je zou vroeger kunnen opstaan.", fr: "Tu pourrais te lever plus tôt." },
       { nl: "Ik wilde de trein nemen, maar er was een staking.", fr: "Je voulais prendre le train, mais il y avait une grève." },
-      { nl: "Eerst vond ik mijn sleutels niet.", fr: "D'abord, je ne trouvais pas mes clés." },
+      { nl: "Eerst vond ik mijn sleutels niet.", fr: "D'abord, je ne trouvais pas mes clés.", alt: ["Ik vond mijn sleutels eerst niet.", "Ik vond eerst mijn sleutels niet."] },
       { nl: "Ik ben te laat, omdat ik de bus gemist heb.", fr: "Je suis en retard parce que j'ai raté le bus." }
     ],
     trous: [
