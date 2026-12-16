@@ -26,6 +26,7 @@ state.mode ??= "sun";        // sun (lever / coucher du soleil) | auto (comme l'
 if (!state.modeSun) { state.mode = "sun"; state.modeSun = 1; }
 state.seenLessons ??= state.seen || []; delete state.seen;
 state.selected ??= [];
+state.feest ??= { n: 0, voor: "", tijd: "" };   // la fête du jour de cours : combien de fois (pour l'ordre des messages), et le dernier jour vu avant / pendant le cours
 state.les ??= {};            // jeudi -> présent au cours (true / false)
 state.exams ??= {};          // date -> score à l'examen du watertoren
 state.gifts ??= [];          // « jour|plante » : engrais donnés
@@ -4010,10 +4011,76 @@ function drawIcon() {
   return c.toDataURL("image/png");
 }
 
+// ═════════════════════════ La fête du jour de cours (idée du 16 décembre) ═════════════════════════
+// Un jeudi de cours, à la première ouverture : les plantes attendent en se trémoussant ; « Joepie! » lance la musique,
+// la grande danse et leur message (l'iPhone ne joue aucun son avant un toucher : d'où le bouton).
+// Avant 17u30 : un des trois messages, l'un après l'autre de semaine en semaine. De 17u30 à la fin du cours : « Het is zover! ».
+// Après le cours : rien (la question « Tu étais au cours ? » prend le relais).
+const FEEST_VOOR = [
+  ["Joepie, eindelijk lesdag!", "Christineke, we komen eraan!", "Youpi, enfin le jour du cours ! Christine, on arrive !"],
+  ["Vandaag is het lesdag!", "Christineke, we zijn er klaar voor!", "Aujourd'hui, c'est le jour du cours ! Christine, on est prêts !"],
+  ["Eindelijk donderdag!", "Vanavond zien we Christineke terug!", "Enfin jeudi ! Ce soir, on revoit Christine !"],
+];
+const FEEST_TIJD = ["Het is zover!", "Veel plezier met Christineke!", "Ça y est ! Amuse-toi bien avec Christine !"];
+const FEEST_FROM = [17, 30];
+// La fête à montrer maintenant (ou null) : { k: le jour, tijd: c'est l'heure du cours }
+function feestNu() {
+  const t = nu(), k = dayKey(t);
+  if (!isLesDay(t) || t >= atTime(t, LES.end)) return null;
+  const tijd = t >= atTime(t, FEEST_FROM);
+  return (tijd ? state.feest.tijd : state.feest.voor) === k ? null : { k, tijd };
+}
+function feestPopup() {
+  if (!state.story || inSession || document.hidden || document.querySelector(".story, .lesfeest")) return;
+  const f = feestNu(); if (!f) return;
+  const t = nu(), [title, nl, fr] = f.tijd ? FEEST_TIJD : FEEST_VOOR[state.feest.n % FEEST_VOOR.length];
+  if (f.tijd) state.feest.tijd = f.k; else { state.feest.voor = f.k; state.feest.n++; }
+  save();
+  const kicker = !f.tijd ? `Donderdag · les om ${hm(LES.start)}` : t < atTime(t, LES.start) ? `Donderdag · de les begint om ${hm(LES.start)}` : "Donderdag · de les is bezig";
+  const alive = life().alive;
+  const dancers = alive.length ? alive.map((p, i) => `<div class="lf-dancer" style="--i:${i}">${mascotOf(p, "happy")}${p.name ? `<span class="lf-name">${esc(p.name)}</span>` : ""}</div>`).join("")
+    : `<div class="lf-dancer moeke" style="--i:0">${moekeSVG("talk")}<span class="lf-name">Moeke Tulp</span></div>`;
+  let k = 0;
+  const letters = title.split(" ").map(w => `<span class="w">${[...w].map(c => `<span style="--k:${k++}">${esc(c)}</span>`).join("")}</span>`).join(" ");
+  const box = document.createElement("div");
+  box.className = "lesfeest"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "lf-t");
+  box.innerHTML = `<div class="lf-card"><div class="lf-notes" aria-hidden="true"></div>
+    <p class="lf-kicker">${kicker}</p><h2 class="lf-title" id="lf-t" aria-label="${esc(title)}">${letters}</h2>
+    <div class="lf-stage" aria-hidden="true">${dancers}</div>
+    <div class="lf-bubble" hidden><p class="nl">${esc(nl)}</p><p class="fr">${esc(fr)}</p></div>
+    <button class="cta" id="lf-go">🎉 Joepie!</button></div>`;
+  document.body.append(box);
+  const card = box.firstElementChild, btn = box.querySelector("#lf-go"), notes = box.querySelector(".lf-notes");
+  const close = () => {
+    removeEventListener("keydown", onKey, true);
+    box.classList.add("out"); setTimeout(() => box.remove(), 260);
+  };
+  const onKey = e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  addEventListener("keydown", onKey, true);
+  btn.onclick = () => {
+    if (card.classList.contains("party")) return close();
+    card.classList.add("party");
+    box.querySelector(".lf-bubble").hidden = false;
+    btn.textContent = f.tijd ? "Dank je!" : "Allee, op naar de les!";
+    sfx("feest");
+    const COL = ["#e5534b", "#f6a23a", "#5aa469", "#a98be0", "#3d8fd1"];
+    for (let n = 0; n < 14; n++) setTimeout(() => {
+      if (!box.isConnected) return;
+      const i = document.createElement("i"); i.textContent = "♪♫♬♩"[n % 4];
+      i.style.cssText = `left:${12 + Math.random() * 76}%;color:${COL[n % COL.length]};--x:${(Math.random() - .5) * 80}px;--r:${(Math.random() - .5) * 60}deg`;
+      notes.append(i); setTimeout(() => i.remove(), 2500);
+    }, 150 + n * 260);
+  };
+  btn.focus({ preventScroll: true });
+}
+
 // ═════════════════════════ Démarrage ═════════════════════════
 initPlant();
 go(location.hash.slice(1) || "plant", false);
 if (!state.story || QS.get("histoire") !== null) setTimeout(openStory, 250);   // l'histoire de Moeke Tulp, une fois
+else setTimeout(feestPopup, 600);   // un jeudi de cours : la fête des plantes
+// L'app laissée ouverte et qui revient au premier plan : peut-être le jeudi, ou déjà l'heure du cours
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(feestPopup, 500); });
 connect();
 // Pour le test automatique (outils/test-app.html, lancé avant chaque publication) : un accès aux rouages de l'app
 // ── Diagnostic de la voix (page cachée : l'adresse de l'app suivie de ?diag) ──
@@ -4040,5 +4107,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }

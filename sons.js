@@ -174,6 +174,17 @@ window.SFX = (() => {
       [[0, 0], [0.4, -1], [0.8, -2]].forEach(([at, n]) => brass(233.1 * semi(n), at, 0.36, { vol: 0.11 }));
       brass(233.1 * semi(-3), 1.2, 1.3, { vol: 0.11, vib: 9, to: 233.1 * semi(-4) });
     },
+    // La fête du jour de cours : un petit air de marimba à 120 battements par minute, comme les pas de danse des plantes
+    // (choisi le 16 décembre sur la maquette : version A)
+    feest() {
+      const b = 0.25, mar = (f, at, d, vol) => { tone(f, at, d, { vol }); tone(f * 4, at, 0.06, { vol: vol * 0.35 }); tone(f * 10, at, 0.02, { vol: vol * 0.15 }); };
+      const N = { C3: 130.8, F3: 174.6, G3: 196, A3: 220, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
+      [["C5", 0], ["E5", 1], ["G5", 2], ["C6", 3], ["A5", 4], ["G5", 5], ["E5", 6], ["G5", 7], ["F5", 8], ["A5", 9], ["G5", 10], ["E5", 11], ["D5", 12], ["G5", 13], ["C6", 14]]
+        .forEach(([n, i]) => mar(N[n], i * b, i === 14 ? 1.2 : 0.4, i === 14 ? 0.26 : 0.2));
+      [["C3", 0], ["G3", 2], ["A3", 4], ["G3", 6], ["F3", 8], ["G3", 10], ["G3", 12], ["C3", 14]].forEach(([n, i]) => mar(N[n], i * b, 0.5, 0.2));
+      [0, 4, 8, 12].forEach(i => tone(2600, i * b + 0.02, 0.05, { vol: 0.05, type: "triangle" }));   // un petit « tchik » sur les temps
+      [N.E6, N.G6, N.C6 * 2].forEach((f, i) => tone(f, 14 * b + 0.12 + i * 0.07, 0.35, { vol: 0.05 }));   // les étincelles de la fin
+    },
     // Pour le bouton « Écouter » des réglages
     demo() { S.ok(); setTimeout(() => ctx && S.ko(), 550); setTimeout(() => ctx && S.water(), 1250); },
   };
