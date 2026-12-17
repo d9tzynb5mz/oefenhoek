@@ -64,7 +64,7 @@ window.LESSONS = [
       { nl: "Daar ga ik niet mee akkoord.", fr: "Je ne suis pas d'accord avec ça.", alt: ["Ik ga daar niet mee akkoord.", "Daar ben ik het niet mee eens.", "Ik ben het daar niet mee eens."] },
       { nl: "Wat vind jij daarvan?", fr: "Qu'est-ce que tu en penses ?", alt: ["Wat vind je daarvan?"] },
       { nl: "Kunt u dat herhalen, alstublieft?", fr: "Pouvez-vous répéter, s'il vous plaît ?", alt: ["Kunt u dat alstublieft herhalen?"] },
-      { nl: "Wanneer heb je je rijbewijs behaald?", fr: "Quand as-tu obtenu ton permis ?", alt: ["Wanneer heb jij je rijbewijs behaald?", "Wanneer heb je je rijbewijs gehaald?"] },
+      { nl: "Wanneer heb je je rijbewijs behaald?", fr: "Quand as-tu obtenu ton permis ?", alt: ["Wanneer heb jij je rijbewijs behaald?", "Wanneer heb je je rijbewijs gehaald?", "Wanneer heb jij je rijbewijs gehaald?"] },
       { nl: "In 2021 ben ik alleen gaan wonen.", fr: "En 2021, je suis allé vivre seul.", alt: ["Ik ben in 2021 alleen gaan wonen."] },
       { nl: "Ik woon graag in België, omdat ik hier veel vrienden heb.", fr: "J'aime vivre en Belgique parce que j'ai beaucoup d'amis ici.", alt: ["Omdat ik hier veel vrienden heb, woon ik graag in België."] },
       { nl: "Ik zou graag in een andere stad willen wonen.", fr: "J'aimerais bien habiter dans une autre ville.", alt: ["Ik zou graag in een andere stad wonen."] },
@@ -204,7 +204,7 @@ window.LESSONS = [
       { nl: "Ik heb het druk.", fr: "J'ai beaucoup à faire." },
       { nl: "Ik stond een half uur in de file.", fr: "J'étais coincé une demi-heure dans les bouchons." },
       { nl: "Mijn bus had panne.", fr: "Mon bus est tombé en panne." },
-      { nl: "Je zou vroeger kunnen opstaan.", fr: "Tu pourrais te lever plus tôt." },
+      { nl: "Je zou vroeger kunnen opstaan.", fr: "Tu pourrais te lever plus tôt.", alt: ["Jij zou vroeger kunnen opstaan."] },
       { nl: "Ik wilde de trein nemen, maar er was een staking.", fr: "Je voulais prendre le train, mais il y avait une grève.", alt: ["Ik wou de trein nemen, maar er was een staking."] },
       { nl: "Eerst vond ik mijn sleutels niet.", fr: "D'abord, je ne trouvais pas mes clés.", alt: ["Ik vond mijn sleutels eerst niet.", "Ik vond eerst mijn sleutels niet."] },
       { nl: "Ik ben te laat, omdat ik de bus gemist heb.", fr: "Je suis en retard parce que j'ai raté le bus.", alt: ["Ik ben te laat, omdat ik de bus heb gemist."] }
@@ -317,10 +317,10 @@ window.LESSONS = [
       { nl: "Ik kan niet slapen.", fr: "Je n'arrive pas à dormir." },
       { nl: "Ik moet de hele tijd niezen.", fr: "Je n'arrête pas d'éternuer." },
       { nl: "Als ik koorts heb, blijf ik in bed.", fr: "Quand j'ai de la fièvre, je reste au lit.", alt: ["Ik blijf in bed als ik koorts heb.", "Als ik koorts heb, dan blijf ik in bed."], cours: "2026-12-10" },
-      { nl: "Wat doe jij als je keelpijn hebt?", fr: "Que fais-tu quand tu as mal à la gorge ?", alt: ["Wat doe je als je keelpijn hebt?"], cours: "2026-12-10" },
+      { nl: "Wat doe jij als je keelpijn hebt?", fr: "Que fais-tu quand tu as mal à la gorge ?", alt: ["Wat doe je als je keelpijn hebt?", "Wat doe jij als jij keelpijn hebt?", "Wat doe je als jij keelpijn hebt?"], cours: "2026-12-10" },
       { nl: "Als ik last heb van mijn rug, ga ik naar de kine.", fr: "Quand j'ai mal au dos, je vais chez le kiné.", alt: ["Als ik last van mijn rug heb, ga ik naar de kine.", "Ik ga naar de kine als ik last heb van mijn rug.", "Als ik rugpijn heb, ga ik naar de kine."], cours: "2026-12-10" },
       { nl: "Bijna niemand gaat naar de dokter als hij moet niezen.", fr: "Presque personne ne va chez le médecin quand il éternue.", alt: ["Bijna niemand gaat naar de dokter als hij niest."], cours: "2026-12-10" },
-      { nl: "Je zou iets kunnen innemen.", fr: "Tu pourrais prendre quelque chose (un médicament).", cours: "2026-12-10" }
+      { nl: "Je zou iets kunnen innemen.", fr: "Tu pourrais prendre quelque chose (un médicament).", alt: ["Jij zou iets kunnen innemen."], cours: "2026-12-10" }
     ],
     trous: [
       { phrase: "Ik heb ___ van een allergie.", reponse: "last", indice: "last hebben van", explication: "last hebben van = souffrir de, être gêné par." },
@@ -473,18 +473,18 @@ window.LESSONS = [
     ],
     phrases: [
       { nl: "Neem een tablet in met wat water.", fr: "Prends un comprimé avec un peu d'eau.", alt: ["Neem een tablet met wat water in.", "Neem een tablet in met een beetje water.", "Neem een tablet met een beetje water in."] },
-      { nl: "Je mag maximum drie tabletten per dag innemen.", fr: "Tu peux prendre maximum trois comprimés par jour.", alt: ["Je mag per dag maximum drie tabletten innemen.", "Je mag maximaal drie tabletten per dag innemen."] },
-      { nl: "Je moet de bruistablet eerst oplossen in water.", fr: "Tu dois d'abord dissoudre le comprimé effervescent dans de l'eau.", alt: ["Je moet de bruistablet eerst in water oplossen.", "Je moet eerst de bruistablet oplossen in water.", "Je moet eerst de bruistablet in water oplossen."] },
+      { nl: "Je mag maximum drie tabletten per dag innemen.", fr: "Tu peux prendre maximum trois comprimés par jour.", alt: ["Je mag per dag maximum drie tabletten innemen.", "Je mag maximaal drie tabletten per dag innemen.", "Jij mag maximum drie tabletten per dag innemen.", "Jij mag per dag maximum drie tabletten innemen.", "Jij mag maximaal drie tabletten per dag innemen."] },
+      { nl: "Je moet de bruistablet eerst oplossen in water.", fr: "Tu dois d'abord dissoudre le comprimé effervescent dans de l'eau.", alt: ["Je moet de bruistablet eerst in water oplossen.", "Je moet eerst de bruistablet oplossen in water.", "Je moet eerst de bruistablet in water oplossen.", "Jij moet de bruistablet eerst oplossen in water.", "Jij moet de bruistablet eerst in water oplossen.", "Jij moet eerst de bruistablet oplossen in water.", "Jij moet eerst de bruistablet in water oplossen."] },
       { nl: "Doe driemaal per dag een druppel in elk oog.", fr: "Mets une goutte dans chaque œil trois fois par jour.", alt: ["Doe drie keer per dag een druppel in elk oog."] },
       { nl: "Kinderen jonger dan twaalf jaar mogen deze tabletten niet innemen.", fr: "Les enfants de moins de douze ans ne peuvent pas prendre ces comprimés.", alt: ["Kinderen jonger dan 12 jaar mogen deze tabletten niet innemen."] },
       { nl: "Neem de antibiotica in tot ze op zijn.", fr: "Prends les antibiotiques jusqu'à ce qu'il n'y en ait plus.", alt: ["Neem de antibiotica tot ze op zijn."] },
       { nl: "Wablief? Kunt u dat herhalen, alstublieft?", fr: "Pardon ? Pouvez-vous répéter, s'il vous plaît ?", alt: ["Pardon? Kunt u dat herhalen, alstublieft?"] },
       { nl: "Daar ben ik het mee eens.", fr: "Je suis d'accord avec ça.", alt: ["Daar ga ik mee akkoord.", "Ik ben het daarmee eens.", "Ik ga daarmee akkoord."] },
       { nl: "Ik vind het gevaarlijk, want je weet niet of de informatie klopt.", fr: "Je trouve ça dangereux, car on ne sait pas si l'information est exacte.", alt: ["Ik vind het gevaarlijk, want je weet niet of de informatie juist is."] },
-      { nl: "Als je de bronnen kan controleren, is het volgens mij geen probleem.", fr: "Si tu peux vérifier les sources, ce n'est pas un problème, à mon avis.", alt: ["Als je de bronnen kunt controleren, is het volgens mij geen probleem.", "Als je de bronnen kan controleren, is het geen probleem volgens mij.", "Als je de bronnen kan controleren, dan is het volgens mij geen probleem.", "Als je de bronnen kunt controleren, is het geen probleem volgens mij.", "Als je de bronnen kunt controleren, dan is het volgens mij geen probleem."] },
+      { nl: "Als je de bronnen kan controleren, is het volgens mij geen probleem.", fr: "Si tu peux vérifier les sources, ce n'est pas un problème, à mon avis.", alt: ["Als je de bronnen kunt controleren, is het volgens mij geen probleem.", "Als je de bronnen kan controleren, is het geen probleem volgens mij.", "Als je de bronnen kan controleren, dan is het volgens mij geen probleem.", "Als je de bronnen kunt controleren, is het geen probleem volgens mij.", "Als je de bronnen kunt controleren, dan is het volgens mij geen probleem.", "Als jij de bronnen kan controleren, is het volgens mij geen probleem.", "Als jij de bronnen kunt controleren, is het volgens mij geen probleem.", "Als jij de bronnen kan controleren, is het geen probleem volgens mij.", "Als jij de bronnen kan controleren, dan is het volgens mij geen probleem.", "Als jij de bronnen kunt controleren, is het geen probleem volgens mij.", "Als jij de bronnen kunt controleren, dan is het volgens mij geen probleem."] },
       { nl: "Het is geen goed idee, omdat het angst veroorzaakt.", fr: "Ce n'est pas une bonne idée, parce que ça provoque de l'angoisse." },
       { nl: "Ik doe dat wanneer ik geen tijd heb om naar de dokter te gaan.", fr: "Je le fais quand je n'ai pas le temps d'aller chez le médecin.", alt: ["Ik doe dat als ik geen tijd heb om naar de dokter te gaan.", "Ik doe het wanneer ik geen tijd heb om naar de dokter te gaan.", "Ik doe het als ik geen tijd heb om naar de dokter te gaan."] },
-      { nl: "Wat vind jij? Vind jij dat ook?", fr: "Qu'en penses-tu ? Tu trouves aussi ?", alt: ["Wat vind je? Vind je dat ook?", "Wat vind jij ervan? Vind jij dat ook?", "Wat vind je ervan? Vind je dat ook?"] }
+      { nl: "Wat vind jij? Vind jij dat ook?", fr: "Qu'en penses-tu ? Tu trouves aussi ?", alt: ["Wat vind je? Vind je dat ook?", "Wat vind jij ervan? Vind jij dat ook?", "Wat vind je ervan? Vind je dat ook?", "Wat vind jij? Vind je dat ook?", "Wat vind je? Vind jij dat ook?", "Wat vind jij ervan? Vind je dat ook?", "Wat vind je ervan? Vind jij dat ook?"] }
     ],
     trous: [
       { phrase: "Je ___ maximum drie tabletten per dag innemen.", reponse: "mag", indice: "mogen · c'est permis", explication: "Une limite (maximum) : je mag … innemen. L'infinitif va à la fin." },

@@ -1466,10 +1466,14 @@ function lessonNo(d) {
   for (let x = fromKey(LES_START); dayKey(x) <= k; x = addDays(x, 1)) if (isLesDay(x)) n++;
   return n;
 }
-const lessonsDone = (t = nu()) => lessonNo(t) - (isLesDay(t) && t < atTime(t, LES.end) ? 1 : 0);
+// Où on en est : « Le dernier cours du 17 décembre était le 12e cours » (pendant le cours : celui de ce soir)
+const ordFr = n => n === 1 ? "1<sup>er</sup>" : `${n}<sup>e</sup>`;
 const lessonsLine = I => {
-  const n = lessonsDone(I.t), next = lessonNo(I.L.day);
-  return `<p class="streak les-count"><span class="lc-main">${STAR}<span><b>${n} cours</b> depuis le ${dateFr(fromKey(LES_START))}</span></span><span class="lc-next">${I.during ? "en ce moment" : "prochain"} : le ${next}<sup>e</sup></span></p>`;
+  const prev = prevLes(I.t), n = prev ? lessonNo(prev) : 0;
+  const txt = I.during ? `Le cours de ce soir est le <b>${ordFr(lessonNo(I.t))} cours</b>.`
+    : n ? `Le dernier cours du ${dateFr(prev)} était le <b>${ordFr(n)} cours</b>.`
+    : `Premier cours le jeudi ${dateFr(fromKey(LES_START))}.`;
+  return `<p class="streak les-count"><span class="lc-main">${STAR}<span>${txt}</span></span></p>`;
 };
 const streakLine = L => `<p class="streak"><span><b>${L.streak} jour${L.streak > 1 ? "s" : ""} d'affilée</b></span><span>record : ${Math.max(L.best, L.streak)}</span></p>`;
 
@@ -2488,7 +2492,9 @@ function makeQuestion(it, pool, exam = false) {
 }
 
 // Des formes toujours équivalentes (relecture du 16 décembre) : we = wij, me = mij, u hebt = u heeft, u kunt = u kan,
-// half uur = halfuur, wel eens = weleens. Pas je / jij (« je » peut aussi vouloir dire « ton » ou « te »).
+// half uur = halfuur, wel eens = weleens. Pas je / jij ni ze / zij ici (« je » peut aussi vouloir dire « ton », « te » ou
+// « on », « ze » des choses) : jij et zij sont acceptés comme sujet d'une personne par des formes « alt » écrites dans
+// les leçons (ajoutées le 17 décembre, relues par le relecteur flamand).
 // Sauf en dictée : on écrit ce qu'on entend.
 const SAME = [[/\bwij\b/g, "we"], [/\bmij\b/g, "me"], [/\bheeft u\b/g, "hebt u"], [/\bu heeft\b/g, "u hebt"], [/\bkan u\b/g, "kunt u"],
   [/\bu kan\b/g, "u kunt"], [/\bhalfuur\b/g, "half uur"], [/\bweleens\b/g, "wel eens"]];
@@ -4097,7 +4103,7 @@ if (isSite) {
 // d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
 // depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
 // Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
-const MAJ = { version: "ed7196dd1b7a", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ = { version: "277d450d6b34", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
 const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
 function majCalm() {
   if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done")) return false;   // exercice ou écran de fin
