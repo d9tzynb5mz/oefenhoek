@@ -878,6 +878,18 @@ const VAKANTIES = [
 ];
 // Jeudis fériés en dehors des congés
 const FEESTDAGEN = { "2027-11-11": ["Wapenstilstand", "Armistice"], "2028-05-25": ["Hemelvaart", "Ascension"] };
+// Les examens de la classe (annoncés par Christine), un jeudi de cours. lesson : la série « Réviser ».
+// Le compte à rebours s'affiche dans les KX_DAYS jours avant, jusqu'à la fin du cours le jour même.
+const EXAMENS = [{ day: "2027-01-21", fr: "l'examen écrit", wat: "lire, écouter, écrire · chapitres 1 à 3", lesson: "gram-examen" }];
+const KX_DAYS = 60, KX_N = 15;
+const PEN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 7l3 3M4 20h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+function klasExamen(t = nu()) {
+  for (const E of EXAMENS) {
+    const d = fromKey(E.day), dd = daysBetween(t, d);
+    if (dd >= 0 && dd <= KX_DAYS && !(dd === 0 && t >= atTime(d, LES.end))) return { ...E, d, dd, during: dd === 0 && t >= atTime(d, LES.start) };
+  }
+  return null;
+}
 const MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
 const MAAND_KORT = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -909,10 +921,20 @@ function lesInfo() {
   const hist = new Set(state.history.filter(h => h.total > 0).map(h => h.date));
   const days = Array.from({ length: 7 }, (_, k) => addDays(L.day, k - 6));
   const afterLes = t.getDay() === LES.weekday && isLesDay(t) && t >= atTime(t, LES.end);
-  return { t, L, dd, during, skipped, vakNow: vakantieOf(t), afterLes, hist, days, practised: days.filter(d => hist.has(dayKey(d))).length, target: 5 };
+  const kx0 = klasExamen(t), kx = kx0 && kx0.day === dayKey(L.day) ? kx0 : null;   // le prochain cours est l'examen
+  return { t, L, dd, during, skipped, vakNow: vakantieOf(t), afterLes, hist, days, practised: days.filter(d => hist.has(dayKey(d))).length, target: 5, kx };
 }
 function lesTexts(I) {
   const { L, dd, t } = I, v = I.vakNow;
+  if (I.kx) {
+    if (I.during) return ["Het examen is bezig", `tot ${hm(LES.end)}`, `Examen écrit en ce moment. Bonne chance !`];
+    if (dd === 0) {
+      const min = Math.ceil((L.start - t) / 60000);
+      return ["Vandaag examen", min <= 90 ? (min === 1 ? "over 1 minuut" : `over ${min} minuten`) : `om ${hm(LES.start)}`, `Aujourd'hui à ${hm(LES.start, 1)} : ${I.kx.fr}. Bonne chance !`];
+    }
+    if (dd === 1) return ["Morgen examen", `om ${hm(LES.start)}`, `Demain : ${I.kx.fr}. Dors bien, tu vas y arriver !`];
+    if (!v) return ["Volgende les: examen", `over ${dd} dagen`, `Prochain cours dans ${dd} jours : ${I.kx.fr}, le jeudi ${dateFr(L.day)}`];
+  }
   if (I.during) return ["De les is bezig", `tot ${hm(LES.end)}`, `Cours en ce moment, jusqu'à ${hm(LES.end, 1)}`];
   if (dd === 0) {
     const min = Math.ceil((L.start - t) / 60000);
@@ -930,6 +952,14 @@ function skipTexts(s) {
   const [a, b] = s, same = a.getMonth() === b.getMonth();
   return [`Geen les op ${same ? a.getDate() : dateNl(a)} en ${dateNl(b)} (${why[0]})`, `Pas de cours le ${same ? a.getDate() : dateFr(a)} ni le ${dateFr(b)} (${why[1]}).`];
 }
+// La bande de l'examen, sous la carte du prochain cours (Kalender)
+function kxStrip(I) {
+  const K = klasExamen(I.t);
+  if (!K || K.during) return "";
+  const nl = I.kx ? (K.dd === 0 ? "Veel succes vandaag!" : K.dd === 1 ? "Nog een laatste herhaling?" : "Klaar voor het examen?") : `Schriftelijk examen over ${K.dd} dagen`;
+  const fr = I.kx ? `${KX_N} questions sur les points de l'examen : als, omdat, zou kunnen, les temps.` : `${cap(K.fr)} le jeudi ${dateFr(K.d)} · ${K.wat}.`;
+  return `<div class="exam-strip"><span class="ex-i" aria-hidden="true">${PEN}</span><div><b>${esc(nl)}</b><span>${frNb(fr)}</span></div><button class="kx-go" data-kx="kalender">Réviser</button></div>`;
+}
 function lesCard(I, withStreak = true) {
   if (!I) return "";
   const d = I.L.day, [kicker, big, fr] = lesTexts(I), L = life();
@@ -940,9 +970,9 @@ function lesCard(I, withStreak = true) {
     days = Array.from({ length: 7 }, (_, k) => addDays(I.t, k - 6));
   }
   return `<section class="les-card" aria-label="Prochain cours et jours arrosés">
-    <div class="les-top"><div class="tear ${I.vakNow ? "off" : ""}" aria-hidden="true"><span class="m">${MAAND_KORT[d.getMonth()]}</span><b>${d.getDate()}</b><span class="d">${I.during ? "nu bezig" : `do · ${hm(LES.start)}`}</span></div>
+    <div class="les-top"><div class="tear ${I.vakNow ? "off" : ""}${I.kx ? " exam" : ""}" aria-hidden="true"><span class="m">${MAAND_KORT[d.getMonth()]}</span><b>${d.getDate()}</b><span class="d">${I.during ? "nu bezig" : I.kx ? "examen" : `do · ${hm(LES.start)}`}</span></div>
       <div><p class="les-kicker">${esc(kicker)}</p><p class="les-big">${esc(big)}</p><p class="les-fr">${frNb(fr)}</p></div></div>
-    ${note}${dropsRow(days)}${withStreak ? streakLine(L) : lessonsLine(I)}</section>`;
+    ${note}${kxStrip(I)}${dropsRow(days)}${withStreak ? streakLine(L) : lessonsLine(I)}</section>`;
 }
 // ═════════════════════════ Le jeu de la plante : arroser, grandir, se protéger ═════════════════════════
 // Chaque réponse est une goutte d'eau. 20 réponses (réglable) = plante arrosée : elle pousse d'un jour.
@@ -1454,7 +1484,7 @@ function plantSays(L, I) {
   const nameless = L.alive.find(p => !p.name);
   if (nameless === M) return ["Hallo! Hoe heet ik?", "Coucou ! Comment je m'appelle ?", "happy"];
   if (nameless) return ["Psst… het nieuwe zaadje heeft nog geen naam!", "Psst… la nouvelle graine n'a pas encore de nom !", "happy"];
-  if (I?.during) return ["Veel plezier in de les!", "Bon cours !", "happy", "bounce"];
+  if (I?.during) return I.kx ? ["Veel succes! Je kan het!", "Bonne chance ! Tu peux le faire !", "happy", "bounce"] : ["Veel plezier in de les!", "Bon cours !", "happy", "bounce"];
   if (askLesToday()) return ["Dag! Was je in de les vandaag?", "Coucou ! Tu étais au cours aujourd'hui ?"];
   if (L.pendingLes) return ["Was je donderdag in de les?", "Tu étais au cours jeudi ?"];
   if (newsOn() && state.news.later !== k && daysBetween(fromKey(state.news.date), nu()) <= 1) return missedLes()
@@ -1464,6 +1494,9 @@ function plantSays(L, I) {
     : ["Joepie! De app is bijgewerkt. Nieuwe oefeningen!", "Youpi ! L'app a été mise à jour. De nouveaux exercices !", "happy", "bounce"];
   if (state.les[k] === true) return [`Amai, wat een dag${nv}! Ik kijk er al naar uit om samen te herhalen wat je vandaag geleerd hebt. De nieuwe woordjes komen er snel aan!`,
     `Waouh, quelle journée${nv} ! J'ai hâte de réviser avec toi ce que tu as appris aujourd'hui. Les nouveaux mots arrivent bientôt !`, "happy", "bounce"];
+  // L'examen de la classe : la veille et le jour même, avant la soif et le reste
+  if (I?.kx && I.dd === 0) return [`Veel succes vandaag${nv}! We duimen voor je!`, `Bonne chance aujourd'hui${nv} ! On croise les doigts pour toi !`, "happy", "bounce"];
+  if (I?.kx && I.dd === 1) return ["Morgen examen! Nog een laatste herhaling?", "Examen demain ! Une dernière révision ?"];
   if (L.wet && L.next) return [`Ik heb genoeg water. Maar ${L.next.name} heeft nog dorst!`, `J'ai assez d'eau. Mais ${L.next.name} a encore soif !`, "happy"];
   if (M.g >= BLOOM && !night && state.later[M.id] !== k && dramaOf(M) < 2) return ["Ik ben volgroeid! Zet je me in een grote pot?", "J'ai fini de grandir ! Tu me mets dans un grand pot ?", "happy"];
   if (L.wet) return night && lateNight() ? [L.alive.length > 1 ? `Slaapwel${nv}! We hebben allemaal genoeg water.` : `Slaapwel${nv}! Morgen geven we weer water.`, L.alive.length > 1 ? `Bonne nuit${nv} ! Nous avons toutes assez d'eau.` : `Bonne nuit${nv} ! Demain, on arrose à nouveau.`, "sleepy"]
@@ -2641,7 +2674,7 @@ function runSession(queue, pool, again, back, opts = {}) {
       if (hinted.has(it.key)) { hinted.delete(it.key); return setBuddy(null, "", SAY.hintBack); }
       if (canRelay) { const p = canRelay; canRelay = null; return setBuddy(null, "bounce", pickOf(WATER_SAY.turn[waterKind(p) === "calm" ? "calm" : "soif"], asked), p); }
       setBuddy(opts.exam ? "strict" : null, "", opts.exam ? (asked === 0 ? JUF.start : [`${ok} op ${asked} tot nu toe. Concentreer je!`, `${ok} sur ${asked} jusqu'ici. Concentre-toi !`])
-        : asked === 0 ? (opts.prep ? ["We frissen de vorige les op. Allee!", "On révise le dernier cours. C'est parti !"] : opts.miss ? ["We halen de les samen in. Allee!", "On rattrape le cours ensemble. C'est parti !"] : SAY.start) : SAY.think[i % SAY.think.length]);
+        : asked === 0 ? (opts.kx ? ["Op naar het examen! Allee!", "En route pour l'examen ! C'est parti !"] : opts.prep ? ["We frissen de vorige les op. Allee!", "On révise le dernier cours. C'est parti !"] : opts.miss ? ["We halen de les samen in. Allee!", "On rattrape le cours ensemble. C'est parti !"] : SAY.start) : SAY.think[i % SAY.think.length]);
     };
     ask();
   }
@@ -2999,6 +3032,15 @@ function prepPlan() {
 }
 // La carte de l'accueil : la veille du cours, et le jeudi jusqu'au début du cours
 function prepCard() {
+  const K = klasExamen();
+  if (K && !K.during && K.dd <= 1) {
+    const done = state.prep?.key === "kx:" + K.day ? state.prep : null;
+    return `<section class="card prep kx${done ? " is-done" : ""}">
+    <span class="prep-ico">${done ? ICON.ok : PEN}</span>
+    <div class="prep-txt"><b>${done ? "Klaar voor het examen!" : K.dd ? "Morgen examen!" : `Vandaag examen om ${hm(LES.start)}!`}</b>
+      <span>${done ? `${done.ok} sur ${done.asked} · tu peux recommencer` : `Une dernière révision ? ${KX_N} questions sur les points de l'examen (als, omdat, zou kunnen, les temps).`}</span></div>
+    <button class="${done ? "ghost" : "cta"}" data-kx="plant">${done ? "Encore" : "Réviser"}</button></section>`;
+  }
   const P = prepPlan();
   if (!P || P.I.during || P.I.dd > 1) return "";
   const kicker = P.I.dd === 1 ? "Morgen les!" : `Vandaag les om ${hm(LES.start)}!`;
@@ -3014,7 +3056,21 @@ function startPrep(back = "plant") {
   if (!P) return;
   runSession(buildQueue(P.fresh, shuffle(P.seen)), items(), () => startPrep(back), back, { prep: P.key });
 }
-const bindPrep = () => $app.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => startPrep(b.dataset.prep));
+const bindPrep = () => { $app.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => startPrep(b.dataset.prep)); bindKx(); };
+// « Réviser » pour l'examen : la série de l'examen, les plus fragiles d'abord, puis celles jamais vues
+function kxPlan() {
+  const K = klasExamen();
+  if (!K) return null;
+  const pool = items([K.lesson]);
+  const fragile = (a, b) => srsOf(a).box - srsOf(b).box || (srsOf(b).lapses || 0) - (srsOf(a).lapses || 0) || (srsOf(a).last || 0) - (srsOf(b).last || 0);
+  const seen = pool.filter(it => !isNew(it)).sort(fragile).slice(0, KX_N), fresh = shuffle(pool.filter(isNew)).slice(0, KX_N - seen.length);
+  return { K, pool, seen, fresh };
+}
+function startKx(back = "plant") {
+  const P = kxPlan();
+  if (P) runSession(buildQueue(P.fresh, shuffle(P.seen)), P.pool, () => startKx(back), back, { prep: "kx:" + P.K.day, kx: 1 });
+}
+function bindKx() { $app.querySelectorAll("[data-kx]").forEach(b => b.onclick = () => startKx(b.dataset.kx)); }
 // Ce que la voix lit pour un élément (pour réécouter les erreurs)
 const sayOf = m => m.kind === "vocab" ? withArt(m) : m.kind === "phrase" ? m.nl : m.kind === "verbe" ? verbSpeech(m)
   : m.kind === "trou" ? m.phrase.replace("___", m.reponse) : m.question.includes("___") ? m.question.replace("___", m.reponse) : m.reponse;
@@ -3345,18 +3401,20 @@ function kalender() {
   const nos = [];
   for (let dn = 1; dn <= n; dn++) {
     const d = new Date(y, m, dn), k = dayKey(d), rel = daysBetween(t0, d), c = rel > 0 ? undefined : L.codes[k];
-    const v = vakantieOf(d), f = FEESTDAGEN[k];
+    const v = vakantieOf(d), f = FEESTDAGEN[k], kx = EXAMENS.find(E => E.day === k);
     // Un jeudi de cours à venir (ou aujourd'hui, tant qu'il n'est pas noté) porte la pastille « les »
     const les = isLesDay(d) && (rel > 0 || (rel === 0 && c !== "w" && c !== "c"));
     if (c === "w" || c === "c") wet++;
     const no = isLesDay(d) ? lessonNo(d) : 0;
     if (no) nos.push(no);
     if (rel <= 0) past++;
-    const what = (no ? `cours n° ${no} · ` : "") + (les ? (rel > 0 ? "à venir" : "aujourd'hui") : c !== undefined ? DAY_FR[c] ?? "—" : v ? v[3] : f ? f[1] : rel > 0 ? "à venir" : "—");
+    const what = (no ? `cours n° ${no} · ` : "") + (kx ? `${kx.fr} · ` : "") + (les ? (rel > 0 ? "à venir" : "aujourd'hui") : c !== undefined ? DAY_FR[c] ?? "—" : v ? v[3] : f ? f[1] : rel > 0 ? "à venir" : "—");
     const cls = [rel === 0 && "today", rel > 0 && "future", (v || f) && "off", les && "les"].filter(Boolean).join(" ");
-    cells.push(`<i class="${cls}" title="${dateFr(d)} : ${esc(what)}">${les ? `<b class="les-dot">les</b>` : c !== undefined ? dayIcon(c) : ""}<span>${dn}</span></i>`);
+    cells.push(`<i class="${cls}" title="${dateFr(d)} : ${esc(what)}">${les ? `<b class="les-dot${kx ? " ex" : ""}">${kx ? "ex" : "les"}</b>` : c !== undefined ? dayIcon(c) : ""}<span>${dn}</span></i>`);
   }
+  const kxs = EXAMENS.filter(E => E.day >= k0 && E.day <= k1);
   const offs = [
+    ...kxs.map(E => `<li class="ex"><b>Schriftelijk examen</b> · ${frNb(`${cap(E.fr)} le jeudi ${dateFr(fromKey(E.day))} : ${E.wat}.`)}</li>`),
     ...VAKANTIES.filter(([a, b]) => a <= k1 && b >= k0).map(([a, b, nl, fr]) => `<li><b>${esc(cap(nl))}</b> · ${frNb(`${cap(fr)}, du ${dateFr(fromKey(a))} au ${dateFr(fromKey(b))} : pas de cours.`)}</li>`),
     ...Object.entries(FEESTDAGEN).filter(([k]) => k >= k0 && k <= k1).map(([k, [nl, fr]]) => `<li><b>${esc(nl)}</b> · ${frNb(`${fr}, le jeudi ${dateFr(fromKey(k))} : pas de cours.`)}</li>`)
   ];
@@ -3369,7 +3427,7 @@ function kalender() {
       <button class="kal-res" data-go="watertoren">${towerSVG(L.reserve)}<span><b>${L.reserve}/${RESERVE_MAX}</b>jour${L.reserve > 1 ? "s" : ""} de réserve<small>De watertoren ›</small></span></button>
     </section>
     ${lesCard(I, false)}
-    ${I && prepPlan() ? `<p class="row prep-row"><button class="ghost" data-prep="kalender">${BOOK}Prépare le cours du ${dateFr(I.L.day)}</button></p>` : ""}
+    ${I && !I.kx && prepPlan() ? `<p class="row prep-row"><button class="ghost" data-prep="kalender">${BOOK}Prépare le cours du ${dateFr(I.L.day)}</button></p>` : ""}
     <section class="panel kal-month">
       <div class="kal-nav">
         <button class="kal-arrow" id="kal-prev" aria-label="Mois précédent"${kalOff <= minOff ? " disabled" : ""}>${ICON.back}</button>
@@ -3379,7 +3437,7 @@ function kalender() {
       <div class="dgrid">${["ma", "di", "wo", "do", "vr", "za", "zo"].map(x => `<b>${x}</b>`).join("")}${cells.join("")}</div>
       <p class="kal-sum">${sum}${kalOff ? ` <button class="kal-now" id="kal-now">Terug naar vandaag</button>` : ""}</p>
       ${offs.length ? `<ul class="kal-off">${offs.join("")}</ul>` : ""}
-      <p class="dlegend"><span>${drop("full")}arrosée</span><span>${drop("half")}un peu d'eau</span><span>${drop("miss")}sans eau</span><span>${TOWER_I}réserve</span><span>${STAR}au cours</span><span><b class="les-dot">les</b>cours prévu</span><span><i class="sw-off"></i>congé</span></p>
+      <p class="dlegend"><span>${drop("full")}arrosée</span><span>${drop("half")}un peu d'eau</span><span>${drop("miss")}sans eau</span><span>${TOWER_I}réserve</span><span>${STAR}au cours</span><span><b class="les-dot">les</b>cours prévu</span>${kxs.length ? `<span><b class="les-dot ex">ex</b>examen</span>` : ""}<span><i class="sw-off"></i>congé</span></p>
     </section>
     <details class="rules panel"><summary>Comment ça marche ?</summary><table>${RULES.map(([t, d]) => `<tr><th>${esc(t)}</th><td>${frNb(d)}</td></tr>`).join("")}</table></details>
   </div>`;
@@ -3387,7 +3445,7 @@ function kalender() {
   document.getElementById("kal-prev").onclick = () => move(-1);
   document.getElementById("kal-next").onclick = () => move(1);
   document.getElementById("kal-now")?.addEventListener("click", () => move(-kalOff));
-  bindMap(); bindPrep();
+  bindMap(); bindPrep(); bindKx();
   keyHandler = e => { if (e.key === "ArrowLeft" && kalOff > minOff) move(-1); else if (e.key === "ArrowRight" && kalOff < maxOff) move(1); };
 }
 
@@ -4039,7 +4097,7 @@ if (isSite) {
 // d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
 // depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
 // Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
-const MAJ = { version: "817d1901958e", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ = { version: "ed7196dd1b7a", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
 const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
 function majCalm() {
   if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done")) return false;   // exercice ou écran de fin
@@ -4221,5 +4279,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, klasExamen, kxPlan, lesInfo, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }

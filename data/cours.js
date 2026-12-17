@@ -1242,6 +1242,71 @@ window.LESSONS.push(
     ]
   },
 
+  // ───────────────────────── Grammaire · Pour l'examen de janvier ─────────────────────────
+  {
+    id: "gram-examen", groupe: "Grammaire",
+    titre: "Pour l'examen : conseil, souhait, omdat, als, les temps",
+    chapitre: "Examen écrit du 21 janvier · pages vertes des chapitres 1 à 3",
+    phrases: [
+      { nl: "Je zou de trein van zeven uur kunnen nemen.", fr: "Tu pourrais prendre le train de sept heures." },
+      { nl: "U zou een afspraak bij de huisarts kunnen maken.", fr: "Vous pourriez prendre rendez-vous chez le médecin.", alt: ["U zou een afspraak kunnen maken bij de huisarts.", "U zou een afspraak bij de dokter kunnen maken.", "U zou een afspraak kunnen maken bij de dokter."] },
+      { nl: "Ik zou graag in België willen blijven.", fr: "J'aimerais bien rester en Belgique.", alt: ["Ik zou graag in België blijven.", "Ik zou in België willen blijven."] },
+      { nl: "Als je vroeger vertrekt, kom je niet te laat.", fr: "Si tu pars plus tôt, tu n'arriveras pas en retard.", alt: ["Je komt niet te laat als je vroeger vertrekt."] },
+      { nl: "Als ik koorts heb, blijf ik in bed.", fr: "Quand j'ai de la fièvre, je reste au lit.", alt: ["Ik blijf in bed als ik koorts heb."] },
+      { nl: "Ze is te laat, omdat ze de bus gemist heeft.", fr: "Elle est en retard parce qu'elle a raté le bus.", alt: ["Ze is te laat, omdat ze de bus heeft gemist.", "Omdat ze de bus gemist heeft, is ze te laat.", "Omdat ze de bus heeft gemist, is ze te laat."] },
+      { nl: "Ik neem een bus vroeger, omdat ik niet te laat wil komen.", fr: "Je prends un bus plus tôt parce que je ne veux pas arriver en retard.", alt: ["Omdat ik niet te laat wil komen, neem ik een bus vroeger."] },
+      { nl: "Ik wilde de bus nemen, maar de bus kwam niet.", fr: "Je voulais prendre le bus, mais le bus n'est pas venu.", alt: ["Ik wou de bus nemen, maar de bus kwam niet.", "Ik wilde de bus nemen, maar hij kwam niet.", "Ik wou de bus nemen, maar hij kwam niet.", "Ik wilde de bus nemen, maar de bus is niet gekomen.", "Ik wou de bus nemen, maar de bus is niet gekomen.", "Ik wilde de bus nemen, maar hij is niet gekomen.", "Ik wou de bus nemen, maar hij is niet gekomen."] },
+      { nl: "Vroeger ging ik te voet naar school.", fr: "Avant, j'allais à l'école à pied." },
+      { nl: "Toen ik klein was, woonde ik bij mijn grootouders.", fr: "Quand j'étais petit, j'habitais chez mes grands-parents.", alt: ["Ik woonde bij mijn grootouders toen ik klein was."] },
+      { nl: "Ik ben van het station naar huis gewandeld.", fr: "J'ai marché de la gare jusqu'à la maison.", alt: ["Ik ben van het station naar huis gestapt."] },
+      { nl: "Ik heb twee uur in het park gewandeld.", fr: "Je me suis promené deux heures dans le parc.", alt: ["Ik heb twee uur gewandeld in het park."] },
+      { nl: "Ik heb me overslapen. Dat kan gebeuren!", fr: "Je ne me suis pas réveillé à temps. — Ça peut arriver !" },
+      { nl: "Deze tekst gaat over een vrouw die altijd te laat komt.", fr: "Ce texte parle d'une femme qui arrive toujours en retard." }
+    ],
+    trous: [
+      { phrase: "Je ___ de trein kunnen nemen.", reponse: "zou", indice: "un conseil poli", explication: "Conseil : zou + kunnen + infinitif à la fin." },
+      { phrase: "Je zou vroeger kunnen ___.", reponse: "opstaan", indice: "se lever · infinitif à la fin" },
+      { phrase: "Ik ___ graag in Spanje willen wonen.", reponse: "zou", indice: "un souhait", explication: "Souhait : ik zou (graag) willen + infinitif." },
+      { phrase: "Ze is te laat, omdat ze haar sleutels niet ___.", reponse: "vond", indice: "vinden · OVT · verbe à la fin", explication: "omdat → le verbe conjugué à la fin : omdat ze haar sleutels niet vond." },
+      { phrase: "Ze is te laat, omdat ze de bus gemist ___.", reponse: "heeft", indice: "hebben · le verbe conjugué en dernier", explication: "omdat + passé composé : … de bus gemist heeft, ou … de bus heeft gemist (les deux sont corrects)." },
+      { phrase: "Hij komt niet, omdat hij ziek ___.", reponse: "is", indice: "zijn · verbe à la fin" },
+      { phrase: "Ik neem een bus vroeger, omdat ik niet te laat ___ komen.", reponse: "wil", indice: "willen · avant l'infinitif", explication: "Deux verbes et le 2e est un infinitif : … wil komen (l'infinitif en dernier)." },
+      { phrase: "Mia wilde de bus nemen, ___ de bus kwam niet.", reponse: "maar", indice: "mais", explication: "Après maar, l'ordre ne change pas : de bus kwam niet." },
+      { phrase: "Als het regent, ___ ik met de bus.", reponse: "ga", indice: "gaan · juste après la virgule", explication: "Après « Als …, » : le verbe tout de suite, puis le sujet (ga ik)." },
+      { phrase: "Vroeger ___ ik vaak te laat op school.", reponse: "kwam", indice: "komen · OVT", explication: "Après vroeger, toen, terwijl : presque toujours l'OVT." },
+      { phrase: "Toen ik jong ___, speelde ik voetbal.", reponse: "was", indice: "zijn · OVT" },
+      { phrase: "Ik ___ van de school naar huis gewandeld.", reponse: "ben", indice: "hebben ou zijn ? (une direction : naar)", explication: "Verbe de mouvement avec une direction (naar …) : zijn." },
+      { phrase: "Ik ___ nog nooit met een tram gereden.", reponse: "heb", indice: "hebben ou zijn ? (pas de direction)", explication: "Verbe de mouvement sans direction : hebben." },
+      { phrase: "Ik heb me ___. Sorry dat ik te laat ben!", reponse: "overslapen", indice: "zich overslapen · participe" },
+      { phrase: "In 2020 ___ ik mijn rijbewijs.", reponse: "behaalde", alt: ["haalde"], indice: "behalen · OVT" }
+    ],
+    qcm: [
+      { question: "Pour donner un conseil poli :", options: ["Je zou een pauze kunnen nemen.", "Je zou een pauze nemen kunnen.", "Je kan zou een pauze nemen."], reponse: "Je zou een pauze kunnen nemen." },
+      { question: "Pour exprimer un souhait :", options: ["Ik zou graag in Gent willen wonen.", "Ik zou graag in Gent wonen willen.", "Ik wil graag zou in Gent wonen."], reponse: "Ik zou graag in Gent willen wonen." },
+      { question: "Après « vroeger », « toen » et « terwijl », on utilise presque toujours…", options: ["l'OVT (imparfait)", "la VTT (passé composé)", "l'OTT (présent)"], reponse: "l'OVT (imparfait)" },
+      { question: "« Je suis rentré à pied à la maison » (une direction) :", options: ["Ik ben naar huis gewandeld.", "Ik heb naar huis gewandeld."], reponse: "Ik ben naar huis gewandeld.", explication: "Verbe de mouvement + direction (naar) : zijn." },
+      { question: "Quelle phrase est correcte ?", options: ["Ze is te laat, omdat ze de bus gemist heeft.", "Ze is te laat, omdat ze heeft de bus gemist.", "Ze is te laat, omdat heeft ze de bus gemist."], reponse: "Ze is te laat, omdat ze de bus gemist heeft." },
+      { question: "« Ik wilde fietsen, ___ mijn band was lek. »", options: ["maar", "omdat"], reponse: "maar", explication: "maar : l'ordre ne change pas (mijn band was lek). Avec omdat, il faudrait : omdat mijn band lek was." },
+      { question: "« Ik blijf thuis, ___ ik ben ziek. »", options: ["want", "omdat"], reponse: "want", explication: "want : ordre normal (ik ben ziek). omdat : verbe à la fin (omdat ik ziek ben)." },
+      { question: "Réagir à une excuse : « Sorry, de trein had vertraging. »", options: ["Dat kan gebeuren.", "Graag gedaan.", "Smakelijk!"], reponse: "Dat kan gebeuren." },
+      { question: "Le meilleur titre : « Lisa wordt dertig. Ze nodigt haar vrienden uit en bakt een taart. Het wordt een gezellig feest. »", options: ["Een gezellige verjaardag", "Ziek op een feest", "Te laat op het werk"], reponse: "Een gezellige verjaardag" },
+      { question: "Le résumé en une phrase : « Tom stond te laat op. Hij miste de bus en kwam een uur te laat op zijn werk. »", options: ["Tom kwam te laat op zijn werk.", "Tom neemt elke dag de trein.", "Tom werkt niet graag."], reponse: "Tom kwam te laat op zijn werk." }
+    ],
+    grammaire: [
+      {
+        titre: "Pour l'examen écrit : les points de forme",
+        texte: `<b>Ce que Christine regarde</b> : le vocabulaire du thème, et la forme : OTT (présent), VTT (passé composé), OVT (imparfait), des phrases avec <b>als</b> et <b>omdat</b>, et <b>zou kunnen</b> + infinitif.<br>
+        <b>Donner un conseil</b> : Je <b>zou</b> de trein <b>kunnen nemen</b>. · Ga naar de dokter! · Je kan naar de dokter gaan.<br>
+        <b>Un souhait</b> : Ik <b>zou</b> graag in België <b>willen blijven</b>.<br>
+        <b>omdat</b> → verbe conjugué à la fin : … omdat ze haar sleutels niet <b>vond</b>. Avec un participe : … omdat ze de bus gemist <b>heeft</b> (ou : <b>heeft</b> gemist, correct aussi). Avec un infinitif : … omdat ik niet te laat <b>wil komen</b>.<br>
+        <b>want / maar</b> → ordre normal : … want ik <b>ben</b> ziek. · … maar de bus <b>kwam</b> niet.<br>
+        <b>Als</b> …, → verbe tout de suite : Als het regent, <b>ga ik</b> met de bus.<br>
+        <b>OVT</b> pour raconter le passé, surtout après <b>vroeger, toen, terwijl</b> : Vroeger <b>ging</b> ik te voet naar school. Réguliers : stam + -te / -de (’t kofschip). Irréguliers : la liste p. 205-208.<br>
+        <b>VTT</b> : hebben ou zijn + participe. Mouvement <b>avec une direction</b> (naar) → <b>zijn</b> : Ik ben naar huis gewandeld. Sans direction → <b>hebben</b> : Ik heb in het park gewandeld.<br>
+        <b>Résumer</b> : Deze tekst gaat over … · Kort samengevat: …`
+      }
+    ]
+  },
   // ───────────────────────── Pièges fréquents ─────────────────────────
   {
     id: "pieges", groupe: "Pièges",

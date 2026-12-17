@@ -227,6 +227,21 @@ h2.sec { font-size: 22px; margin: 0 0 4px; }
 
 .les-note { background: var(--tint); border-radius: 16px; padding: 10px 14px; font-size: 14px; color: var(--muted); display: grid; gap: 2px; }
 .les-note b { color: var(--ink); }
+/* L'examen de la classe : la bande sous la carte du cours, la page du calendrier, la case « ex » */
+.exam-strip { display: flex; gap: 12px; align-items: center; background: #fff6e3; border: 2px dashed #e6b54a; border-radius: 16px; padding: 10px 12px; }
+.exam-strip .ex-i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #ffe7b3; color: #8a5a00; }
+.exam-strip .ex-i svg, .prep.kx .prep-ico svg { width: 20px; height: 20px; }
+.exam-strip b { display: block; font: 600 16.5px/1.25 Fredoka, sans-serif; color: #7a4f00; }
+.exam-strip span:not(.ex-i) { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.35; }
+.exam-strip button { margin-left: auto; flex: none; font: 800 14px/1 Nunito, sans-serif; color: #7a4f00; background: #ffe7b3; border: 0; border-radius: 99px; padding: 10px 13px; cursor: pointer; }
+.night .exam-strip { background: #352c1c; border-color: #8a6a2a; }
+.night .exam-strip b { color: #f3c870; }
+.night .exam-strip .ex-i, .night .exam-strip button { background: #5a4520; color: #f7dca0; }
+.tear.exam .m, .les-dot.ex { background: #d9962b; }
+.prep.kx .prep-ico { background: #ffe7b3; color: #8a5a00; }
+.night .prep.kx .prep-ico { background: #5a4520; color: #f7dca0; }
+.kal-off li.ex b { color: #a06800; }
+.night .kal-off li.ex b { color: #f3c870; }
 .map-card { background: var(--card); border-radius: 28px; padding: 14px; box-shadow: var(--shadow); }
 .map-title { margin: 4px 8px 10px; font: 600 19px Fredoka, sans-serif; }
 .map-title small { display: block; font: 600 13.5px Nunito, sans-serif; color: var(--muted); }

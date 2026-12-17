@@ -1,5 +1,5 @@
 // Mode hors ligne : réseau d'abord (pour recevoir les mises à jour), copie locale si pas de connexion.
-const VERSION = "817d1901958e";
+const VERSION = "ed7196dd1b7a";
 const CACHE = "oefentuin-" + VERSION;
 const FILES = ["./", "index.html", "style.css", "sons.js", "app.js", "sons/bonne-reponse.wav", "sons/tasse.wav", "sons/examen-erreur.wav", "sons/examen-coeur-1.wav", "sons/examen-coeur-2.wav", "sons/examen-derniere.wav", "data/lessons.js", "data/cours.js", "data/verbes.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
