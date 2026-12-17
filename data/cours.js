@@ -1503,3 +1503,98 @@ window.TEKSTEN = [
       { soort: "detail", q: "Juist of fout? De tabletten kosten negen euro vijftig.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 0, why: "« Dat is dan negen euro vijftig, alstublieft. »" }
     ] }
 ];
+
+// ───────────────────────── Het examen · Schrijven : les sujets d'écriture (examen écrit du 21 janvier) ─────────────────────────
+// Textes inventés pour l'app, thèmes des chapitres 1 à 3. Les trois sortes de sujets viennent de la feuille de Christine :
+// je mening geven over een stelling · advies geven · een tekstje samenvatten. Forme demandée : OTT, VTT, OVT ·
+// zinnen met als, omdat · zou kunnen + infinitief. L'élève écrit, se contrôle lui-même, puis compare avec un exemple.
+// Pour chaque sorte : le titre, la consigne, des phrases utiles, et les points à contrôler soi-même.
+// zoek : ce que l'app peut repérer dans le texte de l'élève (un mot présent ne prouve pas que la phrase est juste).
+window.SCHRIJF_SOORT = {
+  mening: {
+    nl: "Je mening geven", fr: "Donner ton avis sur une affirmation",
+    opdracht: "Ga je akkoord met deze stelling? Geef je mening en leg uit waarom. Schrijf vier of vijf zinnen.",
+    opdrachtFr: "Es-tu d'accord avec cette affirmation ? Donne ton avis et explique pourquoi. Écris quatre ou cinq phrases.",
+    kop: "De stelling",
+    hulp: [
+      ["Ik ga akkoord met deze stelling, omdat …", "Je suis d'accord avec cette affirmation, parce que …"],
+      ["Ik ga niet akkoord, omdat …", "Je ne suis pas d'accord, parce que …"],
+      ["Daar ben ik het (niet) mee eens.", "Je (ne) suis (pas) d'accord avec ça."],
+      ["Volgens mij …", "Selon moi …"],
+      ["Als …, dan …", "Si …, alors …"]
+    ],
+    punten: [
+      { fr: "Je dis clairement mon avis", vb: "Ik ga (niet) akkoord · Daar ben ik het mee eens · Volgens mij …", zoek: "akkoord|(er|daar|hier)?mee (niet |helemaal )*eens|het (niet |helemaal |volledig )*eens|volgens mij|ik (vind|denk)|(vind|denk) ik|ben (ik )?(ervoor|ertegen)" },
+      { fr: "Une phrase avec omdat, le verbe à la fin", vb: "… omdat mijn trein vertraging had.", zoek: "omdat" },
+      { fr: "Une phrase avec als", vb: "Als je te laat bent, moet je bellen.", zoek: "als" },
+      { fr: "Un exemple au passé (OVT ou VTT)", vb: "Vorige week kwam ik te laat. · Ik heb de bus gemist." }
+    ]
+  },
+  advies: {
+    nl: "Advies geven", fr: "Donner un conseil",
+    opdracht: "Geef advies. Schrijf drie of vier zinnen.",
+    opdrachtFr: "Donne un conseil. Écris trois ou quatre phrases.",
+    kop: "De situatie",
+    hulp: [
+      ["Je zou … kunnen + infinitief.", "Tu pourrais … (kunnen et l'infinitif à la fin)"],
+      ["Je zou een bus vroeger kunnen nemen.", "Tu pourrais prendre un bus plus tôt."],
+      ["Als je …, …", "Si tu …, …"],
+      ["Ga naar de dokter! · Drink veel water!", "L'impératif : va chez le médecin ! · bois beaucoup d'eau !"],
+      ["Veel succes! · Veel beterschap!", "Bonne chance ! · Bon rétablissement !"]
+    ],
+    punten: [
+      { fr: "Un conseil avec zou … kunnen + infinitif", vb: "Je zou vroeger kunnen gaan slapen.", zoek: "zou(den)?\\b[^.!?]*\\bkunnen" },
+      { fr: "Une phrase avec als", vb: "Als je een bus vroeger neemt, ben je op tijd.", zoek: "als" },
+      { fr: "Un impératif", vb: "Ga … · Neem … · Drink … · Zet …" },
+      { fr: "Les mots du chapitre", vb: "het rijbewijs, zenuwachtig · de vertraging, zich overslapen · hoofdpijn, de huisarts …" }
+    ]
+  },
+  samenvatten: {
+    nl: "Een tekstje samenvatten", fr: "Résumer un petit texte",
+    opdracht: "Vat de tekst samen in twee zinnen.",
+    opdrachtFr: "Résume le texte en deux phrases.",
+    kop: "De tekst",
+    hulp: [
+      ["Wie? Wat? Waarom?", "Qui ? Quoi ? Pourquoi ? Garde seulement l'essentiel."],
+      ["Eerst … Daarna …", "D'abord … Ensuite …"],
+      ["…, omdat …", "…, parce que … (le verbe à la fin)"]
+    ],
+    punten: [
+      { fr: "Seulement l'essentiel : qui, quoi, pourquoi", vb: "Pas les détails (les heures, les petits événements)." },
+      { fr: "Mes propres phrases, plus court que le texte", vb: "Deux phrases, pas des phrases recopiées.", korter: 1 },
+      { fr: "Le passé est juste (OVT ou VTT)", vb: "kwam, had, ging, kocht · is gekomen, heeft gebeld" },
+      { fr: "Une phrase avec omdat, le verbe à la fin", vb: "… omdat zijn auto panne had.", zoek: "omdat" }
+    ]
+  }
+};
+
+// Les 9 sujets : 3 par sorte, un par chapitre (h). vb = un exemple de réponse (pas la seule bonne réponse).
+window.SCHRIJVEN = [
+  { id: "sm1", soort: "mening", h: 1, tekst: "De mooiste momenten in het leven kosten geen geld.",
+    fr: "Les plus beaux moments de la vie ne coûtent rien.",
+    vb: "Ik ga akkoord met deze stelling, omdat ik bij mijn familie het gelukkigst ben. Vorig jaar vierden we de verjaardag van mijn oma in de tuin: dat was een heel mooie dag en het kostte bijna niets. Als ik met mijn vrienden aan tafel zit, heb ik niets anders nodig. Een dure reis is ook leuk, maar dat is voor mij niet het belangrijkste." },
+  { id: "sm2", soort: "mening", h: 2, tekst: "Te laat komen is altijd onbeleefd.",
+    fr: "Arriver en retard est toujours impoli.",
+    vb: "Ik ga niet helemaal akkoord met deze stelling, omdat je soms niets aan een vertraging kan doen. Vorige week kwam ik te laat op mijn werk, omdat mijn trein een uur vertraging had. Als je te laat bent, moet je wel dadelijk bellen. Maar wie elke dag te laat komt, is volgens mij wel onbeleefd." },
+  { id: "sm3", soort: "mening", h: 3, tekst: "Met een verkoudheid moet je thuisblijven.",
+    fr: "Avec un rhume, il faut rester à la maison.",
+    vb: "Daar ben ik het mee eens, omdat je anders je collega's ziek kan maken. Vorige winter kwam een collega met koorts werken, en twee dagen later waren we allemaal ziek. Als je thuis kan werken, is dat de beste oplossing. Zo wordt niemand anders ziek." },
+  { id: "sa1", soort: "advies", h: 1, tekst: "Je vriendin Emma heeft volgende week haar rijexamen. Ze is heel zenuwachtig.",
+    fr: "Ton amie Emma passe son examen de conduite la semaine prochaine. Elle est très nerveuse.",
+    vb: "Je zou elke dag een beetje kunnen oefenen met je papa of met een vriend. Ga de avond voor het examen vroeg slapen. Als je rustig blijft, zal alles goed gaan. Veel succes!" },
+  { id: "sa2", soort: "advies", h: 2, tekst: "Je collega Nina komt elke maandag te laat op het werk, omdat ze zich overslaapt.",
+    fr: "Ta collègue Nina arrive en retard au travail chaque lundi, parce qu'elle ne se réveille pas à temps.",
+    vb: "Je zou op zondagavond vroeger kunnen gaan slapen. Zet twee wekkers en leg je gsm ver van je bed. Als je een bus vroeger neemt, ben je zeker op tijd." },
+  { id: "sa3", soort: "advies", h: 3, tekst: "Je buurman heeft al een week hoofdpijn en hij slaapt slecht.",
+    fr: "Ton voisin a mal à la tête depuis une semaine et il dort mal.",
+    vb: "Je zou een afspraak bij de huisarts kunnen maken. Drink veel water en kijk 's avonds minder naar je gsm. Als je elke dag een wandeling maakt, slaap je misschien beter. Veel beterschap!" },
+  { id: "ss1", soort: "samenvatten", h: 1, tekst: "Leila is in 2019 van Syrië naar België gekomen. Eerst woonde ze bij haar tante in Luik. Vorig jaar is ze alleen gaan wonen in Hasselt, omdat ze daar werk gevonden had. Ze werkt nu in een ziekenhuis en ze is heel blij met haar job. Volgende zomer wil ze met haar vriend trouwen.",
+    fr: "",
+    vb: "Leila kwam in 2019 naar België en woont nu alleen in Hasselt, omdat ze daar werk gevonden heeft. Ze is blij met haar job en wil volgende zomer trouwen." },
+  { id: "ss2", soort: "samenvatten", h: 2, tekst: "Gisteren kwam Jan twee uur te laat op zijn werk. Hij had zich niet overslapen, maar zijn auto had panne op de autosnelweg. Hij wachtte een uur op hulp. Daarna nam hij de trein, maar die had ook vertraging. Zijn baas was niet boos, omdat Jan hem dadelijk gebeld had.",
+    fr: "",
+    vb: "Jan kwam gisteren veel te laat op zijn werk, omdat zijn auto panne had en zijn trein vertraging had. Zijn baas was niet boos, omdat Jan gebeld had." },
+  { id: "ss3", soort: "samenvatten", h: 3, tekst: "Sofie voelde zich maandag niet goed. Ze had keelpijn en koorts, en ze moest de hele tijd hoesten. Ze ging naar de apotheker en kocht een siroop. Na drie dagen was ze nog altijd ziek, dus maakte ze een afspraak bij de huisarts. Die zei dat ze griep had en dat ze een week thuis moest blijven.",
+    fr: "",
+    vb: "Sofie was ziek en kocht eerst een siroop bij de apotheker. Omdat ze na drie dagen nog altijd ziek was, ging ze naar de huisarts: ze had griep en moest een week thuisblijven." }
+];

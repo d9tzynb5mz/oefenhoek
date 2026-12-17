@@ -30,6 +30,7 @@ state.feest ??= { n: 0, voor: "", tijd: "" };   // la fête du jour de cours : c
 state.les ??= {};            // jeudi -> présent au cours (true / false)
 state.exams ??= {};          // date -> score à l'examen du watertoren
 state.teksten ??= {};        // Het examen : texte lu ou écouté -> { ok, n, t } (son dernier résultat)
+state.schrijf ??= {};        // Het examen, Schrijven : sujet -> { t, n, tekst } (le dernier texte écrit)
 state.gifts ??= [];          // « jour|plante » : engrais donnés
 state.pots ??= [];           // les tulipes rempotées (Mijn tuin)
 state.seeds ??= [];          // les graines de couleur en réserve
@@ -46,7 +47,7 @@ addNewLessons();
 // Synchronisation avec le compte Claude (une copie par personne), sinon ce navigateur uniquement
 let cloud = null, syncState = "local", flushing = false, flushTimer = 0;
 const dirty = new Set();
-const PROFILE = ["teksten", "selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plants", "since", "les", "exams", "gifts", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"];
+const PROFILE = ["teksten", "schrijf", "selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plants", "since", "les", "exams", "gifts", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"];
 const lessonOfKey = k => k.split(":")[1];
 function docData(name) {
   if (name === "profil") {
@@ -97,7 +98,7 @@ function mergeDoc(d, localUpdated) {
     for (const [k, v] of Object.entries(d.exams || {})) state.exams[k] = Math.max(state.exams[k] ?? 0, v);
     if ((d.gifts || []).length > state.gifts.length) state.gifts = d.gifts;
     if ((d.updated || 0) > localUpdated)
-      for (const f of ["teksten", "selected", "seenLessons", "newPerDay", "goal", "mode", "plants", "since", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"]) if (d[f] !== undefined) state[f] = d[f];
+      for (const f of ["teksten", "schrijf", "selected", "seenLessons", "newPerDay", "goal", "mode", "plants", "since", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"]) if (d[f] !== undefined) state[f] = d[f];
   } else if (d._id.startsWith("srs-")) {
     for (const [k, box, due, lapses, last] of d.items || []) {
       const s = state.srs[k];
@@ -2279,7 +2280,8 @@ const ALIAS = { voix: "reglages", tuin: "thuis", reglage: "reglages", parametres
 // Ces adresses ouvrent une page directement sur une partie : la liste des verbes de Het station, l'étagère de Mijn tuin
 const SCROLL_TO = { voix: "vg-guide", verbes: "verbs-list", werkwoorden: "verbs-list", lijst: "verbs-list", tuin: "tuin", sauvegarde: "sauvegarde" };
 let view = "plant";
-let kxRun = null;   // Het examen : le texte en cours { T, i, ok, picked, mine, heard, order }, sinon null
+let kxRun = null;   // Het examen : le texte en cours { T, i, ok, picked, mine, heard, order } ou le sujet d'écriture { S, fase, mine, vink }, sinon null
+let kxPage = "";    // Het examen : "" (la page) ou "schrijven" (la liste des trois sortes de sujets)
 const backFrom = {};   // Thuis et Réglages : l'écran d'où on y est venu (pour le bouton « retour »)
 function go(v, push = true, { back = false } = {}) {
   stopLiveVoice();
@@ -2290,6 +2292,7 @@ function go(v, push = true, { back = false } = {}) {
   if (v === "kalender" && view !== "kalender") kalOff = 0;
   if (!back && v !== view && (v === "thuis" || v === "reglages")) backFrom[v] = view;
   if (kxRun) kxClose(false);   // on quitte un texte de Het examen : la voix se tait
+  kxPage = "";
   view = v; inSession = false; keyHandler = null; hush();
   if (push && location.hash !== "#" + v) { try { history.replaceState(history.state, "", "#" + v); } catch { location.hash = v; } }
   render();
@@ -2330,6 +2333,7 @@ function backAction() {
   if ($app.querySelector(".sess-top:not(.done-top)")) { document.getElementById("quit")?.click(); return syncBack(); }
   if ($app.querySelector(".sess-top")) return go(view, true, { back: true });
   if (kxRun) { kxClose(); return syncBack(); }   // dans un texte de Het examen : retour à la page Het examen
+  if (view === "hetexamen" && kxPage) { kxPage = ""; examen(); window.scrollTo(0, 0); return syncBack(); }
   const p = backParent(view);
   if (p) go(p, true, { back: true }); else syncBack();
 }
@@ -3461,7 +3465,9 @@ function kalender() {
 
 // ═════════════════════════ Het examen : la page qui regroupe la préparation de l'examen de la classe ═════════════════════════
 // De vorm (la série de l'examen), Lezen (un texte à lire), Luisteren (un texte lu par la voix). Les textes : window.TEKSTEN.
-const TEKSTEN = window.TEKSTEN || [];
+const TEKSTEN = window.TEKSTEN || [], SCHRIJVEN = window.SCHRIJVEN || [], SX = window.SCHRIJF_SOORT || {};
+const SCHRIFT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h7M9 14.5h7M9 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const kxTile = (attr, ico, t, sub, st) => `<button class="kx-tile" ${attr}><span class="kx-ic">${ico}</span><span class="kx-tx"><b>${t}</b><small>${sub}</small></span>${st ? `<span class="kx-st">${st}</span>` : ""}</button>`;
 const HEADSET = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="3.5" y="13" width="4.5" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="16" y="13" width="4.5" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
 const KX_SOORT = { lezen: ["Lezen", "Lees de tekst"], luisteren: ["Luisteren", "Luister naar het fragment"] };
 const KX_WRITE = {   // on écrit d'abord le sien (comme à l'examen), puis on compare : pas de note
@@ -3506,21 +3512,94 @@ function kxHeroText(K) {
 function examen() {
   const K = klasExamen();
   if (!K) return go("kalender");   // pas d'examen annoncé (ou il est passé)
-  if (kxRun) return kxDraw();
-  const pool = items([K.lesson]), seen = pool.filter(it => !isNew(it)).length, [nl, fr] = kxHeroText(K);
-  const tile = (attr, ico, t, sub, st) => `<button class="kx-tile" ${attr}><span class="kx-ic">${ico}</span><span class="kx-tx"><b>${t}</b><small>${sub}</small></span>${st ? `<span class="kx-st">${st}</span>` : ""}</button>`;
+  if (kxRun) return kxRun.S ? sxDraw() : kxDraw();
+  if (kxPage === "schrijven") return sxList();
+  const pool = items([K.lesson]), seen = pool.filter(it => !isNew(it)).length, [nl, fr] = kxHeroText(K), tile = kxTile;
   $app.innerHTML = `<div class="kx-page">
     <div class="kx-head"><button class="back" id="back">${ICON.back}Kalender</button><h1>Het examen</h1></div>
     <div class="kx-hero"><b>${esc(nl)}</b><span>${frNb(fr)}</span></div>
     ${tile('id="kx-vorm"', PEN, "De vorm", `als, omdat, zou kunnen, les temps · ${KX_N} questions`, `${seen} / ${pool.length} vus`)}
     ${tile('data-kxs="lezen"', BOOK, "Lezen", "Un petit texte : un titre, un résumé, des détails", `${kxDone("lezen")} / ${kxOf("lezen").length} lus`)}
     ${tile('data-kxs="luisteren"', HEADSET, "Luisteren", "Un texte à écouter, puis les mêmes questions", `${kxDone("luisteren")} / ${kxOf("luisteren").length} écoutés`)}
-    <div class="kx-tile soon" aria-disabled="true"><span class="kx-ic">${PEN}</span><span class="kx-tx"><b>Schrijven</b><small>Donner son avis, un conseil, résumer · bientôt</small></span></div>
+    ${tile('id="kx-schrijven"', SCHRIFT, "Schrijven", "Donner ton avis, un conseil, résumer un petit texte", `${sxDone()} / ${SCHRIJVEN.length} écrits`)}
     <div class="kx-tekst kx-tip"><p class="kx-kick">Le conseil de Christine</p><p>Kijk naar de groene pagina's op het einde van elk hoofdstuk!<br><span>Regarde les pages vertes à la fin de chaque chapitre.</span></p></div>
   </div>`;
   document.getElementById("back").onclick = () => go("kalender", true, { back: true });
   document.getElementById("kx-vorm").onclick = () => startKx("hetexamen");
   $app.querySelectorAll("[data-kxs]").forEach(b => b.onclick = () => kxOpen(b.dataset.kxs));
+  document.getElementById("kx-schrijven").onclick = () => { kxPage = "schrijven"; examen(); window.scrollTo(0, 0); };
+}
+// ── Schrijven : un sujet, on écrit, puis on se contrôle soi-même avec une liste de points et un exemple (pas de note) ──
+// Les sujets : window.SCHRIJVEN ; les trois sortes (consigne, phrases utiles, points à contrôler) : window.SCHRIJF_SOORT.
+const SX_MERK = { mening: "omdat|als", advies: "zou|zouden|kunnen|als", samenvatten: "omdat" };   // les mots de forme mis en évidence
+const sxOf = soort => SCHRIJVEN.filter(x => x.soort === soort);
+const sxDone = soort => (soort ? sxOf(soort) : SCHRIJVEN).filter(x => state.schrijf[x.id]).length;
+// Le prochain sujet d'une sorte : le premier pas encore écrit, sinon le plus ancien (jamais celui qu'on vient de finir)
+function sxNext(soort, not = "") {
+  const ss = sxOf(soort).filter(x => x.id !== not || sxOf(soort).length === 1);
+  return ss.find(x => !state.schrijf[x.id]) || ss.slice().sort((a, b) => (state.schrijf[a.id].t || 0) - (state.schrijf[b.id].t || 0))[0] || null;
+}
+function sxOpen(soort, not = "") {
+  const S = sxNext(soort, not);
+  if (!S) return;
+  kxPage = "schrijven"; kxRun = { S, fase: "schrijf", mine: "", vink: [] };
+  examen(); window.scrollTo(0, 0); syncBack();
+}
+const woorden = t => (t.trim().match(/\S+/g) || []).length;
+const sxFind = (text, re) => text.match(new RegExp(`(^|[^\\p{L}])(${re})(?![\\p{L}])`, "iu"));
+const sxMark = (text, re) => esc(text).replace(new RegExp(`(^|[^\\p{L}])(${re})(?![\\p{L}])`, "giu"), "$1<mark>$2</mark>");
+function sxList() {
+  $app.innerHTML = `<div class="kx-page">
+    <div class="kx-head"><button class="back" id="kx-back">${ICON.back}Het examen</button><h1>Schrijven</h1></div>
+    <div class="kx-tekst kx-tip"><p class="kx-kick">Ce que Christine regarde</p><p>Les mots du thème, et la forme : le présent et le passé (OTT, VTT, OVT), des phrases avec <b lang="nl">als</b> et <b lang="nl">omdat</b>, et <b lang="nl">zou kunnen</b> + infinitif.</p></div>
+    ${Object.entries(SX).map(([k, X]) => kxTile(`data-sx="${k}"`, SCHRIFT, esc(X.nl), esc(X.fr), `${sxDone(k)} / ${sxOf(k).length}`)).join("")}
+    <p class="kx-foot">Tu écris, puis tu te contrôles toi-même avec une liste de points et un exemple. Pas de note.</p>
+  </div>`;
+  document.getElementById("kx-back").onclick = () => { kxPage = ""; examen(); window.scrollTo(0, 0); };
+  $app.querySelectorAll("[data-sx]").forEach(b => b.onclick = () => sxOpen(b.dataset.sx));
+}
+function sxDraw() {
+  const R = kxRun, S = R.S, X = SX[S.soort], all = sxOf(S.soort), nr = all.indexOf(S) + 1, merk = SX_MERK[S.soort];
+  const sujet = `<div class="kx-tekst${S.soort === "samenvatten" ? "" : " sx-kort"}"><p class="kx-kick">${esc(X.kop)}</p><p lang="nl">${esc(S.tekst)}</p>${S.fr ? `<p class="sx-fr">${frNb(S.fr)}</p>` : ""}</div>`;
+  const lab = `<p class="kx-lab">${esc(X.nl)} · opdracht ${nr} van ${all.length}</p>`;
+  let body;
+  if (R.fase === "schrijf") {
+    body = `<div class="kx-q">${lab}<h2>${esc(X.opdracht)}<small>${frNb(X.opdrachtFr)}</small></h2>
+      <details class="sx-hulp"><summary>Nuttige zinnen <small>· phrases utiles</small></summary><ul>${X.hulp.map(([nl, fr]) => `<li><b lang="nl">${esc(nl)}</b><small>${frNb(fr)}</small></li>`).join("")}</ul></details>
+      <textarea id="sx-own" rows="7" lang="nl" maxlength="2000" placeholder="Schrijf hier je tekst…" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Ton texte">${esc(R.mine)}</textarea>
+      <div class="sx-row"><small id="sx-n"></small><button class="cta" id="sx-klaar">Klaar</button></div></div>`;
+  } else {
+    const n = woorden(R.mine);
+    const punt = (P, i) => {
+      let auto = "";
+      if (P.zoek) { const m = sxFind(R.mine, P.zoek); auto = m ? `Repéré dans ton texte : « ${m[2]} ». À toi de vérifier que la phrase est juste.` : "Pas repéré dans ton texte."; }
+      if (P.korter) auto = `Ton texte : ${n} mot${n > 1 ? "s" : ""} · le texte de départ : ${woorden(S.tekst)} mots.`;
+      return `<label class="sx-punt"><input type="checkbox" data-p="${i}"${R.vink[i] ? " checked" : ""}><span><b>${frNb(P.fr)}</b><small lang="nl">${esc(P.vb)}</small>${auto ? `<em>${frNb(auto)}</em>` : ""}</span></label>`;
+    };
+    body = `<div class="kx-q">${lab}<p class="kx-mine sx-mine"><b>Jouw tekst</b><span lang="nl">${sxMark(R.mine, merk)}</span></p>
+        <h2>Controleer zelf<small>Coche ce que tu as fait. Pas de note : c'est toi qui juges.</small></h2>
+        <div class="sx-punten">${X.punten.map(punt).join("")}</div></div>
+      <div class="kx-tekst"><p class="kx-kick">Een voorbeeld</p><p lang="nl">${sxMark(S.vb, merk)}</p><p class="sx-fr">Un exemple parmi d'autres : ton texte peut être juste sans lui ressembler.</p></div>
+      <div class="kx-erow"><button class="ghost" id="sx-her">Herschrijven</button><button class="cta" id="sx-more">Volgende opdracht</button></div>`;
+  }
+  $app.innerHTML = `<div class="kx-page kx-run" data-schrijf="${S.id}">
+    <div class="kx-head"><button class="back" id="kx-back">${ICON.back}Schrijven</button><h1>Schrijven</h1></div>${sujet}${body}</div>`;
+  const $ = id => document.getElementById(id);
+  $("kx-back").onclick = () => kxClose();
+  const own = $("sx-own");
+  if (own) {
+    const count = () => { const n = woorden(own.value); R.mine = own.value; $("sx-n").textContent = n === 1 ? "1 woord" : `${n} woorden`; $("sx-klaar").disabled = !n; };
+    own.oninput = count; count();
+    $("sx-klaar").onclick = () => {
+      R.mine = own.value.trim(); R.fase = "check"; R.vink = [];
+      state.schrijf[S.id] = { t: nu().getTime(), n: woorden(R.mine), tekst: R.mine }; save("profil");
+      sxDraw(); window.scrollTo(0, 0);
+    };
+  } else {
+    $app.querySelectorAll(".sx-punt input").forEach(c => c.onchange = () => { R.vink[+c.dataset.p] = c.checked; });
+    $("sx-her").onclick = () => { R.fase = "schrijf"; sxDraw(); window.scrollTo(0, 0); };
+    $("sx-more").onclick = () => sxOpen(S.soort, S.id);
+  }
 }
 // Un texte et ses questions, l'une après l'autre. Le texte à lire reste affiché ; le texte écouté ne s'affiche qu'à la fin.
 function kxDraw() {
@@ -4216,7 +4295,7 @@ if (isSite) {
 // d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
 // depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
 // Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
-const MAJ = { version: "2074a7a81b18", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ = { version: "7622eebae398", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
 const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
 function majCalm() {
   if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done, .kx-run")) return false;   // exercice ou écran de fin
@@ -4398,5 +4477,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, klasExamen, kxPlan, kxNext, TEKSTEN, get kxRun() { return kxRun; }, lesInfo, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, klasExamen, kxPlan, kxNext, sxNext, TEKSTEN, SCHRIJVEN, get kxRun() { return kxRun; }, get kxPage() { return kxPage; }, lesInfo, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }
