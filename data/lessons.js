@@ -447,5 +447,87 @@ window.LESSONS = [
         À ranger dans la huisapotheek : <b>op een koele, droge plaats</b>, pas dans la salle de bain. Vervallen? → <b>naar de apotheek</b>.`
       }
     ]
+  },
+  {
+    id: "zg22-h3c",
+    titre: "3 · Dat moet je doen! · Geef je mening",
+    chapitre: "Zo gezegd 2.2 — p. 80-84 · 97-98",
+    date: "2026-12-17",
+    cours: "2026-12-17",   // vu au cours de ce jeudi-là
+    vocab: [
+      { nl: "zuigen", fr: "sucer", ex: "Niet bijten: je moet op de zuigtablet zuigen." },
+      { nl: "opzuigen", fr: "sucer (une pastille) jusqu'au bout", ex: "Neem een zuigtablet en zuig hem langzaam op." },
+      { nl: "gezondheid", fr: "la santé", article: "de", ex: "Roken is slecht voor je gezondheid." },
+      { nl: "samenvatten", fr: "résumer", ex: "Kan je de reportage kort samenvatten?" },
+      { nl: "veroorzaken", fr: "causer, provoquer", ex: "Die berichten veroorzaken veel vragen bij de dokter." },
+      { nl: "twijfelen", fr: "hésiter, douter", ex: "Twijfel je? Vraag het aan de apotheker." },
+      { nl: "bron", fr: "la source", article: "de", ex: "Controleer altijd de bron van de informatie." },
+      { nl: "angst", fr: "la peur, l'angoisse", article: "de", ex: "Sommige berichten op internet veroorzaken angst." },
+      { nl: "lijden aan", fr: "souffrir de (une maladie)", ex: "Hij lijdt aan een allergie." },
+      { nl: "kloppen", fr: "être exact (une information)", ex: "Klopt die informatie wel?" },
+      { nl: "slapengaan", fr: "le coucher (voor het slapengaan : avant d'aller dormir)", article: "het", ex: "Neem één eetlepel voor het slapengaan." },
+      { nl: "volwassene", fr: "l'adulte", article: "de", ex: "Deze neusspray is alleen voor volwassenen." },
+      { nl: "jongeren", fr: "les jeunes", article: "de", ex: "Veel jongeren zoeken informatie op sociale media." },
+      { nl: "huisarts", fr: "le médecin généraliste", article: "de", ex: "Ik maak een afspraak bij de huisarts." },
+      { nl: "nep", fr: "faux, bidon (familier)", ex: "Die wonderpillen zijn nep." }
+    ],
+    phrases: [
+      { nl: "Neem een tablet in met wat water.", fr: "Prends un comprimé avec un peu d'eau.", alt: ["Neem een tablet met wat water in.", "Neem een tablet in met een beetje water.", "Neem een tablet met een beetje water in."] },
+      { nl: "Je mag maximum drie tabletten per dag innemen.", fr: "Tu peux prendre maximum trois comprimés par jour.", alt: ["Je mag per dag maximum drie tabletten innemen.", "Je mag maximaal drie tabletten per dag innemen."] },
+      { nl: "Je moet de bruistablet eerst oplossen in water.", fr: "Tu dois d'abord dissoudre le comprimé effervescent dans de l'eau.", alt: ["Je moet de bruistablet eerst in water oplossen.", "Je moet eerst de bruistablet oplossen in water.", "Je moet eerst de bruistablet in water oplossen."] },
+      { nl: "Doe driemaal per dag een druppel in elk oog.", fr: "Mets une goutte dans chaque œil trois fois par jour.", alt: ["Doe drie keer per dag een druppel in elk oog."] },
+      { nl: "Kinderen jonger dan twaalf jaar mogen deze tabletten niet innemen.", fr: "Les enfants de moins de douze ans ne peuvent pas prendre ces comprimés.", alt: ["Kinderen jonger dan 12 jaar mogen deze tabletten niet innemen."] },
+      { nl: "Neem de antibiotica in tot ze op zijn.", fr: "Prends les antibiotiques jusqu'à ce qu'il n'y en ait plus.", alt: ["Neem de antibiotica tot ze op zijn."] },
+      { nl: "Wablief? Kunt u dat herhalen, alstublieft?", fr: "Pardon ? Pouvez-vous répéter, s'il vous plaît ?", alt: ["Pardon? Kunt u dat herhalen, alstublieft?"] },
+      { nl: "Daar ben ik het mee eens.", fr: "Je suis d'accord avec ça.", alt: ["Daar ga ik mee akkoord.", "Ik ben het daarmee eens.", "Ik ga daarmee akkoord."] },
+      { nl: "Ik vind het gevaarlijk, want je weet niet of de informatie klopt.", fr: "Je trouve ça dangereux, car on ne sait pas si l'information est exacte.", alt: ["Ik vind het gevaarlijk, want je weet niet of de informatie juist is."] },
+      { nl: "Als je de bronnen kan controleren, is het volgens mij geen probleem.", fr: "Si tu peux vérifier les sources, ce n'est pas un problème, à mon avis.", alt: ["Als je de bronnen kunt controleren, is het volgens mij geen probleem.", "Als je de bronnen kan controleren, is het geen probleem volgens mij.", "Als je de bronnen kan controleren, dan is het volgens mij geen probleem.", "Als je de bronnen kunt controleren, is het geen probleem volgens mij.", "Als je de bronnen kunt controleren, dan is het volgens mij geen probleem."] },
+      { nl: "Het is geen goed idee, omdat het angst veroorzaakt.", fr: "Ce n'est pas une bonne idée, parce que ça provoque de l'angoisse." },
+      { nl: "Ik doe dat wanneer ik geen tijd heb om naar de dokter te gaan.", fr: "Je le fais quand je n'ai pas le temps d'aller chez le médecin.", alt: ["Ik doe dat als ik geen tijd heb om naar de dokter te gaan.", "Ik doe het wanneer ik geen tijd heb om naar de dokter te gaan.", "Ik doe het als ik geen tijd heb om naar de dokter te gaan."] },
+      { nl: "Wat vind jij? Vind jij dat ook?", fr: "Qu'en penses-tu ? Tu trouves aussi ?", alt: ["Wat vind je? Vind je dat ook?", "Wat vind jij ervan? Vind jij dat ook?", "Wat vind je ervan? Vind je dat ook?"] }
+    ],
+    trous: [
+      { phrase: "Je ___ maximum drie tabletten per dag innemen.", reponse: "mag", indice: "mogen · c'est permis", explication: "Une limite (maximum) : je mag … innemen. L'infinitif va à la fin." },
+      { phrase: "Neem de tablet ___ met wat water.", reponse: "in", indice: "innemen · impératif", explication: "innemen est séparable : Neem … in." },
+      { phrase: "Je mag na zes uur nog een tablet ___.", reponse: "innemen", alt: ["nemen"], indice: "infinitif à la fin", explication: "je mag + infinitif, tout à la fin : … nog een tablet innemen." },
+      { phrase: "Als je de bronnen kan controleren, ___ het volgens mij geen probleem.", reponse: "is", indice: "zijn · juste après la virgule", explication: "Après « Als …, » le verbe vient tout de suite : is het… (pas de « dus »)." },
+      { phrase: "Het is geen goed idee, omdat het angst ___.", reponse: "veroorzaakt", indice: "veroorzaken · après omdat", explication: "omdat → le verbe va à la fin : omdat het angst veroorzaakt." },
+      { phrase: "Ik ___ het een goed idee, als je ook naar de dokter gaat.", reponse: "vind", indice: "vinden · donner son avis" },
+      { phrase: "Daar ben ik het ___ eens.", reponse: "mee", indice: "être d'accord avec ça", explication: "het eens zijn met : daar ben ik het mee eens (= ik ben het daarmee eens)." },
+      { phrase: "Neem één eetlepel siroop voor het ___.", reponse: "slapengaan", indice: "avant d'aller dormir" },
+      { phrase: "Kinderen ___ dan twaalf jaar mogen deze siroop niet innemen.", reponse: "jonger", indice: "plus jeunes" },
+      { phrase: "Hij ___ aan een allergie.", reponse: "lijdt", indice: "lijden aan · présent (hij)", explication: "lijden → hij lijdt (radical lijd + t)." }
+    ],
+    qcm: [
+      { question: "Bewaar je medicijnen op een ___ plaats.", options: ["koele", "koude", "warme"], reponse: "koele", explication: "koel = frais ; koud = froid. Le livre (p. 76) : op een koele, droge, donkere plaats." },
+      { question: "Sur l'étiquette : « Maximum 3 tabletten per dag ». On dit :", options: ["Je mag maximum drie tabletten per dag innemen.", "Je moet maximum drie tabletten per dag innemen."], reponse: "Je mag maximum drie tabletten per dag innemen.", explication: "Une limite, c'est ce qu'on a le droit de faire : mogen. Une obligation (ex. tot ze op zijn) : moeten." },
+      { question: "Quelle phrase est correcte ?", options: ["Als je de bronnen kan controleren, is het geen probleem.", "Als je de bronnen kan controleren, dus is het geen probleem.", "Als je de bronnen kan controleren, het is geen probleem."], reponse: "Als je de bronnen kan controleren, is het geen probleem.", explication: "Après « Als …, » : le verbe tout de suite (is het), sans « dus »." },
+      { question: "« Wablief? » veut dire :", options: ["Pardon ? (je n'ai pas compris)", "Servez-vous !", "De rien."], reponse: "Pardon ? (je n'ai pas compris)", explication: "Très flamand. Aussi : Wat zeg je? / Wat zegt u? · Kan je dat herhalen, alsjeblieft?" },
+      { question: "« OVT », c'est :", options: ["l'imparfait", "le passé composé", "le présent"], reponse: "l'imparfait", explication: "OTT = présent · VTT = passé composé · OVT = imparfait." },
+      { question: "« VTT », c'est :", options: ["le passé composé", "l'imparfait", "le présent"], reponse: "le passé composé", explication: "OTT = présent · VTT = passé composé · OVT = imparfait." },
+      { question: "Le reportage (p. 84) : les médecins reçoivent de plus en plus de questions sur les conseils santé d'internet, surtout…", options: ["des jeunes", "des personnes âgées", "des pharmaciens"], reponse: "des jeunes" },
+      { question: "Le reportage : toutes les astuces santé en ligne sont-elles fausses ?", options: ["Non, mais on ne sait pas toujours lesquelles sont vraies.", "Oui, toutes."], reponse: "Non, mais on ne sait pas toujours lesquelles sont vraies.", explication: "D'où l'importance de vérifier la source (de bron)." },
+      { question: "« Die pillen zijn nep » :", options: ["Ces pilules sont bidon.", "Ces pilules sont chères.", "Ces pilules sont dangereuses."], reponse: "Ces pilules sont bidon." }
+    ],
+    grammaire: [
+      {
+        titre: "Lire l'étiquette : donner les instructions",
+        cours: "2026-12-17",
+        texte: `<b>L'impératif</b> (verbe en tête) : <b>Neem</b> een tablet <b>in</b> met wat water. · <b>Spuit</b> op de pijnlijke plek. · <b>Doe</b> driemaal per dag een druppel in elk oog. · <b>Los</b> de bruistablet <b>op</b> in water. · <b>Zuig</b> de tablet <b>op</b>.<br>
+        <b>Je mag / je moet</b> + infinitif <b>à la fin</b> : Je <b>mag</b> maximum drie tabletten per dag <b>innemen</b>. · Je <b>moet</b> de neusspray 's morgens <b>gebruiken</b>.<br>
+        <b>mogen ou moeten ?</b> Une limite (maximum, vanaf 12 jaar) → <b>mogen</b> (c'est permis / pas permis : kinderen <b>mogen</b> dat <b>niet</b>). Une consigne obligatoire (tot ze op zijn) → <b>moeten</b>.<br>
+        <b>La dose</b> : om de vier uur · maximum drie per dag · driemaal (= drie keer) per dag · <b>voor</b> het eten · <b>na</b> het eten · <b>tijdens</b> het eten (= terwijl je eet) · voor het <b>slapengaan</b> · <b>tot ze op zijn</b> (jusqu'à la fin de la boîte) · <b>vanaf</b> 12 jaar · kinderen <b>jonger dan</b> 12 jaar · voor <b>volwassenen</b>.`
+      },
+      {
+        titre: "Donner son avis et dire pourquoi",
+        cours: "2026-12-17",
+        texte: `<b>D'accord ou pas</b> : Daar ben ik het (niet) mee eens! · Daar ga ik (niet) mee akkoord!<br>
+        <b>Son avis</b> : Ik vind het een goed idee / gevaarlijk. · Volgens mij is het geen probleem. · Ik denk dat het gevaarlijk <b>is</b> (dat → verbe à la fin).<br>
+        <b>Pourquoi</b> : … <b>omdat</b> het angst <b>veroorzaakt</b> (verbe à la fin) · … <b>want</b> je <b>weet</b> niet of de informatie klopt (want : ordre normal).<br>
+        <b>Si…, alors…</b> : <b>Als</b> je de bronnen kan controleren, <b>is het</b> geen probleem. Après la phrase en <i>als</i>, le verbe vient tout de suite. Jamais « dus » à cet endroit (on peut dire « dan is het… »).<br>
+        <b>Demander l'avis</b> : Wat vind jij? · Vind jij dat ook? — <b>Faire répéter</b> : Wablief? · Wat zeg je? / Wat zegt u? · Kan je dat herhalen, alsjeblieft? / Kunt u dat herhalen, alstublieft?<br>
+        <b>Les noms des temps</b> : OTT = présent · VTT = passé composé · OVT = imparfait.`
+      }
+    ]
   }
 ];
