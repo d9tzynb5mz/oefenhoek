@@ -29,6 +29,7 @@ state.selected ??= [];
 state.feest ??= { n: 0, voor: "", tijd: "" };   // la fête du jour de cours : combien de fois (pour l'ordre des messages), et le dernier jour vu avant / pendant le cours
 state.les ??= {};            // jeudi -> présent au cours (true / false)
 state.exams ??= {};          // date -> score à l'examen du watertoren
+state.teksten ??= {};        // Het examen : texte lu ou écouté -> { ok, n, t } (son dernier résultat)
 state.gifts ??= [];          // « jour|plante » : engrais donnés
 state.pots ??= [];           // les tulipes rempotées (Mijn tuin)
 state.seeds ??= [];          // les graines de couleur en réserve
@@ -45,7 +46,7 @@ addNewLessons();
 // Synchronisation avec le compte Claude (une copie par personne), sinon ce navigateur uniquement
 let cloud = null, syncState = "local", flushing = false, flushTimer = 0;
 const dirty = new Set();
-const PROFILE = ["selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plants", "since", "les", "exams", "gifts", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"];
+const PROFILE = ["teksten", "selected", "seenLessons", "history", "newLog", "newPerDay", "goal", "xp", "mode", "updated", "plants", "since", "les", "exams", "gifts", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"];
 const lessonOfKey = k => k.split(":")[1];
 function docData(name) {
   if (name === "profil") {
@@ -96,7 +97,7 @@ function mergeDoc(d, localUpdated) {
     for (const [k, v] of Object.entries(d.exams || {})) state.exams[k] = Math.max(state.exams[k] ?? 0, v);
     if ((d.gifts || []).length > state.gifts.length) state.gifts = d.gifts;
     if ((d.updated || 0) > localUpdated)
-      for (const f of ["selected", "seenLessons", "newPerDay", "goal", "mode", "plants", "since", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"]) if (d[f] !== undefined) state[f] = d[f];
+      for (const f of ["teksten", "selected", "seenLessons", "newPerDay", "goal", "mode", "plants", "since", "engSeen", "itemCount", "counts", "news", "pots", "seeds", "quests", "later", "seedN", "seedEver"]) if (d[f] !== undefined) state[f] = d[f];
   } else if (d._id.startsWith("srs-")) {
     for (const [k, box, due, lapses, last] of d.items || []) {
       const s = state.srs[k];
@@ -957,8 +958,8 @@ function kxStrip(I) {
   const K = klasExamen(I.t);
   if (!K || K.during) return "";
   const nl = I.kx ? (K.dd === 0 ? "Veel succes vandaag!" : K.dd === 1 ? "Nog een laatste herhaling?" : "Klaar voor het examen?") : `Schriftelijk examen over ${K.dd} dagen`;
-  const fr = I.kx ? `${KX_N} questions sur les points de l'examen : als, omdat, zou kunnen, les temps.` : `${cap(K.fr)} le jeudi ${dateFr(K.d)} · ${K.wat}.`;
-  return `<div class="exam-strip"><span class="ex-i" aria-hidden="true">${PEN}</span><div><b>${esc(nl)}</b><span>${frNb(fr)}</span></div><button class="kx-go" data-kx="kalender">Réviser</button></div>`;
+  const fr = I.kx ? `La forme, des textes à lire et à écouter : tout est dans « Het examen ».` : `${cap(K.fr)} le jeudi ${dateFr(K.d)} · ${K.wat}.`;
+  return `<div class="exam-strip"><span class="ex-i" aria-hidden="true">${PEN}</span><div><b>${esc(nl)}</b><span>${frNb(fr)}</span></div><button class="kx-go" data-go="hetexamen">Préparer</button></div>`;
 }
 function lesCard(I, withStreak = true) {
   if (!I) return "";
@@ -2253,7 +2254,7 @@ const TAB_ICON = {
   kalender: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 12.6c1.4 1.6 2.1 2.7 2.1 3.6a2.1 2.1 0 0 1-4.2 0c0-.9.7-2 2.1-3.6z"/></svg>`,
   kaart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></svg>`
 };
-const tabOf = v => v === "plant" || v === "kalender" ? v : "kaart";
+const tabOf = v => v === "plant" || v === "kalender" ? v : v === "hetexamen" ? "kalender" : "kaart";
 function renderTabs() {
   let bar = document.getElementById("tabs");
   if (!bar) {
@@ -2273,11 +2274,12 @@ function renderTabs() {
     else go(b.dataset.tab);
   });
 }
-const VIEWS = { plant: home, kalender, kaart: village, thuis, reglages, markt, cafe, bib, station, park, sporthal, watertoren };
+const VIEWS = { plant: home, kalender, kaart: village, thuis, reglages, markt, cafe, bib, station, park, sporthal, watertoren, hetexamen: examen };
 const ALIAS = { voix: "reglages", tuin: "thuis", reglage: "reglages", parametres: "reglages", sauvegarde: "reglages", accueil: "plant", plante: "plant", plantje: "plant", calendrier: "kalender", carte: "kaart", dorp: "kaart", village: "kaart", toren: "watertoren", examen: "watertoren", exercices: "bib", cartes: "park", grammaire: "bib", lexique: "markt", verbes: "station", werkwoorden: "station", lijst: "station" };
 // Ces adresses ouvrent une page directement sur une partie : la liste des verbes de Het station, l'étagère de Mijn tuin
 const SCROLL_TO = { voix: "vg-guide", verbes: "verbs-list", werkwoorden: "verbs-list", lijst: "verbs-list", tuin: "tuin", sauvegarde: "sauvegarde" };
 let view = "plant";
+let kxRun = null;   // Het examen : le texte en cours { T, i, ok, picked, mine, heard, order }, sinon null
 const backFrom = {};   // Thuis et Réglages : l'écran d'où on y est venu (pour le bouton « retour »)
 function go(v, push = true, { back = false } = {}) {
   stopLiveVoice();
@@ -2287,6 +2289,7 @@ function go(v, push = true, { back = false } = {}) {
   if (!VIEWS[v]) v = "plant";
   if (v === "kalender" && view !== "kalender") kalOff = 0;
   if (!back && v !== view && (v === "thuis" || v === "reglages")) backFrom[v] = view;
+  if (kxRun) kxClose(false);   // on quitte un texte de Het examen : la voix se tait
   view = v; inSession = false; keyHandler = null; hush();
   if (push && location.hash !== "#" + v) { try { history.replaceState(history.state, "", "#" + v); } catch { location.hash = v; } }
   render();
@@ -2310,7 +2313,7 @@ document.addEventListener("click", e => {
 // Les cas : séance en cours → comme ✕ (écran de fin) ; écran de fin → l'écran normal du même endroit ;
 // un lieu du village → Kaart ; Kaart et Kalender → Plantje ; Thuis et Réglages → l'écran d'où on venait.
 const LIEUX = ["markt", "cafe", "bib", "station", "park", "sporthal", "watertoren"];
-const backParent = v => LIEUX.includes(v) ? "kaart" : v === "kaart" || v === "kalender" ? "plant"
+const backParent = v => LIEUX.includes(v) ? "kaart" : v === "kaart" || v === "kalender" ? "plant" : v === "hetexamen" ? "kalender"
   : v === "thuis" ? (backFrom.thuis && backFrom.thuis !== "thuis" ? backFrom.thuis : "plant")
   : v === "reglages" ? (backFrom.reglages && backFrom.reglages !== "reglages" ? backFrom.reglages : "thuis") : null;
 let silentPop = false;
@@ -2326,6 +2329,7 @@ function syncBack() {
 function backAction() {
   if ($app.querySelector(".sess-top:not(.done-top)")) { document.getElementById("quit")?.click(); return syncBack(); }
   if ($app.querySelector(".sess-top")) return go(view, true, { back: true });
+  if (kxRun) { kxClose(); return syncBack(); }   // dans un texte de Het examen : retour à la page Het examen
   const p = backParent(view);
   if (p) go(p, true, { back: true }); else syncBack();
 }
@@ -3455,6 +3459,115 @@ function kalender() {
   keyHandler = e => { if (e.key === "ArrowLeft" && kalOff > minOff) move(-1); else if (e.key === "ArrowRight" && kalOff < maxOff) move(1); };
 }
 
+// ═════════════════════════ Het examen : la page qui regroupe la préparation de l'examen de la classe ═════════════════════════
+// De vorm (la série de l'examen), Lezen (un texte à lire), Luisteren (un texte lu par la voix). Les textes : window.TEKSTEN.
+const TEKSTEN = window.TEKSTEN || [];
+const HEADSET = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="3.5" y="13" width="4.5" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="16" y="13" width="4.5" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
+const KX_SOORT = { lezen: ["Lezen", "Lees de tekst"], luisteren: ["Luisteren", "Luister naar het fragment"] };
+const KX_WRITE = {   // on écrit d'abord le sien (comme à l'examen), puis on compare : pas de note
+  titel: ["Schrijf eerst zelf een titel.", "Écris d'abord ton propre titre.", "Jouw titel"],
+  zin: { lezen: ["Schrijf eerst zelf één zin over de tekst.", "Écris d'abord ta propre phrase de résumé.", "Jouw zin"],
+    luisteren: ["Schrijf eerst zelf één zin over het fragment.", "Écris d'abord ta propre phrase de résumé.", "Jouw zin"] }
+};
+const kxOf = soort => TEKSTEN.filter(t => t.soort === soort);
+const kxDone = soort => kxOf(soort).filter(t => state.teksten[t.id]).length;
+// Le prochain texte : le premier pas encore fait, sinon celui fait il y a le plus longtemps (jamais celui qu'on vient de finir, s'il y en a d'autres)
+function kxNext(soort, not = "") {
+  const ts = kxOf(soort).filter(t => t.id !== not || kxOf(soort).length === 1);
+  return ts.find(t => !state.teksten[t.id]) || ts.slice().sort((a, b) => (state.teksten[a.id].t || 0) - (state.teksten[b.id].t || 0))[0] || null;
+}
+function kxOpen(soort, not = "") {
+  const T = kxNext(soort, not);
+  if (!T) return;
+  stopSpeech();
+  // Les propositions sont mélangées, sauf Juist / Fout
+  kxRun = { T, i: 0, ok: 0, picked: null, mine: null, heard: 0, order: T.vragen.map(v => v.o.length > 2 ? shuffle(v.o.map((_, k) => k)) : v.o.map((_, k) => k)) };
+  examen(); window.scrollTo(0, 0); syncBack();
+}
+function kxClose(draw = true) { kxRun = null; stopSpeech(); if (draw) { examen(); window.scrollTo(0, 0); } }
+// La voix lit tout le texte, phrase par phrase (une longue phrase d'un bloc est parfois coupée par l'appareil)
+function speakLong(text, rate = 0) {
+  const parts = (text.match(/[^.!?]+[.!?]+/g) || [text]).map(x => x.trim()).filter(Boolean);
+  speak(parts[0], rate);
+  try {
+    for (const x of parts.slice(1)) {
+      const u = new SpeechSynthesisUtterance(x);
+      u.lang = nlVoice?.lang || "nl-BE"; if (nlVoice) u.voice = nlVoice;
+      u.rate = rate || state.rate || 1; u.pitch = 1.08;
+      speechSynthesis.speak(u);
+    }
+  } catch {}
+}
+function kxHeroText(K) {
+  return K.during ? ["Het examen is bezig", "Bonne chance !"] : K.dd === 0 ? [`Vandaag examen om ${hm(LES.start)}!`, "Une dernière révision, et bonne chance !"]
+    : K.dd === 1 ? ["Morgen examen!", "Une dernière révision ce soir, puis dors bien."]
+    : [`Schriftelijk examen over ${K.dd} dagen`, `Le jeudi ${dateFr(K.d)} · ${K.wat}. Un peu chaque semaine, et tu seras prêt.`];
+}
+function examen() {
+  const K = klasExamen();
+  if (!K) return go("kalender");   // pas d'examen annoncé (ou il est passé)
+  if (kxRun) return kxDraw();
+  const pool = items([K.lesson]), seen = pool.filter(it => !isNew(it)).length, [nl, fr] = kxHeroText(K);
+  const tile = (attr, ico, t, sub, st) => `<button class="kx-tile" ${attr}><span class="kx-ic">${ico}</span><span class="kx-tx"><b>${t}</b><small>${sub}</small></span>${st ? `<span class="kx-st">${st}</span>` : ""}</button>`;
+  $app.innerHTML = `<div class="kx-page">
+    <div class="kx-head"><button class="back" id="back">${ICON.back}Kalender</button><h1>Het examen</h1></div>
+    <div class="kx-hero"><b>${esc(nl)}</b><span>${frNb(fr)}</span></div>
+    ${tile('id="kx-vorm"', PEN, "De vorm", `als, omdat, zou kunnen, les temps · ${KX_N} questions`, `${seen} / ${pool.length} vus`)}
+    ${tile('data-kxs="lezen"', BOOK, "Lezen", "Un petit texte : un titre, un résumé, des détails", `${kxDone("lezen")} / ${kxOf("lezen").length} lus`)}
+    ${tile('data-kxs="luisteren"', HEADSET, "Luisteren", "Un texte à écouter, puis les mêmes questions", `${kxDone("luisteren")} / ${kxOf("luisteren").length} écoutés`)}
+    <div class="kx-tile soon" aria-disabled="true"><span class="kx-ic">${PEN}</span><span class="kx-tx"><b>Schrijven</b><small>Donner son avis, un conseil, résumer · bientôt</small></span></div>
+    <div class="kx-tekst kx-tip"><p class="kx-kick">Le conseil de Christine</p><p>Kijk naar de groene pagina's op het einde van elk hoofdstuk!<br><span>Regarde les pages vertes à la fin de chaque chapitre.</span></p></div>
+  </div>`;
+  document.getElementById("back").onclick = () => go("kalender", true, { back: true });
+  document.getElementById("kx-vorm").onclick = () => startKx("hetexamen");
+  $app.querySelectorAll("[data-kxs]").forEach(b => b.onclick = () => kxOpen(b.dataset.kxs));
+}
+// Un texte et ses questions, l'une après l'autre. Le texte à lire reste affiché ; le texte écouté ne s'affiche qu'à la fin.
+function kxDraw() {
+  const R = kxRun, T = R.T, listen = T.soort === "luisteren", n = T.vragen.length, done = R.i >= n, q = T.vragen[R.i];
+  const full = T.tekst.join(" ");
+  const tekst = kick => `<div class="kx-tekst"><p class="kx-kick">${kick}</p>${T.tekst.map(x => `<p>${esc(x)}</p>`).join("")}</div>`;
+  const player = `<div class="kx-player"><p class="kx-kick">${KX_SOORT.luisteren[1]}</p><button class="kx-play" id="kx-play" aria-label="Écouter le texte">${ICON.speak}</button>
+    <div class="kx-prow"><button class="ghost" id="kx-slow">Plus lentement</button><button class="ghost" id="kx-stop">Stop</button></div>
+    <small id="kx-heard">${done ? "Réécoute en suivant le texte des yeux." : R.heard ? `Écouté ${R.heard} fois` : "Écoute une première fois en entier, puis réponds."}</small></div>`;
+  const W = !done && (q.soort === "titel" ? KX_WRITE.titel : q.soort === "zin" ? KX_WRITE.zin[T.soort] : null);
+  const lab = done ? "" : `<p class="kx-lab">${q.soort === "detail" ? "Details" : "De hoofdgedachte"} · vraag ${R.i + 1} van ${n}</p>`;
+  let card;
+  if (done) {
+    card = `<div class="kx-q kx-end"><b>${R.ok} op ${n}</b><span>${R.ok} sur ${n}${listen ? " · voici le texte, pour vérifier ce que tu as compris." : " · texte lu !"}</span>
+      <div class="kx-erow"><button class="ghost" id="kx-home">Het examen</button><button class="cta" id="kx-more">${listen ? "Nog een fragment" : "Nog een tekst"}</button></div></div>`;
+  } else if (W && R.mine === null) {
+    card = `<div class="kx-q">${lab}<h2>${esc(W[0])}<small>${frNb(W[1] + " Pas de note : tu compares ensuite.")}</small></h2>
+      <textarea id="kx-own" rows="2" lang="nl" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="${esc(W[1])}"></textarea>
+      <div class="kx-erow"><button class="ghost" id="kx-skip">Overslaan</button><button class="cta" id="kx-cmp">Vergelijk</button></div></div>`;
+  } else {
+    const o = R.order[R.i];
+    card = `<div class="kx-q">${lab}${W && R.mine ? `<p class="kx-mine"><b>${W[2]}</b>${esc(R.mine)}</p>` : ""}<h2>${esc(q.q)}<small>${frNb(q.fr)}</small></h2>
+      <div class="kx-opts">${o.map(k => `<button data-k="${k}" class="${R.picked === null ? "" : k === q.a ? "good" : k === R.picked ? "bad" : ""}"${R.picked !== null ? " disabled" : ""}>${esc(q.o[k])}</button>`).join("")}</div>
+      ${R.picked !== null ? `<p class="kx-why"><b>${R.picked === q.a ? "Juist!" : "Niet juist."}</b> ${frNb(q.why)}</p><button class="cta kx-next" id="kx-next">${R.i + 1 < n ? "Volgende" : "Klaar"}</button>` : ""}</div>`;
+  }
+  const dots = `<div class="kx-dots" aria-hidden="true">${T.vragen.map((_, k) => `<i class="${k < R.i || (k === R.i && R.picked !== null) ? "on" : ""}"></i>`).join("")}</div>`;
+  $app.innerHTML = `<div class="kx-page kx-run" data-tekst="${T.id}">
+    <div class="kx-head"><button class="back" id="kx-back">${ICON.back}Het examen</button><h1>${KX_SOORT[T.soort][0]}</h1></div>
+    ${listen ? player + (done ? tekst("De tekst van het fragment") : "") : tekst(KX_SOORT.lezen[1])}${card}${dots}</div>`;
+  const $ = id => document.getElementById(id), redraw = (toCard = true) => { kxDraw(); if (toCard) $app.querySelector(".kx-q")?.scrollIntoView({ block: "nearest" }); };
+  $("kx-back").onclick = () => kxClose();
+  const heard = slow => { R.heard++; speakLong(full, slow ? 0.75 : 0); if (!done) $("kx-heard").textContent = `Écouté ${R.heard} fois`; };
+  if ($("kx-play")) { $("kx-play").onclick = () => heard(false); $("kx-slow").onclick = () => heard(true); $("kx-stop").onclick = stopSpeech; }
+  $app.querySelectorAll(".kx-opts [data-k]").forEach(b => b.onclick = () => {
+    R.picked = +b.dataset.k;
+    if (R.picked === q.a) { R.ok++; sfx("ok"); } else sfx("ko");
+    redraw();
+  });
+  if ($("kx-cmp")) { $("kx-cmp").onclick = () => { R.mine = $("kx-own").value.trim(); redraw(); }; $("kx-skip").onclick = () => { R.mine = ""; redraw(); }; }
+  if ($("kx-next")) $("kx-next").onclick = () => {
+    R.i++; R.picked = null; R.mine = null;
+    if (R.i >= n) { stopSpeech(); state.teksten[T.id] = { ok: R.ok, n, t: nu().getTime() }; save("profil"); }
+    redraw();
+  };
+  if ($("kx-home")) { $("kx-home").onclick = () => kxClose(); $("kx-more").onclick = () => kxOpen(T.soort, T.id); }
+}
+
 // ═════════════════════════ De watertoren : l'examen du jour et la réserve ═════════════════════════
 function watertoren() {
   const L = life(), st = examState(L), sc = state.exams[todayKey()], th = todayH(), name = esc(pName());
@@ -4103,10 +4216,10 @@ if (isSite) {
 // d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
 // depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
 // Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
-const MAJ = { version: "277d450d6b34", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ = { version: "2074a7a81b18", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
 const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
 function majCalm() {
-  if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done")) return false;   // exercice ou écran de fin
+  if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done, .kx-run")) return false;   // exercice ou écran de fin
   if (document.querySelector('[role="dialog"], .story, .novoice, #diag')) return false;
   const a = document.activeElement;
   return !(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
@@ -4285,5 +4398,5 @@ function initDiag() {
 }
 if (QS.has("diag")) initDiag();
 
-if (QS.has("test")) window.__oef = { MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, klasExamen, kxPlan, lesInfo, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
+if (QS.has("test")) window.__oef = { MAJ, MAJ_KEY, majCheck, majCalm, set tuinSort(v) { tuinSort = v; }, check,canon, klasExamen, kxPlan, kxNext, TEKSTEN, get kxRun() { return kxRun; }, lesInfo, showQuestion, orderAnswers, examDoor, JUF_DEUR, feestPopup, feestNu, initDiag, orderTiles, missedLes, frQ, set noVoiceOn(v) { noVoiceOn = v; noVoiceShown = false; }, folkWords, folkHint, FOLK_MS, get folkCycle() { return folkCycle; }, newsItems, newsOn, examEnd: (ok, asked, failed) => done({ ok, asked, best: ok, mistakes: [], again: null, back: "watertoren", before: life(), exam: true, failed }), state, items, makeQuestion, prepPlan, dailyPlan, isLesDay, life, nu, VIEWS, PLACES, isNight, MOEKE_ZEGT, MOEKE_LES, voiceLevel, voiceScore, maybeSeed, engWait, giveEngrais, seedCard, SEEDS, seedOf, winSeed, flowerFr, flowerNl, plantSeed, get view() { return view; } };
 }

@@ -1375,3 +1375,131 @@ window.LESSONS.push(
     ]
   }
 );
+
+// ───────────────────────── Het examen : textes à lire et à écouter (examen écrit du 21 janvier) ─────────────────────────
+// Textes inventés pour l'app, sur les thèmes des chapitres 1 à 3 (h). soort : "lezen" (on lit) ou "luisteren" (la voix lit,
+// le texte ne s'affiche qu'à la fin : tout y est écrit en lettres, sans chiffres ni abréviations).
+// vragen : soort "titel" et "zin" = on écrit d'abord le sien, puis on compare ; "idee" et "detail" = choix direct.
+// o : les propositions · a : le numéro de la bonne (0 = la première) · why : l'explication, en français.
+window.TEKSTEN = [
+  { id: "lz1", soort: "lezen", h: 1,
+    tekst: ["Amira is tien jaar geleden van Marokko naar België gekomen. In het begin was het moeilijk, omdat ze geen Nederlands sprak en hier niemand kende. Ze volgde twee jaar avondles en vond daarna werk in een bakkerij in Gent.",
+      "Haar gelukkigste moment was in 2022: toen behaalde ze haar rijbewijs. ‘Ik was zo trots,’ vertelt ze. ‘Vroeger moest ik altijd de bus nemen. Nu rijd ik zelf naar mijn werk.’ Amira heeft nog een droom: ze zou graag een eigen bakkerij willen openen."],
+    vragen: [
+      { soort: "titel", q: "Welke titel past het best bij de tekst?", fr: "Quel titre va le mieux avec le texte ?", o: ["Een nieuw leven in België", "Een bakkerij in Marokko", "Amira leert fietsen"], a: 0, why: "Le texte raconte sa vie depuis son arrivée en Belgique : la langue, le travail, le permis, son rêve." },
+      { soort: "zin", q: "Welke zin vat de tekst het best samen?", fr: "Quelle phrase résume le mieux le texte ?", o: ["Amira wil terug naar Marokko, omdat ze hier geen werk vindt.", "Amira kwam naar België, leerde Nederlands, vond werk en behaalde haar rijbewijs.", "Amira werkt al tien jaar in haar eigen bakkerij."], a: 1, why: "Elle a trouvé du travail, et sa propre boulangerie n'est encore qu'un rêve." },
+      { soort: "detail", q: "Waarom was het in het begin moeilijk?", fr: "Pourquoi était-ce difficile au début ?", o: ["Ze had geen huis.", "Ze was vaak ziek.", "Ze sprak geen Nederlands en kende niemand."], a: 2, why: "« … omdat ze geen Nederlands sprak en hier niemand kende. »" },
+      { soort: "detail", q: "Wat was het gelukkigste moment van Amira?", fr: "Quel a été son moment le plus heureux ?", o: ["Ze behaalde haar rijbewijs.", "Ze vond werk in een bakkerij.", "Ze kwam in België aan."], a: 0, why: "« Haar gelukkigste moment was in 2022: toen behaalde ze haar rijbewijs. »" },
+      { soort: "detail", q: "Juist of fout? Amira heeft nu een eigen bakkerij.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 1, why: "C'est un souhait : « ze zou graag een eigen bakkerij willen openen ». Elle travaille dans une boulangerie." }
+    ] },
+  { id: "lz2", soort: "lezen", h: 1,
+    tekst: ["Mijn grootouders zijn vijftig jaar getrouwd. Vorige zaterdag vierden we dat met de hele familie in een restaurant in Leuven. Mijn oma vertelde over haar trouwdag in 1976. Het regende de hele dag en de auto van mijn opa had panne, dus kwamen ze een uur te laat in de kerk aan. Toch was het de mooiste dag van haar leven, zegt ze.",
+      "Na het eten keken we naar oude foto's. Mijn opa had toen lang haar en droeg een bruin kostuum! We hebben veel gelachen. Volgend jaar willen mijn grootouders een reis naar Italië maken, omdat ze daar vijftig jaar geleden op huwelijksreis waren."],
+    vragen: [
+      { soort: "titel", q: "Welke titel past het best bij de tekst?", fr: "Quel titre va le mieux avec le texte ?", o: ["Panne op weg naar Italië", "Vijftig jaar getrouwd", "Mijn opa koopt een kostuum"], a: 1, why: "Tout tourne autour des cinquante ans de mariage des grands-parents." },
+      { soort: "zin", q: "Welke zin vat de tekst het best samen?", fr: "Quelle phrase résume le mieux le texte ?", o: ["De familie vierde dat de grootouders vijftig jaar getrouwd zijn, en oma vertelde over haar trouwdag.", "De grootouders zijn vorige zaterdag in Leuven getrouwd.", "De grootouders kwamen een uur te laat in het restaurant aan."], a: 0, why: "Ils se sont mariés en 1976, et c'est à l'église qu'ils sont arrivés en retard ce jour-là." },
+      { soort: "detail", q: "Waarom kwamen de grootouders te laat in de kerk aan?", fr: "Pourquoi sont-ils arrivés en retard à l'église ?", o: ["Ze hadden zich overslapen.", "Er was een staking.", "De auto van opa had panne."], a: 2, why: "« … de auto van mijn opa had panne, dus kwamen ze een uur te laat in de kerk aan. »" },
+      { soort: "detail", q: "Wat deed de familie na het eten?", fr: "Qu'a fait la famille après le repas ?", o: ["Ze keken naar oude foto's.", "Ze gingen naar de kerk.", "Ze maakten een wandeling."], a: 0, why: "« Na het eten keken we naar oude foto's. »" },
+      { soort: "detail", q: "Waarom willen de grootouders naar Italië reizen?", fr: "Pourquoi veulent-ils aller en Italie ?", o: ["Omdat hun kinderen daar wonen.", "Omdat ze daar op huwelijksreis waren.", "Omdat het daar nooit regent."], a: 1, why: "« … omdat ze daar vijftig jaar geleden op huwelijksreis waren. »" }
+    ] },
+  { id: "lz3", soort: "lezen", h: 2,
+    tekst: ["Vorige maandag had Sarah om negen uur een belangrijke vergadering. Ze stond zoals altijd om zeven uur op, maar toen ze naar het station wilde fietsen, zag ze dat haar band lek was. Ze besloot de bus te nemen. Helaas was er die dag een staking, dus kwam er geen bus.",
+      "Sarah belde een taxi, maar die stond twintig minuten in de file. Ze kwam pas om half tien op haar werk aan. Haar baas was niet boos. ‘Dat kan gebeuren,’ zei hij. Sarah heeft nu een plan: ze controleert elke zondagavond haar fiets en ze neemt vanaf nu een trein vroeger."],
+    vragen: [
+      { soort: "titel", q: "Welke titel past het best bij de tekst?", fr: "Quel titre va le mieux avec le texte ?", o: ["Een maandag vol problemen", "Sarah koopt een nieuwe fiets", "Een treinstaking"], a: 0, why: "Tout le texte raconte une suite de problèmes le même lundi. La grève touche le bus, pas le train." },
+      { soort: "zin", q: "Welke zin vat de tekst het best samen?", fr: "Quelle phrase résume le mieux le texte ?", o: ["Sarah stond te laat op en miste haar vergadering.", "Door een lekke band, een staking en de file kwam Sarah te laat op haar werk.", "De baas van Sarah was boos, omdat ze altijd te laat komt."], a: 1, why: "Elle s'est levée à l'heure, et son chef n'était pas fâché." },
+      { soort: "detail", q: "Waarom kon Sarah niet fietsen?", fr: "Pourquoi ne pouvait-elle pas aller à vélo ?", o: ["Het regende te hard.", "Haar fiets was gestolen.", "Haar band was lek."], a: 2, why: "« … zag ze dat haar band lek was. »" },
+      { soort: "detail", q: "Hoe laat kwam Sarah op haar werk aan?", fr: "À quelle heure est-elle arrivée au travail ?", o: ["Om 9.00 uur", "Om 9.30 uur", "Om 10.30 uur"], a: 1, why: "half tien = 9 h 30 (la moitié avant dix heures), pas 10 h 30 !" },
+      { soort: "detail", q: "Juist of fout? Sarah neemt nu een trein vroeger.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 0, why: "« … ze neemt vanaf nu een trein vroeger. »" }
+    ] },
+  { id: "lz4", soort: "lezen", h: 2,
+    tekst: ["Beste mevrouw Peeters,", "Ik wil me excuseren, omdat ik gisteren niet op onze afspraak was. Ik had de trein van acht uur genomen, maar die had veertig minuten vertraging door een ongeval. Daarna heb ik in Brussel mijn volgende trein gemist. Ik heb u gebeld, maar u nam niet op. Mijn gsm was bijna leeg, dus kon ik geen bericht meer sturen.",
+      "Het spijt me echt. Zou ik volgende week opnieuw kunnen langskomen? Dinsdag of donderdag past mij het best. Ik zal deze keer een trein vroeger nemen.", "Met vriendelijke groeten,", "Karim Haddad"],
+    vragen: [
+      { soort: "titel", q: "Welke titel past het best bij deze e-mail?", fr: "Quel titre va le mieux avec cet e-mail ?", o: ["Een ongeval in Brussel", "Een nieuwe gsm", "Excuses voor een gemiste afspraak"], a: 2, why: "Karim s'excuse d'avoir manqué son rendez-vous et en demande un autre." },
+      { soort: "zin", q: "Welke zin vat de e-mail het best samen?", fr: "Quelle phrase résume le mieux l'e-mail ?", o: ["Karim excuseert zich, omdat hij door problemen met de trein de afspraak miste, en hij vraagt een nieuwe afspraak.", "Karim kan volgende week niet komen, omdat de treinen niet rijden.", "Mevrouw Peeters kwam te laat op de afspraak met Karim."], a: 0, why: "C'est Karim qui n'était pas là ; il propose de revenir la semaine prochaine." },
+      { soort: "detail", q: "Waarom had de trein vertraging?", fr: "Pourquoi le train avait-il du retard ?", o: ["Door een staking", "Door een ongeval", "Door de sneeuw"], a: 1, why: "« … veertig minuten vertraging door een ongeval. »" },
+      { soort: "detail", q: "Waarom stuurde Karim geen bericht?", fr: "Pourquoi n'a-t-il pas envoyé de message ?", o: ["Zijn gsm was bijna leeg.", "Hij had het nummer niet.", "Hij was zijn gsm vergeten."], a: 0, why: "« Mijn gsm was bijna leeg, dus kon ik geen bericht meer sturen. »" },
+      { soort: "detail", q: "Juist of fout? Karim wil volgende week woensdag langskomen.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 1, why: "Il propose mardi ou jeudi : « Dinsdag of donderdag past mij het best. »" }
+    ] },
+  { id: "lz5", soort: "lezen", h: 3,
+    tekst: ["Hoestsiroop: lees dit voor u de siroop gebruikt.", "Deze siroop helpt bij een droge hoest. Volwassenen en kinderen ouder dan twaalf jaar mogen drie tot vier keer per dag één lepel innemen, het best na de maaltijd. Neem nooit meer dan vier lepels per dag in. Geef de siroop niet aan kinderen jonger dan zes jaar.",
+      "Schud de fles voor gebruik. Bewaar de siroop op een koele, droge plek en gebruik hem niet langer dan één maand na het openen. Hoest u na vijf dagen nog altijd, of hebt u koorts? Ga dan naar uw huisarts."],
+    vragen: [
+      { soort: "titel", q: "Welke titel past het best bij de tekst?", fr: "Quel titre va le mieux avec le texte ?", o: ["Koorts bij kinderen", "Hoe gebruik je deze hoestsiroop?", "Een afspraak bij de huisarts"], a: 1, why: "C'est une notice : combien en prendre, comment le conserver, quand consulter." },
+      { soort: "zin", q: "Welke zin vat de tekst het best samen?", fr: "Quelle phrase résume le mieux le texte ?", o: ["De tekst zegt dat hoestsiroop gevaarlijk is voor volwassenen.", "De tekst legt uit hoe je zelf hoestsiroop maakt.", "De tekst legt uit hoeveel siroop je mag innemen, hoe je hem bewaart en wanneer je naar de dokter moet gaan."], a: 2, why: "Les adultes peuvent en prendre ; le texte n'explique pas comment en fabriquer." },
+      { soort: "detail", q: "Hoeveel lepels mag een volwassene maximaal per dag innemen?", fr: "Combien de cuillères au maximum par jour pour un adulte ?", o: ["Drie", "Vier", "Zes"], a: 1, why: "Trois à quatre fois par jour une cuillère, et « nooit meer dan vier lepels per dag »." },
+      { soort: "detail", q: "Waar bewaar je de siroop?", fr: "Où conserve-t-on le sirop ?", o: ["Op een koele, droge plek", "In de zon", "In de diepvriezer"], a: 0, why: "« Bewaar de siroop op een koele, droge plek … »" },
+      { soort: "detail", q: "Juist of fout? Een kind van vijf jaar mag deze siroop innemen.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 1, why: "« Geef de siroop niet aan kinderen jonger dan zes jaar. »" }
+    ] },
+  { id: "lz6", soort: "lezen", h: 3,
+    tekst: ["Zoek jij je klachten ook eerst op het internet op? Veel mensen doen dat. Lotte, 34 jaar, vindt het handig: ‘Als ik hoofdpijn of keelpijn heb, zoek ik online tips. Zo moet ik niet voor elke kleine klacht naar de dokter gaan.’",
+      "Haar broer Pieter gaat daar niet mee akkoord. ‘Je weet nooit of de informatie klopt,’ zegt hij. ‘Vorig jaar las ik op een website dat mijn buikpijn heel gevaarlijk was. Ik sliep drie nachten niet van angst. De huisarts zei daarna dat het niets was.’ Pieter belt nu altijd eerst de dokter of de apotheker."],
+    vragen: [
+      { soort: "titel", q: "Welke titel past het best bij de tekst?", fr: "Quel titre va le mieux avec le texte ?", o: ["Gezondheidstips online: handig of gevaarlijk?", "Lotte heeft altijd hoofdpijn", "Een nieuwe website voor dokters"], a: 0, why: "Deux avis opposés sur les conseils santé trouvés en ligne." },
+      { soort: "zin", q: "Welke zin vat de tekst het best samen?", fr: "Quelle phrase résume le mieux le texte ?", o: ["Lotte en Pieter vinden allebei dat je nooit naar de dokter moet gaan.", "Lotte vindt online gezondheidstips handig, maar Pieter vindt ze gevaarlijk en belt liever de dokter.", "Pieter zoekt al zijn klachten online op, omdat dat sneller gaat."], a: 1, why: "Lotte est pour, Pieter est contre : il appelle d'abord le médecin ou le pharmacien." },
+      { soort: "detail", q: "Waarom zoekt Lotte online tips?", fr: "Pourquoi Lotte cherche-t-elle des conseils en ligne ?", o: ["Ze heeft geen huisarts.", "De dokter is te duur.", "Zo moet ze niet voor elke kleine klacht naar de dokter gaan."], a: 2, why: "« Zo moet ik niet voor elke kleine klacht naar de dokter gaan. »" },
+      { soort: "detail", q: "Wat gebeurde er vorig jaar met Pieter?", fr: "Qu'est-il arrivé à Pieter l'an dernier ?", o: ["Hij was bang door informatie op een website.", "Hij moest naar het ziekenhuis.", "Hij kreeg slechte medicijnen van de apotheker."], a: 0, why: "Il a lu que son mal de ventre était très dangereux : « Ik sliep drie nachten niet van angst. »" },
+      { soort: "detail", q: "Juist of fout? De buikpijn van Pieter was gevaarlijk.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 1, why: "« De huisarts zei daarna dat het niets was. »" }
+    ] },
+  { id: "ls1", soort: "luisteren", h: 1,
+    tekst: ["Dag mama, met Jonas. Ik heb goed nieuws! Ik ben vanmiddag geslaagd voor mijn rijexamen. Ik heb mijn rijbewijs behaald! Ik was heel zenuwachtig, maar alles ging goed. Alleen het parkeren was een beetje moeilijk.",
+      "Zaterdag wil ik dat vieren met de familie. Zou jij een taart kunnen bakken? Ik breng de drankjes mee. Bel me terug als je tijd hebt. Tot straks!"],
+    vragen: [
+      { soort: "idee", q: "Waarom belt Jonas?", fr: "Pourquoi Jonas appelle-t-il ?", o: ["Hij heeft een auto gekocht.", "Hij heeft zijn rijbewijs behaald.", "Hij kan zaterdag niet komen."], a: 1, why: "« Ik ben vanmiddag geslaagd voor mijn rijexamen. Ik heb mijn rijbewijs behaald! »" },
+      { soort: "zin", q: "Welke zin vat het bericht het best samen?", fr: "Quelle phrase résume le mieux le message ?", o: ["Jonas vertelt dat hij zijn rijbewijs behaald heeft en dat hij dat zaterdag wil vieren.", "Jonas vraagt zijn mama om hem naar het rijexamen te brengen.", "Jonas is niet geslaagd, omdat het parkeren te moeilijk was."], a: 0, why: "Il a réussi, même si se garer était un peu difficile, et il veut fêter ça samedi." },
+      { soort: "detail", q: "Wat was een beetje moeilijk?", fr: "Qu'est-ce qui était un peu difficile ?", o: ["Het vertrekken", "De vragen", "Het parkeren"], a: 2, why: "« Alleen het parkeren was een beetje moeilijk. »" },
+      { soort: "detail", q: "Wat vraagt Jonas aan zijn mama?", fr: "Que demande Jonas à sa maman ?", o: ["Een taart bakken", "Drankjes meebrengen", "De familie bellen"], a: 0, why: "« Zou jij een taart kunnen bakken? » Les boissons, c'est lui qui les apporte." },
+      { soort: "detail", q: "Juist of fout? Jonas wil zondag feestvieren.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 1, why: "C'est samedi : « Zaterdag wil ik dat vieren met de familie. »" }
+    ] },
+  { id: "ls2", soort: "luisteren", h: 1,
+    tekst: ["Hallo, ik ben Maria. Ik kom uit Polen en ik woon al acht jaar in Antwerpen. Mijn gelukkigste moment in België was de geboorte van mijn dochter, vier jaar geleden. Vorig jaar zijn we verhuisd naar een eigen huis met een kleine tuin. Dat was ook een mooi moment.",
+      "Ik zou graag in België blijven wonen, omdat mijn dochter hier naar school gaat en omdat ik hier veel vrienden heb. Maar ik mis mijn ouders wel. Ik bel hen elke zondag."],
+    vragen: [
+      { soort: "idee", q: "Waarover vertelt Maria?", fr: "De quoi Maria parle-t-elle ?", o: ["Over haar werk in Polen", "Over de school van haar dochter", "Over haar leven en haar gelukkige momenten in België"], a: 2, why: "Elle raconte sa vie en Belgique : la naissance de sa fille, le déménagement, ses projets." },
+      { soort: "zin", q: "Welke zin vat het fragment het best samen?", fr: "Quelle phrase résume le mieux ce qu'on entend ?", o: ["Maria wil terug naar Polen, omdat ze haar ouders mist.", "Maria woont graag in België, waar haar dochter geboren is, en ze wil er blijven.", "Maria zoekt een huis met een tuin in Antwerpen."], a: 1, why: "Ses parents lui manquent, mais elle voudrait rester ; la maison, elle l'a déjà." },
+      { soort: "detail", q: "Hoelang woont Maria al in Antwerpen?", fr: "Depuis combien de temps habite-t-elle à Anvers ?", o: ["Acht jaar", "Vier jaar", "Eén jaar"], a: 0, why: "« … ik woon al acht jaar in Antwerpen. » Quatre ans, c'est l'âge de sa fille." },
+      { soort: "detail", q: "Waarom zou Maria graag in België blijven?", fr: "Pourquoi aimerait-elle rester en Belgique ?", o: ["Omdat haar ouders hier wonen.", "Omdat ze hier een goede job heeft.", "Omdat haar dochter hier naar school gaat en ze hier veel vrienden heeft."], a: 2, why: "« … omdat mijn dochter hier naar school gaat en omdat ik hier veel vrienden heb. »" },
+      { soort: "detail", q: "Juist of fout? Maria belt haar ouders elke zondag.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 0, why: "« Ik bel hen elke zondag. »" }
+    ] },
+  { id: "ls3", soort: "luisteren", h: 2,
+    tekst: ["Dag Els, met Bram. Sorry, ik kom te laat op de vergadering. Ik sta al een half uur in de file op de ring rond Brussel, want er is een ongeval gebeurd. Ik denk dat ik pas rond tien uur op kantoor ben.",
+      "Zou jij al kunnen beginnen zonder mij? De documenten liggen op mijn bureau, in de blauwe map. Ik bel je terug als ik er bijna ben. Nogmaals sorry!"],
+    vragen: [
+      { soort: "idee", q: "Waarom belt Bram?", fr: "Pourquoi Bram appelle-t-il ?", o: ["Hij komt te laat op de vergadering.", "Hij is ziek.", "Hij heeft een ongeval gehad."], a: 0, why: "« Sorry, ik kom te laat op de vergadering. » L'accident, ce n'est pas le sien." },
+      { soort: "zin", q: "Welke zin vat het bericht het best samen?", fr: "Quelle phrase résume le mieux le message ?", o: ["Bram heeft een ongeval gehad en komt vandaag niet werken.", "Bram vraagt Els om hem met de auto te komen halen.", "Bram staat in de file en vraagt Els om de vergadering zonder hem te beginnen."], a: 2, why: "Il est bloqué dans les embouteillages et demande à Els de commencer sans lui." },
+      { soort: "detail", q: "Waarom is er file?", fr: "Pourquoi y a-t-il des embouteillages ?", o: ["Er zijn werken.", "Er is een ongeval gebeurd.", "Er is een staking."], a: 1, why: "« … want er is een ongeval gebeurd. »" },
+      { soort: "detail", q: "Waar liggen de documenten?", fr: "Où sont les documents ?", o: ["In de auto van Bram", "Bij Els thuis", "Op het bureau van Bram, in de blauwe map"], a: 2, why: "« De documenten liggen op mijn bureau, in de blauwe map. »" },
+      { soort: "detail", q: "Juist of fout? Bram denkt dat hij rond negen uur op kantoor is.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 1, why: "Il dit « rond tien uur » : vers dix heures." }
+    ] },
+  { id: "ls4", soort: "luisteren", h: 2,
+    tekst: ["Beste reizigers, de trein naar Gent van zeven uur twintig heeft vandaag een vertraging van ongeveer vijfentwintig minuten. De reden is een panne aan een andere trein. De trein vertrekt niet van spoor vier, maar van spoor zes.",
+      "Reizigers naar Brugge nemen het best de trein van zeven uur vijfenveertig op spoor twee. Hebt u een vraag? Kom dan naar het loket in de hal. Onze excuses voor de vertraging."],
+    vragen: [
+      { soort: "idee", q: "Waarover gaat het bericht?", fr: "De quoi parle l'annonce ?", o: ["Er rijden vandaag geen treinen.", "Een trein heeft vertraging en vertrekt van een ander spoor.", "Het station is gesloten."], a: 1, why: "Le train pour Gand a du retard et change de voie." },
+      { soort: "zin", q: "Welke zin vat het bericht het best samen?", fr: "Quelle phrase résume le mieux l'annonce ?", o: ["De trein naar Gent heeft vertraging door een panne en vertrekt van spoor zes.", "De trein naar Brugge rijdt niet door een staking.", "Alle treinen vertrekken vandaag van spoor vier."], a: 0, why: "Retard à cause d'une panne, et départ de la voie six au lieu de la quatre." },
+      { soort: "detail", q: "Hoeveel vertraging heeft de trein naar Gent?", fr: "Combien de retard a le train pour Gand ?", o: ["Ongeveer twintig minuten", "Ongeveer vijfenveertig minuten", "Ongeveer vijfentwintig minuten"], a: 2, why: "« … een vertraging van ongeveer vijfentwintig minuten. » Vingt et quarante-cinq sont dans les heures de départ." },
+      { soort: "detail", q: "Van welk spoor vertrekt de trein naar Gent?", fr: "De quelle voie part le train pour Gand ?", o: ["Van spoor twee", "Van spoor vier", "Van spoor zes"], a: 2, why: "« … niet van spoor vier, maar van spoor zes. »" },
+      { soort: "detail", q: "Juist of fout? De reden van de vertraging is een ongeval.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 1, why: "C'est une panne : « De reden is een panne aan een andere trein. »" }
+    ] },
+  { id: "ls5", soort: "luisteren", h: 3,
+    tekst: ["Hallo Tom, met Lies. Ik bel je even om te zeggen dat ik vanavond niet naar de les kom. Ik voel me echt niet goed: ik heb koorts en hoofdpijn, en ik moet de hele tijd hoesten.",
+      "Ik ben vanmorgen naar de huisarts geweest. Hij zegt dat het griep is en dat ik drie dagen thuis moet blijven. Ik moet ook drie keer per dag een siroop innemen. Zou jij de oefeningen voor mij kunnen noteren? Dan kan ik ze volgende week maken. Bedankt, en tot volgende donderdag!"],
+    vragen: [
+      { soort: "idee", q: "Waarom belt Lies?", fr: "Pourquoi Lies appelle-t-elle ?", o: ["Ze komt vanavond niet naar de les.", "Ze komt een beetje te laat.", "Ze wil met Tom naar de dokter gaan."], a: 0, why: "« … dat ik vanavond niet naar de les kom. »" },
+      { soort: "zin", q: "Welke zin vat het bericht het best samen?", fr: "Quelle phrase résume le mieux le message ?", o: ["Lies vraagt Tom om medicijnen te kopen.", "Lies is ziek, blijft thuis en vraagt Tom om de oefeningen te noteren.", "Lies heeft de oefeningen niet gemaakt, omdat ze geen tijd had."], a: 1, why: "Malade, elle reste à la maison et demande à Tom de noter les exercices." },
+      { soort: "detail", q: "Hoelang moet Lies thuisblijven?", fr: "Combien de temps doit-elle rester à la maison ?", o: ["Eén dag", "Drie dagen", "Een week"], a: 1, why: "« … dat ik drie dagen thuis moet blijven. »" },
+      { soort: "detail", q: "Hoe vaak moet Lies de siroop innemen?", fr: "Combien de fois doit-elle prendre le sirop ?", o: ["Eén keer per dag", "Twee keer per dag", "Drie keer per dag"], a: 2, why: "« … drie keer per dag een siroop innemen. »" },
+      { soort: "detail", q: "Juist of fout? Lies is nog niet naar de dokter geweest.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 1, why: "Elle y est allée ce matin : « Ik ben vanmorgen naar de huisarts geweest. »" }
+    ] },
+  { id: "ls6", soort: "luisteren", h: 3,
+    tekst: ["Goeiemiddag, mevrouw. U hebt last van een allergie? Dan geef ik u deze tabletten. U mag één tablet per dag innemen, het best 's avonds, want u kan er een beetje moe van worden. Neem de tablet in met een glas water.",
+      "Rijd liever niet met de auto in het eerste uur na de inname. Hebt u na een week nog altijd jeuk of een verstopte neus? Maak dan een afspraak bij uw huisarts. Dat is dan negen euro vijftig, alstublieft."],
+    vragen: [
+      { soort: "idee", q: "Wie spreekt er?", fr: "Qui parle ?", o: ["Een huisarts", "Een apotheker", "Een buschauffeur"], a: 1, why: "Il donne des comprimés, explique comment les prendre et annonce le prix : c'est un pharmacien." },
+      { soort: "zin", q: "Welke zin vat het fragment het best samen?", fr: "Quelle phrase résume le mieux ce qu'on entend ?", o: ["De apotheker legt uit hoe de klant de tabletten tegen haar allergie moet innemen.", "De apotheker zegt dat de klant dadelijk naar het ziekenhuis moet gaan.", "De klant koopt een siroop tegen de hoest."], a: 0, why: "Un comprimé par jour, le soir, avec de l'eau ; le médecin seulement si ça dure." },
+      { soort: "detail", q: "Wanneer neemt de klant de tablet het best in?", fr: "Quand vaut-il mieux prendre le comprimé ?", o: ["'s Morgens", "Bij elke maaltijd", "'s Avonds"], a: 2, why: "« … het best 's avonds, want u kan er een beetje moe van worden. »" },
+      { soort: "detail", q: "Wat doet de klant als ze na een week nog altijd jeuk heeft?", fr: "Que fait-elle si ça la démange encore après une semaine ?", o: ["Ze maakt een afspraak bij haar huisarts.", "Ze neemt twee tabletten per dag in.", "Ze komt terug naar de apotheek."], a: 0, why: "« Maak dan een afspraak bij uw huisarts. »" },
+      { soort: "detail", q: "Juist of fout? De tabletten kosten negen euro vijftig.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 0, why: "« Dat is dan negen euro vijftig, alstublieft. »" }
+    ] }
+];

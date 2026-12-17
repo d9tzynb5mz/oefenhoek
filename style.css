@@ -242,6 +242,62 @@ h2.sec { font-size: 22px; margin: 0 0 4px; }
 .night .prep.kx .prep-ico { background: #5a4520; color: #f7dca0; }
 .kal-off li.ex b { color: #a06800; }
 .night .kal-off li.ex b { color: #f3c870; }
+/* Het examen : la page (forme, lire, écouter) et un texte avec ses questions */
+.kx-page { display: grid; gap: 14px; max-width: 760px; margin: 0 auto; }
+.kx-head { display: flex; align-items: center; gap: 12px; }
+.kx-head .back { background: var(--card); box-shadow: var(--shadow); }
+.kx-head h1 { font-size: 24px; margin: 0; }
+.kx-hero { background: #fff6e3; border: 2px dashed #e6b54a; border-radius: 24px; padding: 16px 18px; }
+.kx-hero b { display: block; font: 600 22px/1.2 Fredoka, sans-serif; color: #7a4f00; }
+.kx-hero span { color: var(--muted); font-size: 14.5px; }
+.night .kx-hero { background: #352c1c; border-color: #8a6a2a; }
+.night .kx-hero b { color: #f3c870; }
+.kx-tile { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--card); color: inherit; border: 0; border-radius: 22px; padding: 14px 16px; box-shadow: var(--shadow); }
+button.kx-tile:hover { filter: brightness(1.02); }
+.kx-ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--tint); color: var(--accent); }
+.kx-ic svg { width: 24px; height: 24px; }
+.kx-tx { min-width: 0; }
+.kx-tx b { display: block; font: 600 18px Fredoka, sans-serif; }
+.kx-tx small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+.kx-st { margin-left: auto; flex: none; font-size: 12.5px; font-weight: 800; color: var(--accent); background: var(--tint); border-radius: 99px; padding: 5px 10px; white-space: nowrap; }
+.kx-tile.soon { opacity: .55; }
+.kx-tekst { background: var(--card); border-radius: 24px; padding: 16px 18px; box-shadow: var(--shadow); font-size: 17px; line-height: 1.6; }
+.kx-tekst p { margin: 0 0 10px; }
+.kx-tekst p:last-child { margin: 0; }
+.kx-kick { font-size: 12.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px !important; }
+.kx-tip { font-size: 15px; }
+.kx-tip span { color: var(--muted); }
+.kx-player { background: var(--card); border-radius: 24px; padding: 18px; box-shadow: var(--shadow); text-align: center; display: grid; gap: 10px; justify-items: center; }
+.kx-play { width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); box-shadow: 0 5px 0 var(--accent-shadow); display: grid; place-items: center; }
+.kx-play:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--accent-shadow); }
+.kx-play svg { width: 38px; height: 38px; }
+.kx-prow, .kx-erow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.kx-erow { justify-content: flex-end; }
+.kx-player small { color: var(--muted); }
+.kx-q { background: var(--card); border-radius: 24px; padding: 18px; box-shadow: var(--shadow); display: grid; gap: 12px; }
+.kx-lab { font-size: 12.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+.kx-q h2 { font: 600 20px/1.25 Fredoka, sans-serif; margin: 0; }
+.kx-q h2 small { display: block; font: 600 13.5px/1.35 Nunito, sans-serif; color: var(--muted); margin-top: 3px; }
+.kx-opts { display: grid; gap: 10px; }
+.kx-opts button { background: var(--bg); color: inherit; border: 2px solid transparent; border-radius: 18px; padding: 13px 15px; font-size: 16.5px; font-weight: 700; text-align: left; min-height: 52px; }
+.kx-opts button:disabled { opacity: 1; cursor: default; }
+.kx-opts button.good { border-color: var(--ok); background: var(--cm22); }
+.kx-opts button.bad { border-color: var(--ko); background: var(--cm19); }
+.kx-why { background: var(--tint); border-radius: 14px; padding: 10px 12px; font-size: 14.5px; margin: 0; }
+.kx-next { justify-self: end; }
+#kx-own { width: 100%; box-sizing: border-box; border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; font: 600 17px/1.4 Nunito, sans-serif; background: var(--bg); color: var(--ink); resize: vertical; }
+#kx-own:focus { outline: none; border-color: var(--accent); }
+.kx-mine { margin: 0; background: #fff6e3; border-radius: 14px; padding: 10px 12px; font-size: 15.5px; }
+.kx-mine b { display: block; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: #7a4f00; }
+.night .kx-mine { background: #352c1c; }
+.night .kx-mine b { color: #f3c870; }
+.kx-end { text-align: center; }
+.kx-end b { font: 600 26px Fredoka, sans-serif; display: block; }
+.kx-end span { color: var(--muted); }
+.kx-end .kx-erow { justify-content: center; }
+.kx-dots { display: flex; gap: 6px; justify-content: center; }
+.kx-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--track); }
+.kx-dots i.on { background: var(--accent); }
 .map-card { background: var(--card); border-radius: 28px; padding: 14px; box-shadow: var(--shadow); }
 .map-title { margin: 4px 8px 10px; font: 600 19px Fredoka, sans-serif; }
 .map-title small { display: block; font: 600 13.5px Nunito, sans-serif; color: var(--muted); }
