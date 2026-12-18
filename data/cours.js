@@ -96,8 +96,8 @@ window.LESSONS.push(
     ],
     phrases: [
       { nl: "Dat hangt ervan af.", fr: "Ça dépend." },
-      { nl: "Ik ga daarmee akkoord.", fr: "Je suis d'accord avec ça.", alt: ["Daarmee ga ik akkoord.", "Ik ga ermee akkoord.", "Daar ga ik mee akkoord.", "Ik ben het daarmee eens.", "Ik ben het ermee eens.", "Daar ben ik het mee eens."] },
-      { nl: "Ik ben het er niet mee eens.", fr: "Je ne suis pas d'accord.", alt: ["Daar ben ik het niet mee eens.", "Ik ben het daar niet mee eens.", "Ik ga niet akkoord.", "Daar ga ik niet mee akkoord.", "Ik ga daar niet mee akkoord.", "Ik ga er niet mee akkoord.", "Ik ben het niet met jou eens.", "Ik ben het niet met je eens.", "Ik ben het niet eens met jou."] },
+      { nl: "Ik ga daarmee akkoord.", fr: "Je suis d'accord avec ça.", alt: ["Daar ben ik het mee eens.", "Ik ben het daarmee eens.", "Ik ben het ermee eens.", "Daar ga ik mee akkoord.", "Daarmee ga ik akkoord.", "Ik ga ermee akkoord.", "Daar ben ik mee akkoord.", "Ik ben daarmee akkoord.", "Ik ben ermee akkoord."] },
+      { nl: "Ik ben het er niet mee eens.", fr: "Je ne suis pas d'accord.", alt: ["Daar ben ik het niet mee eens.", "Ik ben het daar niet mee eens.", "Ik ga niet akkoord.", "Ik ben niet akkoord.", "Daar ga ik niet mee akkoord.", "Ik ga daar niet mee akkoord.", "Ik ga er niet mee akkoord.", "Daar ben ik niet mee akkoord.", "Ik ben daar niet mee akkoord.", "Ik ben er niet mee akkoord.", "Ik ben het niet met jou eens.", "Ik ben het niet met je eens.", "Ik ben het niet eens met jou."] },
       { nl: "Je hebt gelijk.", fr: "Tu as raison.", alt: ["Jij hebt gelijk."] },
       { nl: "In het algemeen vind ik dat een goed idee.", fr: "En général, je trouve que c'est une bonne idée.", alt: ["Dat vind ik in het algemeen een goed idee.", "In het algemeen vind ik dat het een goed idee is."] },
       { nl: "De huurprijzen zijn veel te hoog.", fr: "Les loyers sont beaucoup trop élevés.", alt: ["De huren zijn veel te hoog."] },
