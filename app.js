@@ -1881,7 +1881,7 @@ const PLACES = {
               say: ["Opgepast, de trein vertrekt! Klaar voor je werkwoorden?", "Attention, le train part ! C'est parti pour tes verbes ?"] },
   park:     { nl: "Het park", tag: "cartes", fr: "Cartes, en mode tranquille", bg: ["#dcefe2", "#1c3328"],
               say: ["Even wandelen en rustig je kaartjes omdraaien.", "Une petite balade en retournant tranquillement tes cartes."] },
-  watertoren: { nl: "De watertoren", tag: "examen", fr: "L'examen du jour et ta réserve d'eau", bg: ["#e2edf5", "#1f2d38"],
+  watertoren: { nl: "De watertoren", tag: "examen de Moeke", fr: "L'examen du jour et ta réserve d'eau", bg: ["#e2edf5", "#1f2d38"],
               say: ["Hier bewaren we water voor later. Slim, hè!", "Ici, on garde de l'eau pour plus tard. Malin, hein !"] },
   sporthal: { nl: "De sporthal", tag: "points faibles", fr: "Points faibles et pièges", bg: ["#d8eee7", "#1b3430"],
               say: ["Hop, we trainen je zwakke punten!", "Allez hop, on entraîne tes points faibles !"] }
@@ -2175,8 +2175,30 @@ function folkBubble(g) {
   clearTimeout(folkBubble.t); folkBubble.t = setTimeout(() => b.remove(), 4000);
 }
 
+// Le panneau de l'examen de la classe : dans le coin en haut à gauche de la carte tant que l'examen est annoncé (comme la bande
+// de Kalender), il mène à la page Het examen. À gauche, car Moeke se pose à droite quand elle parle (maquettes/examen-panneau.html).
+function examSign(p, W, K) {
+  const n = p.night, post = n ? "#6b5943" : "#9c7b55", board = n ? "#a58a66" : "#dcbd8e", edge = n ? "#7d6648" : "#b79464";
+  const sub = K.dd > 1 ? `dans ${K.dd} jours` : K.dd === 1 ? "demain" : "aujourd'hui";
+  return `<g class="place sign" data-go="hetexamen" tabindex="0" role="link" aria-label="Het examen : préparer l'examen écrit, ${esc(sub)}" transform="translate(56 -56)">
+    <g><g transform="scale(-1.35 1.35)">
+      <ellipse cx="0" cy="1.5" rx="11" ry="3.2" fill="${W ? "#fff" : "#000"}" opacity="${W ? (n ? .5 : .95) : .08}"/>
+      <rect x="-2.6" y="-36" width="5.2" height="37" rx="2" fill="${post}"/>
+      <path d="M21 -37H-13L-23 -27L-13 -17H21a2 2 0 0 0 2-2V-35a2 2 0 0 0-2-2Z" fill="${board}" stroke="${edge}" stroke-width="1.2" stroke-linejoin="round"/>
+      <circle cx="18" cy="-33" r="1" fill="${edge}"/><circle cx="18" cy="-21" r="1" fill="${edge}"/>
+      <g transform="translate(1 -27) rotate(-8)">
+        <rect x="-8" y="-2.6" width="16" height="5.2" fill="#f6d36b"/><rect x="8" y="-2.6" width="2" height="5.2" fill="#c9cdd0"/>
+        <path d="M10 -2.6h2.4a1.8 1.8 0 0 1 1.8 1.8v1.6a1.8 1.8 0 0 1-1.8 1.8H10Z" fill="#f2a3b3"/>
+        <path d="M-8 -2.6L-14 0L-8 2.6Z" fill="#f3e3c8"/><path d="M-12.2 -.8L-14 0L-12.2 .8Z" fill="#4a4236"/>
+        <path d="M-8 -.9H8M-8 .9H8" stroke="#e0b84a" stroke-width=".6"/></g>
+      ${W ? `<path d="M-14 -37.4c1.5-2.6 4.4-3 6.6-1.8 1.6-2.4 5-2.6 7-.6 2.2-1.8 5.4-1.4 7 .6 2.4-1.2 5.6-.6 7 1.8Z" fill="#fff" opacity="${n ? .8 : 1}"/>` : ""}
+    </g></g>
+    <rect class="pill" x="-48" y="8" width="96" height="34" rx="12" fill="${p.lbl}"/>
+    <text x="0" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="${p.lblInk}">Het examen</text>
+    <text x="0" y="35" text-anchor="middle" font-size="10.5" font-weight="600" fill="${p.lblMuted}">${esc(sub)}</text></g>`;
+}
 function mapSVG(fest = null) {
-  const p = pal(), S = seasonOf(), W = S.name === "winter";
+  const p = pal(), S = seasonOf(), W = S.name === "winter", KX = klasExamen(), sign = KX && !KX.during;
   let m = `<rect y="-114" width="328" height="634" fill="${W ? (p.night ? "#22302b" : "#eef3ef") : p.grass}"/>`;
   if (p.night) m += [[30, 40], [120, 18], [210, 60], [300, 30], [70, 190], [280, 200], [160, 290], [20, 400], [40, -62], [282, -50], [250, -76]]
     .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1.2 : 1.6}" fill="#c4e8cd" opacity=".55"/>`).join("");
@@ -2204,7 +2226,8 @@ function mapSVG(fest = null) {
     m += `<g opacity="${p.night ? .8 : 1}">${[16, 58, 104, 214, 262, 306].map((x, k) => clump(x, Math.round(canalY(x) - 17), k)).join("")}
       ${[16, 196, 306].map((x, k) => clump(x, Math.round(canalY(x) + 30), k + 1)).join("")}</g>`;
   }
-  m += [[22, 70, 9], [100, 8, 8], [306, 180, 10], [250, -4, 8], [40, -20, 9], [300, -40, 7], [24, 190, 8], [134, 380, 8], [200, 190, 7], [306, 392, 9]].map(([x, y, r], k) => seasonTree(p, S, x, y, r, k)).join("");
+  m += [[22, 70, 9], [100, 8, 8], [306, 180, 10], [250, -4, 8], [40, -20, 9], [300, -40, 7], [24, 190, 8], [134, 380, 8], [200, 190, 7], [306, 392, 9]]
+    .map(([x, y, r], k) => sign && x === 40 && y === -20 ? "" : seasonTree(p, S, x, y, r, k)).join("");   // l'arbre du coin laisse sa place au panneau
   // Le grand sapin du kerstmarkt
   if (S.kerst) m += `<g class="fig" data-say="de kerstboom" data-fr="le sapin de Noël" role="button" aria-label="de kerstboom : le sapin de Noël" transform="translate(198 306)"><g class="anim"><rect x="-2" y="-3" width="4" height="7" fill="${p.trunk}"/><path d="M0 -40L-11 -24H-6L-14 -10H-8L-17 2H17L8 -10H14L6 -24H11Z" fill="${p.night ? "#2f6b4a" : "#3f7d57"}"/>
     <path d="M0 -47l2 4.2 4.6.6-3.3 3.2.8 4.6L0 -36.6l-4.1 2 .8-4.6-3.3-3.2 4.6-.6z" fill="#f6d36b" class="${p.night ? "twinkle" : ""}"/>
@@ -2224,6 +2247,7 @@ function mapSVG(fest = null) {
       <text x="0" y="22" text-anchor="middle" font-size="12" font-weight="800" fill="${p.lblInk}">${esc(P.nl)}</text>
       <text x="0" y="35" text-anchor="middle" font-size="10.5" font-weight="600" fill="${p.lblMuted}">${esc(P.tag)}</text></g>`;
   }
+  if (sign) m += examSign(p, W, KX);
   // La neige qui tombe
   if (W) m += `<g class="snow" aria-hidden="true">${Array.from({ length: 46 }, (_, i) => `<circle class="flake" cx="${(i * 71) % 328}" cy="${(i * 37) % 60 - 116}" r="${1 + (i % 3) * .6}" fill="#fff" opacity="${p.night ? .7 : .95}" style="animation-duration:${7 + (i % 5) * 1.6}s;animation-delay:-${(i * 1.3) % 11}s"/>`).join("")}</g>`;
   return `<svg class="map" viewBox="0 -114 328 634" role="group" aria-label="Le village">${m}</svg>`;
@@ -2255,7 +2279,7 @@ const TAB_ICON = {
   kalender: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 12.6c1.4 1.6 2.1 2.7 2.1 3.6a2.1 2.1 0 0 1-4.2 0c0-.9.7-2 2.1-3.6z"/></svg>`,
   kaart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/></svg>`
 };
-const tabOf = v => v === "plant" || v === "kalender" ? v : v === "hetexamen" ? "kalender" : "kaart";
+const tabOf = v => v === "plant" || v === "kalender" ? v : v === "hetexamen" ? kxFrom() : "kaart";
 function renderTabs() {
   let bar = document.getElementById("tabs");
   if (!bar) {
@@ -2282,7 +2306,8 @@ const SCROLL_TO = { voix: "vg-guide", verbes: "verbs-list", werkwoorden: "verbs-
 let view = "plant";
 let kxRun = null;   // Het examen : le texte en cours { T, i, ok, picked, mine, heard, order } ou le sujet d'écriture { S, fase, mine, vink }, sinon null
 let kxPage = "";    // Het examen : "" (la page) ou "schrijven" (la liste des trois sortes de sujets)
-const backFrom = {};   // Thuis et Réglages : l'écran d'où on y est venu (pour le bouton « retour »)
+const backFrom = {};   // Thuis, Réglages et Het examen : l'écran d'où on y est venu (pour le bouton « retour »)
+const kxFrom = () => backFrom.hetexamen === "kaart" ? "kaart" : "kalender";   // Het examen : par le panneau de la carte, ou par Kalender
 function go(v, push = true, { back = false } = {}) {
   stopLiveVoice();
   const toPart = SCROLL_TO[v];
@@ -2290,7 +2315,7 @@ function go(v, push = true, { back = false } = {}) {
   if (v !== "thuis") tuinSort = false;   // le rangement de Mijn tuin se termine quand on quitte Thuis
   if (!VIEWS[v]) v = "plant";
   if (v === "kalender" && view !== "kalender") kalOff = 0;
-  if (!back && v !== view && (v === "thuis" || v === "reglages")) backFrom[v] = view;
+  if (!back && v !== view && (v === "thuis" || v === "reglages" || v === "hetexamen")) backFrom[v] = view;
   if (kxRun) kxClose(false);   // on quitte un texte de Het examen : la voix se tait
   kxPage = "";
   view = v; inSession = false; keyHandler = null; hush();
@@ -2316,7 +2341,7 @@ document.addEventListener("click", e => {
 // Les cas : séance en cours → comme ✕ (écran de fin) ; écran de fin → l'écran normal du même endroit ;
 // un lieu du village → Kaart ; Kaart et Kalender → Plantje ; Thuis et Réglages → l'écran d'où on venait.
 const LIEUX = ["markt", "cafe", "bib", "station", "park", "sporthal", "watertoren"];
-const backParent = v => LIEUX.includes(v) ? "kaart" : v === "kaart" || v === "kalender" ? "plant" : v === "hetexamen" ? "kalender"
+const backParent = v => LIEUX.includes(v) ? "kaart" : v === "kaart" || v === "kalender" ? "plant" : v === "hetexamen" ? kxFrom()
   : v === "thuis" ? (backFrom.thuis && backFrom.thuis !== "thuis" ? backFrom.thuis : "plant")
   : v === "reglages" ? (backFrom.reglages && backFrom.reglages !== "reglages" ? backFrom.reglages : "thuis") : null;
 let silentPop = false;
@@ -3520,7 +3545,7 @@ function examen() {
   if (kxPage === "schrijven") return sxList();
   const pool = items([K.lesson]), seen = pool.filter(it => !isNew(it)).length, [nl, fr] = kxHeroText(K), tile = kxTile;
   $app.innerHTML = `<div class="kx-page">
-    <div class="kx-head"><button class="back" id="back">${ICON.back}Kalender</button><h1>Het examen</h1></div>
+    <div class="kx-head"><button class="back" id="back">${ICON.back}${kxFrom() === "kaart" ? "Kaart" : "Kalender"}</button><h1>Het examen</h1></div>
     <div class="kx-hero"><b>${esc(nl)}</b><span>${frNb(fr)}</span></div>
     ${tile('id="kx-vorm"', PEN, "De vorm", `als, omdat, zou kunnen, les temps · ${KX_N} questions`, `${seen} / ${pool.length} vus`)}
     ${tile('data-kxs="lezen"', BOOK, "Lezen", "Un petit texte : un titre, un résumé, des détails", `${kxDone("lezen")} / ${kxOf("lezen").length} lus`)}
@@ -3528,7 +3553,7 @@ function examen() {
     ${tile('id="kx-schrijven"', SCHRIFT, "Schrijven", "Donner ton avis, un conseil, résumer un petit texte", `${sxDone()} / ${SCHRIJVEN.length} écrits`)}
     <div class="kx-tekst kx-tip"><p class="kx-kick">Le conseil de Christine</p><p>Kijk naar de groene pagina's op het einde van elk hoofdstuk!<br><span>Regarde les pages vertes à la fin de chaque chapitre.</span></p></div>
   </div>`;
-  document.getElementById("back").onclick = () => go("kalender", true, { back: true });
+  document.getElementById("back").onclick = () => go(kxFrom(), true, { back: true });
   document.getElementById("kx-vorm").onclick = () => startKx("hetexamen");
   $app.querySelectorAll("[data-kxs]").forEach(b => b.onclick = () => kxOpen(b.dataset.kxs));
   document.getElementById("kx-schrijven").onclick = () => { kxPage = "schrijven"; examen(); window.scrollTo(0, 0); };
@@ -4299,7 +4324,7 @@ if (isSite) {
 // d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
 // depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
 // Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
-const MAJ = { version: "1909f653fc5f", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ = { version: "bcd3ca159159", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
 const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
 function majCalm() {
   if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done, .kx-run")) return false;   // exercice ou écran de fin
