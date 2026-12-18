@@ -2474,13 +2474,13 @@ function makeQuestion(it, pool, exam = false) {
     const dictee = { type: "write", listen: true, it, label: "Dictée · écris ce que tu entends", answers: [it.nl], show: it.nl, say: it.nl, explication: `« ${it.fr} »`,
       prompt: `<span class="dictee"><button class="ghost" data-say="${esc(it.nl)}">${ICON.speak}Réécouter</button><button class="ghost" data-say="${esc(it.nl)}" data-slow="1" aria-label="Écouter plus lentement">${ICON.speak}Plus lent</button></span>` };
     if (nlVoice && (box === 1 || (box >= 2 && Math.random() < 0.25))) return dictee;
-    if (box >= 2) return { type: "write", it, label: "Traduis en néerlandais", prompt: esc(frQ(it.fr)), answers: [it.nl, ...(it.alt || [])], show: withNote(it.nl, it), say: it.nl };
-    return { type: "order", it, label: "Remets la phrase dans l'ordre", prompt: esc(frQ(it.fr)), answer: it.nl, answers: orderAnswers(it), show: withNote(it.nl, it), say: it.nl };
+    if (box >= 2) return { type: "write", it, label: "Traduis en néerlandais", prompt: esc(frQ(it.fr)), answers: [it.nl, ...(it.alt || [])], main: it.nl, show: withNote(it.nl, it), say: it.nl };
+    return { type: "order", it, label: "Remets la phrase dans l'ordre", prompt: esc(frQ(it.fr)), answer: it.nl, answers: orderAnswers(it), main: it.nl, show: withNote(it.nl, it), say: it.nl };
   }
   if (it.kind === "trou") {
     const full = it.phrase.replace("___", it.reponse);
     return { type: "write", it, label: "Complète la phrase", prompt: esc(it.phrase).replace("___", "<u>&emsp;&emsp;</u>") + (it.indice ? `<span class="hint">${esc(it.indice)}</span>` : ""),
-      answers: [it.reponse, ...(it.alt || [])], show: full, say: full, explication: it.explication };
+      answers: [it.reponse, ...(it.alt || [])], main: it.reponse, show: full, say: full, explication: it.explication };
   }
   if (it.kind === "verbe") {
     const asks = [
@@ -2507,6 +2507,7 @@ function makeQuestion(it, pool, exam = false) {
 const SAME = [[/\bwij\b/g, "we"], [/\bmij\b/g, "me"], [/\bheeft u\b/g, "hebt u"], [/\bu heeft\b/g, "u hebt"], [/\bkan u\b/g, "kunt u"],
   [/\bu kan\b/g, "u kunt"], [/\bhalfuur\b/g, "half uur"], [/\bweleens\b/g, "wel eens"]];
 const canon = s => SAME.reduce((t, [r, x]) => t.replace(r, x), norm(s));
+const sameForm = s => canon(s).replace(/\bjij\b/g, "je").replace(/\bzij\b/g, "ze");   // pour le message « On peut aussi dire » seulement
 function check(q, value) {
   const n = q.listen ? norm : canon, v = n(value);
   if (!v) return [false, ""];
@@ -2770,7 +2771,10 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
       diff = `<div class="fb-diff"><p><small>Ta réponse</small><span>${you}</span></p>${same ? "" : `<p><small>Correction</small><span>${fix}</span></p>`}</div>`;
       if (same) ans = fix;
     }
-    fb.innerHTML = `<div class="fb-head">${head[1]}${esc(head[0])}</div>${diff}
+    // Juste, mais écrit autrement que la forme de la leçon (une forme « alt », un autre ordre) : on le dit, sinon on se demande
+    // si sa phrase était juste (idée du 18 décembre). Pas pour we / wij, me / mij… ni je / jij, ze / zij : c'est la même phrase.
+    const also = result === true && q.main && given.trim() && sameForm(given) !== sameForm(q.main);
+    fb.innerHTML = `<div class="fb-head">${head[1]}${esc(head[0])}</div>${diff}${also ? `<div class="fb-also">${frNb("On peut aussi dire :")}</div>` : ""}
       <div class="fb-ans">${ans} ${q.say ? speakBtn(q.say) : ""}</div>
       ${q.explication ? `<div class="fb-expl">${esc(q.explication)}</div>` : ""}
       <div class="row"><button class="cta" id="next">Continuer</button></div>`;
@@ -2877,7 +2881,7 @@ function showQuestion(q, top, onAnswer, onNext, redo) {
       if (answered || !built.children.length) return;
       document.getElementById("go").disabled = true; document.getElementById("reset").disabled = true;
       const mine = norm([...built.children].map(b => b.textContent).join(" "));
-      finish((q.answers || [q.answer]).some(a => norm(a) === mine));
+      finish((q.answers || [q.answer]).some(a => norm(a) === mine), "", mine);
     };
   }
 }
@@ -4295,7 +4299,7 @@ if (isSite) {
 // d'écran de fin, pas de fenêtre ouverte (Moeke, fête, voix…), rien en cours de frappe ni de rangement, et rien touché
 // depuis le retour. Sinon on attend le prochain retour. La progression (localStorage) n'est pas touchée.
 // Les cas : outils/test-app.html, scénario « Mise à jour automatique ».
-const MAJ = { version: "deafe346d4d1", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
+const MAJ = { version: "1909f653fc5f", site: isSite, reload: () => location.reload(), next: null, touched: false, busy: false };
 const MAJ_KEY = "oef-maj";   // la dernière version tentée : si le site sert encore l'ancienne, pas de boucle de rechargements
 function majCalm() {
   if (document.hidden || MAJ.touched || tuinSort || inSession || $app.querySelector(".sess-top, .qcard.done, .kx-run")) return false;   // exercice ou écran de fin

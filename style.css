@@ -479,6 +479,8 @@ details.fiche > summary::before { width: 24px; height: 24px; vertical-align: -6p
 .fb-head { font: 600 20px Fredoka, sans-serif; display: flex; align-items: center; gap: 8px; }
 .fb.ok .fb-head { color: var(--ok); } .fb.ko .fb-head { color: var(--ko); } .fb.almost .fb-head { color: var(--almost); }
 .fb-ans { font-size: 19px; font-weight: 800; margin-top: 4px; }
+.fb-also { margin-top: 8px; color: var(--muted); font-size: 14px; font-weight: 800; }
+.fb-also + .fb-ans { margin-top: 0; }
 .fb-expl { margin-top: 6px; }
 .fb .row { justify-content: flex-end; margin-top: 10px; }
 .verb-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
