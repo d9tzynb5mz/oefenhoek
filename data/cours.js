@@ -97,7 +97,7 @@ window.LESSONS.push(
     phrases: [
       { nl: "Dat hangt ervan af.", fr: "Ça dépend." },
       { nl: "Ik ga daarmee akkoord.", fr: "Je suis d'accord avec ça.", alt: ["Daarmee ga ik akkoord.", "Ik ga ermee akkoord.", "Daar ga ik mee akkoord.", "Ik ben het daarmee eens.", "Ik ben het ermee eens.", "Daar ben ik het mee eens."] },
-      { nl: "Ik ben het er niet mee eens.", fr: "Je ne suis pas d'accord.", alt: ["Ik ben het niet eens.", "Ik ga niet akkoord.", "Ik ben het daar niet mee eens."] },
+      { nl: "Ik ben het er niet mee eens.", fr: "Je ne suis pas d'accord.", alt: ["Daar ben ik het niet mee eens.", "Ik ben het daar niet mee eens.", "Ik ga niet akkoord.", "Daar ga ik niet mee akkoord.", "Ik ga daar niet mee akkoord.", "Ik ga er niet mee akkoord.", "Ik ben het niet met jou eens.", "Ik ben het niet met je eens.", "Ik ben het niet eens met jou."] },
       { nl: "Je hebt gelijk.", fr: "Tu as raison.", alt: ["Jij hebt gelijk."] },
       { nl: "In het algemeen vind ik dat een goed idee.", fr: "En général, je trouve que c'est une bonne idée.", alt: ["Dat vind ik in het algemeen een goed idee.", "In het algemeen vind ik dat het een goed idee is."] },
       { nl: "De huurprijzen zijn veel te hoog.", fr: "Les loyers sont beaucoup trop élevés.", alt: ["De huren zijn veel te hoog."] },
@@ -1497,7 +1497,7 @@ window.TEKSTEN = [
       "Rijd liever niet met de auto in het eerste uur na de inname. Hebt u na een week nog altijd jeuk of een verstopte neus? Maak dan een afspraak bij uw huisarts. Dat is dan negen euro vijftig, alstublieft."],
     vragen: [
       { soort: "idee", q: "Wie spreekt er?", fr: "Qui parle ?", o: ["Een huisarts", "Een apotheker", "Een buschauffeur"], a: 1, why: "Il donne des comprimés, explique comment les prendre et annonce le prix : c'est un pharmacien." },
-      { soort: "zin", q: "Welke zin vat het fragment het best samen?", fr: "Quelle phrase résume le mieux ce qu'on entend ?", o: ["De apotheker legt uit hoe de klant de tabletten tegen haar allergie moet innemen.", "De apotheker zegt dat de klant dadelijk naar het ziekenhuis moet gaan.", "De klant koopt een siroop tegen de hoest."], a: 0, why: "Un comprimé par jour, le soir, avec de l'eau ; le médecin seulement si ça dure." },
+      { soort: "zin", q: "Welke zin vat het fragment het best samen?", fr: "Quelle phrase résume le mieux ce qu'on entend ?", o: ["De apotheker legt uit hoe de klant de tabletten tegen haar allergie moet innemen.", "De apotheker zegt dat de klant meteen naar het ziekenhuis moet gaan.", "De klant koopt een siroop tegen de hoest."], a: 0, why: "Un comprimé par jour, le soir, avec de l'eau ; le médecin seulement si ça dure." },
       { soort: "detail", q: "Wanneer neemt de klant de tablet het best in?", fr: "Quand vaut-il mieux prendre le comprimé ?", o: ["'s Morgens", "Bij elke maaltijd", "'s Avonds"], a: 2, why: "« … het best 's avonds, want u kan er een beetje moe van worden. »" },
       { soort: "detail", q: "Wat doet de klant als ze na een week nog altijd jeuk heeft?", fr: "Que fait-elle si ça la démange encore après une semaine ?", o: ["Ze maakt een afspraak bij haar huisarts.", "Ze neemt twee tabletten per dag in.", "Ze komt terug naar de apotheek."], a: 0, why: "« Maak dan een afspraak bij uw huisarts. »" },
       { soort: "detail", q: "Juist of fout? De tabletten kosten negen euro vijftig.", fr: "Vrai ou faux ?", o: ["Juist", "Fout"], a: 0, why: "« Dat is dan negen euro vijftig, alstublieft. »" }
@@ -1575,7 +1575,7 @@ window.SCHRIJVEN = [
     vb: "Ik ga akkoord met deze stelling, omdat ik bij mijn familie het gelukkigst ben. Vorig jaar vierden we de verjaardag van mijn oma in de tuin: dat was een heel mooie dag en het kostte bijna niets. Als ik met mijn vrienden aan tafel zit, heb ik niets anders nodig. Een dure reis is ook leuk, maar dat is voor mij niet het belangrijkste." },
   { id: "sm2", soort: "mening", h: 2, tekst: "Te laat komen is altijd onbeleefd.",
     fr: "Arriver en retard est toujours impoli.",
-    vb: "Ik ga niet helemaal akkoord met deze stelling, omdat je soms niets aan een vertraging kan doen. Vorige week kwam ik te laat op mijn werk, omdat mijn trein een uur vertraging had. Als je te laat bent, moet je wel dadelijk bellen. Maar wie elke dag te laat komt, is volgens mij wel onbeleefd." },
+    vb: "Ik ga niet helemaal akkoord met deze stelling, omdat je soms niets aan een vertraging kan doen. Vorige week kwam ik te laat op mijn werk, omdat mijn trein een uur vertraging had. Als je te laat bent, moet je wel meteen bellen. Maar wie elke dag te laat komt, is volgens mij wel onbeleefd." },
   { id: "sm3", soort: "mening", h: 3, tekst: "Met een verkoudheid moet je thuisblijven.",
     fr: "Avec un rhume, il faut rester à la maison.",
     vb: "Daar ben ik het mee eens, omdat je anders je collega's ziek kan maken. Vorige winter kwam een collega met koorts werken, en twee dagen later waren we allemaal ziek. Als je thuis kan werken, is dat de beste oplossing. Zo wordt niemand anders ziek." },
@@ -1591,7 +1591,7 @@ window.SCHRIJVEN = [
   { id: "ss1", soort: "samenvatten", h: 1, tekst: "Leila is in 2019 van Syrië naar België gekomen. Eerst woonde ze bij haar tante in Luik. Vorig jaar is ze alleen gaan wonen in Hasselt, omdat ze daar werk gevonden had. Ze werkt nu in een ziekenhuis en ze is heel blij met haar job. Volgende zomer wil ze met haar vriend trouwen.",
     fr: "",
     vb: "Leila kwam in 2019 naar België en woont nu alleen in Hasselt, omdat ze daar werk gevonden heeft. Ze is blij met haar job en wil volgende zomer trouwen." },
-  { id: "ss2", soort: "samenvatten", h: 2, tekst: "Gisteren kwam Jan twee uur te laat op zijn werk. Hij had zich niet overslapen, maar zijn auto had panne op de autosnelweg. Hij wachtte een uur op hulp. Daarna nam hij de trein, maar die had ook vertraging. Zijn baas was niet boos, omdat Jan hem dadelijk gebeld had.",
+  { id: "ss2", soort: "samenvatten", h: 2, tekst: "Gisteren kwam Jan twee uur te laat op zijn werk. Hij had zich niet overslapen, maar zijn auto had panne op de autosnelweg. Hij wachtte een uur op hulp. Daarna nam hij de trein, maar die had ook vertraging. Zijn baas was niet boos, omdat Jan hem meteen gebeld had.",
     fr: "",
     vb: "Jan kwam gisteren veel te laat op zijn werk, omdat zijn auto panne had en zijn trein vertraging had. Zijn baas was niet boos, omdat Jan gebeld had." },
   { id: "ss3", soort: "samenvatten", h: 3, tekst: "Sofie voelde zich maandag niet goed. Ze had keelpijn en koorts, en ze moest de hele tijd hoesten. Ze ging naar de apotheker en kocht een siroop. Na drie dagen was ze nog altijd ziek, dus maakte ze een afspraak bij de huisarts. Die zei dat ze griep had en dat ze een week thuis moest blijven.",
